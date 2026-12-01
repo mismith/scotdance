@@ -17,9 +17,9 @@ import type { Competition } from '@/types/competition'
 // A competition as a row: a calendar date block (what people scan for, pink
 // while it's on), the name, the town, then a short note ("Day 2 of 2"), and
 // your dancers as coloured stars (or "Alerts on", with none). Its admins also see the shield and, until
-// it's published, how it's hidden. The name leads with its organisation's
-// short name (CompetitionName); on that organisation's own page (`within`),
-// without it. Lists put these in a frameless `rows-engraved` list with
+// it's published, how it's hidden. The name marks its organisation where it
+// says it (CompetitionName); on that organisation's own page (`within`),
+// without it in front. Lists put these in a frameless `rows-engraved` list with
 // `[--inset:4.5rem]`, so hairlines line up with the name. Linked
 // competitions sit together in a list on a blue rail through their date
 // tiles (`rail`), with no separator between them (ADR 0007 §8).
@@ -47,7 +47,7 @@ const props = withDefaults(
     rail?: RailPosition
     /** Go there in place of this page (switching between linked competitions). */
     replace?: boolean
-    /** On this organisation's page: its name without the organisation, in front or in it. */
+    /** On this organisation's page: its name without the organisation in front. */
     within?: string | null
     /** Under the day: the weekday, or the year where years mix (Search). */
     below?: 'weekday' | 'year'

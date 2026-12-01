@@ -4,40 +4,47 @@ import { competitionTitle } from '../competitionTitle'
 const orgs = new Map([
   ['chda', { name: 'Calgary Highland Dancing Association', shortName: 'CHDA' }],
   ['pcs', { name: 'Prairie Championship Series', shortName: 'PCS' }],
+  ['wdhda', { name: 'Windsor & District Highland Dance Association', shortName: 'W&DHDA' }],
   ['plain', { name: 'No Short Name Society', shortName: null }],
 ])
 const title = (name: string, ...ids: string[]) => competitionTitle({ name, organisations: Object.fromEntries(ids.map((id) => [id, true])) }, orgs)
+const marked = (before: string, org: string, organisationId: string, after: string) => ({ before, org, organisationId, after })
+const plain = (before: string) => ({ before, org: null, organisationId: null, after: '' })
 
 describe('competition titles', () => {
-  it('lead with the organisation, without saying it twice', () => {
-    expect(title('CHDA Winter Wonderland', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Winter Wonderland' })
-    expect(title('Calgary Highland Dancing Association Winter Wonderland', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Winter Wonderland' })
-    expect(title('CHDA – Winter Wonderland', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Winter Wonderland' })
-    expect(title('CHDA’s Winter Wonderland', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Winter Wonderland' })
-    expect(title('Winter Wonderland', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Winter Wonderland' })
+  it('mark the organisation where it is in the name', () => {
+    expect(title('CHDA Winter Wonderland', 'chda')).toEqual(marked('', 'CHDA', 'chda', ' Winter Wonderland'))
+    expect(title('CHDA’s Winter Wonderland', 'chda')).toEqual(marked('', 'CHDA', 'chda', '’s Winter Wonderland'))
+    expect(title('Kingsville Highland Games and W&DHDA Summer Competition', 'wdhda')).toEqual(
+      marked('Kingsville Highland Games and ', 'W&DHDA', 'wdhda', ' Summer Competition'),
+    )
+    expect(title('Calgary Highland Dancing Association Winter Wonderland', 'chda')).toEqual(
+      marked('', 'Calgary Highland Dancing Association', 'chda', ' Winter Wonderland'),
+    )
+    expect(title('chda spring fling', 'chda')).toEqual(marked('', 'chda', 'chda', ' spring fling'))
+    expect(title('CHDA', 'chda')).toEqual(marked('', 'CHDA', 'chda', ''))
   })
 
-  it('only takes whole words, and keeps a name that’s nothing but the organisation', () => {
-    expect(title('CHDAs Winter Party', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'CHDAs Winter Party' })
-    expect(title('CHDA', 'chda')).toEqual({ prefix: null, organisationId: null, name: 'CHDA' })
+  it('add nothing when it isn’t in the name', () => {
+    expect(title('Winter Wonderland', 'chda')).toEqual(plain('Winter Wonderland'))
+    expect(title('CHDAs Winter Party', 'chda')).toEqual(plain('CHDAs Winter Party'))
   })
 
-  it('picks the organisation its name starts with, else the first by short name', () => {
-    expect(title('PCS Final 2026', 'chda', 'pcs')).toEqual({ prefix: 'PCS', organisationId: 'pcs', name: 'Final 2026' })
-    expect(title('Spring Fling', 'pcs', 'chda')).toEqual({ prefix: 'CHDA', organisationId: 'chda', name: 'Spring Fling' })
+  it('marks the organisation that comes first in the name', () => {
+    expect(title('PCS Final at the CHDA Classic', 'chda', 'pcs')).toEqual(marked('', 'PCS', 'pcs', ' Final at the CHDA Classic'))
   })
 
-  it('on an organisation’s own page, says neither', () => {
+  it('on an organisation’s own page, drops it from the front', () => {
     const within = (name: string) => competitionTitle({ name, organisations: { chda: true } }, orgs, { within: 'chda' })
-    expect(within('CHDA June Classic')).toEqual({ prefix: null, organisationId: null, name: 'June Classic' })
-    expect(within('Calgary Highland Dancing Association Spring Fling')).toEqual({ prefix: null, organisationId: null, name: 'Spring Fling' })
-    expect(within('Fall Classic')).toEqual({ prefix: null, organisationId: null, name: 'Fall Classic' })
-    expect(within('CHDA')).toEqual({ prefix: null, organisationId: null, name: 'CHDA' })
+    expect(within('CHDA June Classic')).toEqual(plain('June Classic'))
+    expect(within('Calgary Highland Dancing Association Spring Fling')).toEqual(plain('Spring Fling'))
+    expect(within('Fall Classic')).toEqual(plain('Fall Classic'))
+    expect(within('CHDA')).toEqual(plain('CHDA'))
   })
 
-  it('leaves it alone without an organisation that has a short name', () => {
-    expect(title('Spring Fling')).toEqual({ prefix: null, organisationId: null, name: 'Spring Fling' })
-    expect(title('Spring Fling', 'plain')).toEqual({ prefix: null, organisationId: null, name: 'Spring Fling' })
-    expect(competitionTitle({ name: '  ' }, orgs)).toEqual({ prefix: null, organisationId: null, name: 'Competition' })
+  it('leaves it alone without an organisation', () => {
+    expect(title('Spring Fling')).toEqual(plain('Spring Fling'))
+    expect(title('Spring Fling', 'plain')).toEqual(plain('Spring Fling'))
+    expect(competitionTitle({ name: '  ' }, orgs)).toEqual(plain('Competition'))
   })
 })

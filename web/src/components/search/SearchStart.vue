@@ -49,7 +49,7 @@ const viewed = computed(() =>
     .slice(0, 5),
 )
 const clearViewed = () => kinds.forEach((k) => k.store.clear())
-// A viewed competition leads with its organisations, as competitions do
+// A viewed competition marks its organisation, as competitions do
 // everywhere: kept with it, or for one viewed before they were, from the list.
 const organisationsOf = (v: RecentEntity) => v.organisations ?? peekCompetition(v.id)?.organisations
 
