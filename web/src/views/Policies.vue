@@ -2,11 +2,21 @@
 import AppBar from '@/components/nav/AppBar.vue'
 import { useCrisp } from '@/composables/useCrisp'
 import { whenLanded } from '@/lib/pageTransition'
-import { nextTick, onMounted, watch } from 'vue'
+import { Copy } from '@lucide/vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 const crisp = useCrisp()
 const route = useRoute()
+
+const entryFormLine =
+  'Names, competitor numbers, where dancers are from, studios, age groups and results will be published on ScotDance.app (https://next.scotdance.app/privacy).'
+const copied = ref(false)
+async function copyEntryFormLine() {
+  await navigator.clipboard?.writeText(entryFormLine)
+  copied.value = true
+  setTimeout(() => (copied.value = false), 1600)
+}
 
 // /terms and the AI help page link to a section (#terms, #ai); the router leaves hash scrolls to each page
 async function toSection(hash: string) {
@@ -34,11 +44,11 @@ watch(() => route.hash, toSection)
           protection law, including GDPR, has no ads, and never sells or shares your data.
         </p>
 
-        <p><strong>Using the app</strong></p>
+        <p><strong>What’s kept when you use the app</strong></p>
         <ul class="ml-6 list-disc space-y-1">
           <li>
             Visit stats (pages viewed, device, browser, IP address, time) are kept by Google
-            Analytics and the hosting and chat services, only to fix bugs and improve the app.
+            Analytics and the hosting and live chat services, only to fix bugs and improve the app.
           </li>
           <li>Cookies keep you signed in.</li>
           <li>
@@ -47,20 +57,19 @@ watch(() => route.hash, toSection)
           </li>
         </ul>
 
-        <p><strong>Your account</strong></p>
+        <p><strong>What’s kept when you have an account</strong></p>
         <ul class="ml-6 list-disc space-y-1">
           <li>Your email, and a public display name if you set one.</li>
           <li>
             Your favourites, alerts and dancer colours, which are private to you.
           </li>
           <li>
-            Delete it all any time in
-            <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">Account</RouterLink>
-            › Delete account.
+            All of it is kept until you delete your account, any time, on your
+            <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.
           </li>
         </ul>
 
-        <p><strong>Competitions</strong></p>
+        <p><strong>What’s shown when you’re in a competition</strong></p>
         <p>
           Published competitions show what organisers already print in the program and post
           with the results, so families and the dancing community can follow along:
@@ -77,45 +86,54 @@ watch(() => route.hash, toSection)
           There’s nowhere to put a dancer’s birthdate, home address or contact details. Each
           dancer’s competitions are gathered onto one profile, matched by name. Search engines
           are asked not to list dancer pages, and unpublished competitions stay private.
+          Competitions stay up for as long as they’re listed.
           Anything you add to a competition is public once it’s published, so leave out
           anything sensitive.
         </p>
         <p>
           <strong>Organisers:</strong> if your entry form needs a line about this, you can use:
-          “Names, competitor numbers, where dancers are from, studios, age groups and results
-          will be published on ScotDance.app (next.scotdance.app/privacy).”
         </p>
+        <blockquote class="flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
+          <p class="text-foreground min-w-0 flex-1">{{ entryFormLine }}</p>
+          <button
+            type="button"
+            class="press bg-foreground/10 text-foreground inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold"
+            @click="copyEntryFormLine"
+          >
+            <Copy class="size-4" /> {{ copied ? 'Copied' : 'Copy' }}
+          </button>
+        </blockquote>
 
         <p>
           <strong>To change or remove anything</strong> about you or your dancer, ask the
           organisers, email
           <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a>, or
-          <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">chat</button
-          ><template v-else>chat</template>, and it’ll be sorted within a month. These are your rights
+          <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">live chat</button
+          ><template v-else>live chat</template>, and it’ll be sorted within a month. These are your rights
           under data protection law, which also looks after any concerns through your local data
           protection office.
         </p>
 
         <p>
           <strong>Where it’s kept:</strong> on Google’s secure cloud (Firebase) in the US,
-          which UK and EU data rules approve for keeping data safely. Competitions stay while they’re listed, and
-          your account until you delete it.
+          which UK and EU data rules approve for keeping data safely.
         </p>
 
         <p id="ai" class="scroll-mt-[calc(var(--chrome-top)+1rem)]">
           <strong>AI assistants:</strong> organisers can connect their own AI assistant to help
           run their competitions (<RouterLink :to="{ name: 'ai' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
           >). It sees only what that organiser can, its changes can be undone for 30 days, and it
-          can be disconnected any time in Account.
+          can be disconnected any time on your
+          <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.
         </p>
       </section>
 
       <section id="terms" class="scroll-mt-[calc(var(--chrome-top)+1rem)] space-y-4">
         <h2 class="text-title text-foreground">Terms</h2>
         <p>
-          <em>ScotDance.app</em> comes as is, with no guarantees, and may be unavailable at
-          times. Results shown here are for convenience:
-          if they differ, the official results are the ones the organisers announce.
+          <em>ScotDance.app</em> is built with care to be reliable and accurate. Still, like any
+          app, it comes as is: it can’t promise to be perfect or always available. If results here
+          ever differ from what the organisers announce, theirs are the official ones.
         </p>
         <p>
           Use it lawfully and keep your account secure. Only manage competitions and
