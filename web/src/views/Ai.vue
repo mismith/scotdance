@@ -3,7 +3,7 @@
 import AppBar from '@/components/nav/AppBar.vue'
 import { useCrisp } from '@/composables/useCrisp'
 import { assistantAddress, assistantListings } from '@/lib/assistants'
-import { ChevronDown, ClipboardList, Copy, FileSpreadsheet, History, Image, Megaphone, Shuffle, Trophy } from '@lucide/vue'
+import { Check, ChevronDown, ClipboardList, Copy, FileSpreadsheet, History, Image, Megaphone, Shuffle, Trophy } from '@lucide/vue'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -124,7 +124,11 @@ async function copy() {
                   class="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-semibold"
                   @click="copy"
                 >
-                  <Copy class="size-4" /> {{ copied ? 'Copied' : 'Copy' }}
+                  <Check v-if="copied" class="size-4 text-green-300" stroke-width="2.75" /><Copy v-else class="size-4" />
+                  <span class="grid">
+                    <span :class="['col-start-1 row-start-1', copied && 'invisible']">Copy</span>
+                    <span :class="['col-start-1 row-start-1', !copied && 'invisible']">Copied</span>
+                  </span>
                 </button>
               </div>
               <p class="text-sm opacity-80">Then sign in with your ScotDance.app account and press Allow.</p>

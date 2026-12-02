@@ -2,7 +2,7 @@
 import AppBar from '@/components/nav/AppBar.vue'
 import { useCrisp } from '@/composables/useCrisp'
 import { whenLanded } from '@/lib/pageTransition'
-import { Copy } from '@lucide/vue'
+import { Check, Copy } from '@lucide/vue'
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
@@ -10,7 +10,7 @@ const crisp = useCrisp()
 const route = useRoute()
 
 const entryFormLine =
-  'Names, competitor numbers, where dancers are from, studios, age groups and results will be published on ScotDance.app (https://next.scotdance.app/privacy).'
+  'Results will be published on ScotDance.app, the free highland dancing app. See what’s shown, and why: https://next.scotdance.app/privacy'
 const copied = ref(false)
 async function copyEntryFormLine() {
   await navigator.clipboard?.writeText(entryFormLine)
@@ -41,7 +41,7 @@ watch(() => route.hash, toSection)
 
         <p>
           <em>ScotDance.app</em> is free and run by one volunteer, Murray Rowan. It follows data
-          protection law, including GDPR, has no ads, and never sells or shares your data.
+          protection law, including GDPR, has no ads, and never sells your data.
         </p>
 
         <p><strong>What’s kept when you use the app</strong></p>
@@ -90,8 +90,14 @@ watch(() => route.hash, toSection)
           Anything you add to a competition is public once it’s published, so leave out
           anything sensitive.
         </p>
+        <p><strong>Where it’s kept</strong></p>
         <p>
-          <strong>Organisers:</strong> if your entry form needs a line about this, you can use:
+          Everything is kept on Google’s secure cloud (Firebase) in the US. Google is certified under the UK and EU agreements that approve keeping data
+          there safely (<a href="https://policies.google.com/privacy/frameworks" target="_blank" rel="noopener" class="hover:text-foreground underline underline-offset-4">see Google’s certification</a>).
+        </p>
+
+        <p>
+          <strong>Organisers:</strong> if your entry form needs a line about publishing results, you can use:
         </p>
         <blockquote class="flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
           <p class="text-foreground min-w-0 flex-1">{{ entryFormLine }}</p>
@@ -100,40 +106,40 @@ watch(() => route.hash, toSection)
             class="press bg-foreground/10 text-foreground inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold"
             @click="copyEntryFormLine"
           >
-            <Copy class="size-4" /> {{ copied ? 'Copied' : 'Copy' }}
+            <Check v-if="copied" class="text-done-foreground size-4" stroke-width="2.75" /><Copy v-else class="size-4" />
+            <span class="grid">
+              <span :class="['col-start-1 row-start-1', copied && 'invisible']">Copy</span>
+              <span :class="['col-start-1 row-start-1', !copied && 'invisible']">Copied</span>
+            </span>
           </button>
         </blockquote>
 
-        <p>
-          <strong>To change or remove anything</strong> about you or your dancer, ask the
-          organisers, email
-          <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a>, or
-          <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">live chat</button
-          ><template v-else>live chat</template>, and it’ll be sorted within a month. These are your rights
-          under data protection law, which also looks after any concerns through your local data
-          protection office.
-        </p>
-
-        <p>
-          <strong>Where it’s kept:</strong> on Google’s secure cloud (Firebase) in the US,
-          which UK and EU data rules approve for keeping data safely.
-        </p>
-
         <p id="ai" class="scroll-mt-[calc(var(--chrome-top)+1rem)]">
           <strong>AI assistants:</strong> organisers can connect their own AI assistant to help
-          run their competitions (<RouterLink :to="{ name: 'ai' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
+          run their competitions (see <RouterLink :to="{ name: 'ai' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
           >). It sees only what that organiser can, its changes can be undone for 30 days, and it
           can be disconnected any time on your
           <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.
+        </p>
+
+        <p>
+          <strong>To change or remove anything</strong> about you or your dancer, it’s best to ask
+          the competition’s organisers, since they entered it. If that doesn’t work,
+          <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">get in touch by live chat</button
+          ><template v-else>email <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a></template>
+          and it’ll be sorted within a month. Data protection law gives everyone the right to see, fix or
+          remove what’s kept about them, and your local data protection office can help if you
+          ever need it.
         </p>
       </section>
 
       <section id="terms" class="scroll-mt-[calc(var(--chrome-top)+1rem)] space-y-4">
         <h2 class="text-title text-foreground">Terms</h2>
         <p>
-          <em>ScotDance.app</em> is built with care to be reliable and accurate. Still, like any
-          app, it comes as is: it can’t promise to be perfect or always available. If results here
-          ever differ from what the organisers announce, theirs are the official ones.
+          <em>ScotDance.app</em> is built with care, and works hard to be reliable and accurate.
+          Being free and volunteer-run, though, it can’t offer the guarantees a paid service might:
+          it comes as is, and may now and then be unavailable. If results here ever differ from what
+          the organisers announce, theirs are the official ones.
         </p>
         <p>
           Use it lawfully and keep your account secure. Only manage competitions and
