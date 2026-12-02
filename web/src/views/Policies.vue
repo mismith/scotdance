@@ -35,7 +35,10 @@ watch(() => route.hash, toSection)
     <main
       class="[&_:is(strong,em)]:text-foreground mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 pt-[calc(var(--chrome-top)+0.25rem)] text-base leading-relaxed text-muted-foreground"
     >
-      <h1 class="text-display text-foreground">Privacy and terms</h1>
+      <header>
+        <h1 class="text-display text-foreground">Privacy and terms</h1>
+        <p class="mt-1 text-sm">Updated 2 December 2026</p>
+      </header>
       <section id="privacy" class="space-y-4">
         <h2 class="text-title text-foreground">Privacy Policy</h2>
 
