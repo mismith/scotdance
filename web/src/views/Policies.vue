@@ -30,117 +30,71 @@ watch(() => route.hash, toSection)
         <h2 class="text-title text-foreground">Privacy Policy</h2>
 
         <p>
-          <em>ScotDance.app</em> uses enterprise-grade services and industry-standard
-          security practices for storing and communicating all data.
-          <em>ScotDance.app</em> does not share, sell, or advertise with user data in any
-          capacity.
+          <em>ScotDance.app</em> is free and run by one volunteer, Murray Rowan. It has no ads,
+          and never sells or shares your data.
         </p>
 
-        <p>
-          <strong>
-            Any potentially user-identifying data gathered is used exclusively for the
-            purpose of improving the app, fixing bugs in the code, providing support, etc.
-          </strong>
-        </p>
-
-        <p>
-          <strong>If you navigate/use the site/app</strong>, common web traffic stats are
-          collected:
-        </p>
+        <p><strong>Using the app</strong></p>
         <ul class="ml-6 list-disc space-y-1">
           <li>
-            basic visit information, like: pages viewed, IP addresses, dates and times
-            (kept by Google Analytics and the hosting and live chat services; there are
-            no ads)
+            Visit stats (pages viewed, device, browser, IP address, time) are kept by Google
+            Analytics and the hosting and chat services, only to fix bugs and improve the app.
           </li>
+          <li>Cookies keep you signed in.</li>
           <li>
-            device-type information, e.g.: operating system, web browser name and version
-          </li>
-          <li>
-            information required by third-party services in order to function; for
-            instance: cookies for determining login state
+            Every service used is listed
+            <a href="https://github.com/mismith/scotdance#admin" target="_blank" rel="noopener" class="hover:text-foreground underline underline-offset-4">on GitHub</a>.
           </li>
         </ul>
 
-        <p>
-          <strong>If you sign up for an account</strong>, the following user data is
-          stored:
-        </p>
+        <p><strong>Your account</strong></p>
         <ul class="ml-6 list-disc space-y-1">
-          <li>your email address</li>
+          <li>Your email, and a public display name if you set one.</li>
           <li>
-            your (public) display name, should you choose to set one in your profile
+            Your favourites, alerts and dancer colours, which are private to you.
           </li>
           <li>
-            your favourites, the competitions you get alerts for, and the colours you pick
-            for your dancers (these are private to you)
+            Delete it all any time in
+            <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">Account</RouterLink>
+            › Delete account.
           </li>
         </ul>
 
+        <p><strong>Competitions</strong></p>
         <p>
-          <strong>If you submit a competition and/or edit competition data</strong>, it is
-          assumed that:
+          Published competitions show what organisers already print in the program and post
+          with the results, so families and the dancing community can follow along:
         </p>
         <ul class="ml-6 list-disc space-y-1">
           <li>
-            this information is publicly shareable, given that you are explicitly entering
-            into the system
+            dancers: name, competitor number, where they’re from (a town, province, state or
+            country), dance studio, age group, any duets, groups and routines, dances and
+            placings
           </li>
-          <li>
-            any potentially sensitive information input is done so at your own discretion
-          </li>
+          <li>judges and pipers: name, plus any photo, bio or website the organisers add</li>
         </ul>
+        <p>
+          There’s nowhere to put a dancer’s birthdate, home address or contact details. Each
+          dancer’s competitions are gathered onto one profile, matched by name. Search engines
+          are asked not to list dancer pages, and unpublished competitions stay private.
+          Anything you add to a competition is public once it’s published, so leave out
+          anything sensitive.
+        </p>
 
         <p>
-          <strong>If you, or your dancer, are in a published competition</strong>, the
-          details organisers print in the program and post with the results are public:
-        </p>
-        <ul class="ml-6 list-disc space-y-1">
-          <li>
-            for dancers: name, competitor number, where they’re from (a town, province,
-            state or country), dance studio, age group, any duets, groups and routines, dances
-            and placings
-          </li>
-          <li>
-            for judges and pipers: name, plus any photo, bio or website the organisers add
-          </li>
-        </ul>
-        <p>
-          Organisers enter these from their own entries. <em>ScotDance.app</em> doesn’t
-          take entries itself, and has nowhere to put a dancer’s birthdate, home address
-          or contact details. Each person’s competitions are gathered onto one profile,
-          matched by name, so families can keep up with a dancer from one competition to
-          the next and keep a record of their results. Search engines like Google are asked
-          not to list dancer pages, and competitions that aren’t published stay private.
-        </p>
-        <p>
-          Results are shown for the same reason organisers print them: so families and the
-          dancing community can follow along.
-        </p>
-        <p>
-          To see, correct or remove anything about you or your dancer, ask the competition’s
+          <strong>To change or remove anything</strong> about you or your dancer, ask the
           organisers, email
-          <a
-            href="mailto:admin@scotdance.app"
-            class="hover:text-foreground underline underline-offset-4"
-            >admin@scotdance.app</a
-          >, or
-          <button
-            v-if="crisp.available"
-            type="button"
-            class="hover:text-foreground underline underline-offset-4"
-            @click="crisp.open()"
-          >
-            chat</button
-          ><template v-else>chat</template>. Every request gets a reply within a month.
-          <em>ScotDance.app</em> is run, and its data looked after, by one volunteer, Murray
-          Rowan. In the UK or EU, you can also complain to your data protection regulator
-          (the ICO in the UK).
+          <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a>, or
+          <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">chat</button
+          ><template v-else>chat</template>, and it’ll be sorted within a month. These are your rights
+          under UK and EU data law, which also looks after any concerns through your local data
+          protection office.
         </p>
+
         <p>
-          <strong>Where it’s kept:</strong> with Google (Firebase) in the United States, under
-          the UK and EU agreements for sending data there. Competitions stay as long as they’re
-          listed. Account data stays until you delete your account.
+          <strong>Where it’s kept:</strong> on Google’s secure cloud (Firebase) in the US,
+          which UK and EU data rules approve for keeping data safely. Competitions stay while they’re listed, and
+          your account until you delete it.
         </p>
 
         <h3 id="ai" class="text-heading text-foreground scroll-mt-[calc(var(--chrome-top)+1rem)] pt-2">Connected AI assistants</h3>
@@ -159,51 +113,13 @@ watch(() => route.hash, toSection)
           Disconnect in Account. What the assistant does with what it reads is governed by that
           assistant’s own privacy policy.
         </p>
-
-        <hr class="border-border/60 my-6" />
-
-        <p>
-          If desired, you can
-          <strong>permanently delete your <em>ScotDance.app</em> account</strong>
-          and all associated data. To do so:
-        </p>
-        <ol class="ml-6 list-decimal space-y-1">
-          <li>log into your account,</li>
-          <li>
-            visit the
-            <RouterLink
-              :to="{ name: 'profile' }"
-              class="hover:text-foreground underline underline-offset-4"
-            >
-              Account
-            </RouterLink>
-            page,
-          </li>
-          <li>select &ldquo;Delete account&rdquo;,</li>
-          <li>confirm, entering your password if your account has one.</li>
-        </ol>
-
-        <hr class="border-border/60 my-6" />
-
-        <p>
-          Additionally, a complete list of third-party products/services used to
-          administer <em>ScotDance.app</em> is available
-          <a
-            href="https://github.com/mismith/scotdance#admin"
-            target="_blank"
-            rel="noopener"
-            class="hover:text-foreground underline underline-offset-4"
-          >
-            on GitHub</a
-          >.
-        </p>
       </section>
 
       <section id="terms" class="scroll-mt-[calc(var(--chrome-top)+1rem)] space-y-4">
         <h2 class="text-title text-foreground">Terms</h2>
         <p>
-          <em>ScotDance.app</em> is free, run by one volunteer, and comes as is, with no
-          guarantees, and may be unavailable at times. Results shown here are for convenience:
+          <em>ScotDance.app</em> comes as is, with no guarantees, and may be unavailable at
+          times. Results shown here are for convenience:
           if they differ, the official results are the ones the organisers announce.
         </p>
         <p>
