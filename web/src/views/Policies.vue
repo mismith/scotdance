@@ -72,7 +72,8 @@ watch(() => route.hash, toSection)
         <p><strong>What’s shown when you’re in a competition</strong></p>
         <p>
           Published competitions show what organisers already print in the program and post
-          with the results, so families and the dancing community can follow along:
+          with the results, so families and the dancing community can follow along (GDPR calls this a legitimate
+          interest):
         </p>
         <ul class="ml-6 list-disc space-y-1">
           <li>
