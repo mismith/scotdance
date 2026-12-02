@@ -114,17 +114,33 @@ watch(() => route.hash, toSection)
           not to list dancer pages, and competitions that aren’t published stay private.
         </p>
         <p>
-          If something’s wrong, or you have a concern about what’s shown, the
-          competition’s organisers can correct it, or please
+          Results are shown for the same reason organisers print them: so families and the
+          dancing community can follow along.
+        </p>
+        <p>
+          To see, correct or remove anything about you or your dancer, ask the competition’s
+          organisers, email
+          <a
+            href="mailto:admin@scotdance.app"
+            class="hover:text-foreground underline underline-offset-4"
+            >admin@scotdance.app</a
+          >, or
           <button
             v-if="crisp.available"
             type="button"
             class="hover:text-foreground underline underline-offset-4"
             @click="crisp.open()"
           >
-            get in touch</button
-          ><template v-else>get in touch</template>. <em>ScotDance.app</em> is run by one
-          volunteer, Murray Rowan.
+            chat</button
+          ><template v-else>chat</template>. Every request gets a reply within a month.
+          <em>ScotDance.app</em> is run, and its data looked after, by one volunteer, Murray
+          Rowan. In the UK or EU, you can also complain to your data protection regulator
+          (the ICO in the UK).
+        </p>
+        <p>
+          <strong>Where it’s kept:</strong> with Google (Firebase) in the United States, under
+          the UK and EU agreements for sending data there. Competitions stay as long as they’re
+          listed. Account data stays until you delete your account.
         </p>
 
         <h3 id="ai" class="text-heading text-foreground scroll-mt-[calc(var(--chrome-top)+1rem)] pt-2">Connected AI assistants</h3>
@@ -195,6 +211,13 @@ watch(() => route.hash, toSection)
           organisations you are responsible for, enter accurate information, and don’t misuse the
           service or try to reach anyone else’s private information. This applies equally to an
           AI assistant you connect: what it changes is changed on your behalf.
+        </p>
+        <p>
+          <strong>For organisers:</strong> the entries you add are used only to show your
+          competition and each dancer’s profile, kept secure, and corrected or removed when you
+          ask. If your entry form needs a line about this, you can use: “Names, competitor
+          numbers, where dancers are from, studio, age groups and results will be published on
+          ScotDance.app (scotdance.app/privacy), which is hosted outside the UK.”
         </p>
         <p>
           Accounts that break these terms may be closed. These terms don’t limit your rights under
