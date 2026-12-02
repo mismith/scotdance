@@ -30,8 +30,8 @@ watch(() => route.hash, toSection)
         <h2 class="text-title text-foreground">Privacy Policy</h2>
 
         <p>
-          <em>ScotDance.app</em> is free and run by one volunteer, Murray Rowan. It has no ads,
-          and never sells or shares your data.
+          <em>ScotDance.app</em> is free and run by one volunteer, Murray Rowan. It follows data
+          protection law, including GDPR, has no ads, and never sells or shares your data.
         </p>
 
         <p><strong>Using the app</strong></p>
@@ -80,6 +80,11 @@ watch(() => route.hash, toSection)
           Anything you add to a competition is public once it’s published, so leave out
           anything sensitive.
         </p>
+        <p>
+          <strong>Organisers:</strong> if your entry form needs a line about this, you can use:
+          “Names, competitor numbers, where dancers are from, studios, age groups and results
+          will be published on ScotDance.app (next.scotdance.app/privacy).”
+        </p>
 
         <p>
           <strong>To change or remove anything</strong> about you or your dancer, ask the
@@ -87,7 +92,7 @@ watch(() => route.hash, toSection)
           <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a>, or
           <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">chat</button
           ><template v-else>chat</template>, and it’ll be sorted within a month. These are your rights
-          under UK and EU data law, which also looks after any concerns through your local data
+          under data protection law, which also looks after any concerns through your local data
           protection office.
         </p>
 
@@ -97,21 +102,11 @@ watch(() => route.hash, toSection)
           your account until you delete it.
         </p>
 
-        <h3 id="ai" class="text-heading text-foreground scroll-mt-[calc(var(--chrome-top)+1rem)] pt-2">Connected AI assistants</h3>
-        <p>
-          Organisers can connect their own AI assistant, such as Claude or ChatGPT, to manage their
-          competitions and organisations (<RouterLink
-            :to="{ name: 'ai' }"
-            class="hover:text-foreground underline underline-offset-4"
-            >how it works</RouterLink
-          >). The assistant receives what it reads from the competitions and organisations that
-          organiser is an admin of, including dancers’ names, entries and results, and nothing
-          from anyone else’s account. <em>ScotDance.app</em> keeps the assistant’s name, when it
-          was connected and last used, access codes stored only in a form that cannot be read
-          back, and each change it made, which is kept for 30 days so it can be undone. Access
-          ends after an hour unless renewed, after 60 days without use, or at once with
-          Disconnect in Account. What the assistant does with what it reads is governed by that
-          assistant’s own privacy policy.
+        <p id="ai" class="scroll-mt-[calc(var(--chrome-top)+1rem)]">
+          <strong>AI assistants:</strong> organisers can connect their own AI assistant to help
+          run their competitions (<RouterLink :to="{ name: 'ai' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
+          >). It sees only what that organiser can, its changes can be undone for 30 days, and it
+          can be disconnected any time in Account.
         </p>
       </section>
 
@@ -127,13 +122,6 @@ watch(() => route.hash, toSection)
           organisations you are responsible for, enter accurate information, and don’t misuse the
           service or try to reach anyone else’s private information. This applies equally to an
           AI assistant you connect: what it changes is changed on your behalf.
-        </p>
-        <p>
-          <strong>For organisers:</strong> the entries you add are used only to show your
-          competition and each dancer’s profile, kept secure, and corrected or removed when you
-          ask. If your entry form needs a line about this, you can use: “Names, competitor
-          numbers, where dancers are from, studio, age groups and results will be published on
-          ScotDance.app (next.scotdance.app/privacy), which is hosted outside the UK.”
         </p>
         <p>
           Accounts that break these terms may be closed. These terms don’t limit your rights under
