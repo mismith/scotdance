@@ -217,7 +217,7 @@ watch(() => route.hash, toSection)
           competition and each dancer’s profile, kept secure, and corrected or removed when you
           ask. If your entry form needs a line about this, you can use: “Names, competitor
           numbers, where dancers are from, studio, age groups and results will be published on
-          ScotDance.app (scotdance.app/privacy), which is hosted outside the UK.”
+          ScotDance.app (next.scotdance.app/privacy), which is hosted outside the UK.”
         </p>
         <p>
           Accounts that break these terms may be closed. These terms don’t limit your rights under
