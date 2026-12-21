@@ -37,7 +37,7 @@ watch(() => route.hash, toSection)
     >
       <header>
         <h1 class="text-display text-foreground">Privacy and terms</h1>
-        <p class="mt-1 text-sm">Updated 2 December 2026</p>
+        <p class="mt-1 text-sm">Updated 21 December 2026</p>
       </header>
       <section id="privacy" class="space-y-4">
         <h2 class="text-title text-foreground">Privacy Policy</h2>
@@ -52,6 +52,11 @@ watch(() => route.hash, toSection)
           <li>
             Visit stats (pages viewed, device, browser, IP address, time) are kept by Google
             Analytics and the hosting and live chat services, only to fix bugs and improve the app.
+          </li>
+          <li>
+            If something breaks, a report of the error (the page, device and app version, and your
+            account’s ID if you’re signed in) goes to Sentry so it can be fixed. It leaves out your
+            name, your email and anything you’ve typed.
           </li>
           <li>Cookies keep you signed in.</li>
           <li>

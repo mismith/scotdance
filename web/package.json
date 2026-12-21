@@ -38,10 +38,12 @@
     "build:connect": "vue-tsc -b && vite build --config vite.connect.config.ts"
   },
   "dependencies": {
+    "@capacitor/core": "8.6.0",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@googlemaps/js-api-loader": "^2.1.3",
     "@lucide/vue": "^1.66.0",
+    "@sentry/capacitor": "4.6.0",
     "@unhead/vue": "^3.4.3",
     "@vue-dnd-kit/core": "^2.4.7",
     "@vueuse/core": "^15.0.0",
@@ -66,6 +68,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
+    "@sentry/vite-plugin": "^11.29.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/node24": "^24.0.5",
     "@types/google.maps": "^3.66.9",

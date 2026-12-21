@@ -16,6 +16,7 @@ dependencies {
     implementation project(':capacitor-haptics')
     implementation project(':capacitor-splash-screen')
     implementation project(':capacitor-text-zoom')
+    implementation project(':sentry-capacitor')
 
 }
 

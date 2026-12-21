@@ -9,6 +9,7 @@ import { auth, firebaseApp, useEmulators } from './firebase'
 import { vTapFeedback } from './directives/tapFeedback'
 import { vProximity } from './directives/proximity'
 import { setupNative } from './lib/native'
+import { reportError, watchEarlyErrors } from './lib/errors'
 import './lib/deviceTier'
 import { clearAlertsOnView, handleNotificationTaps } from './composables/useAlerts'
 import './composables/useTheme'
@@ -16,6 +17,8 @@ import '@fontsource-variable/atkinson-hyperlegible-next/wght.css'
 // Competitor numbers and other figures that line up in columns.
 import '@fontsource-variable/atkinson-hyperlegible-mono/wght.css'
 import './style.css'
+
+watchEarlyErrors()
 
 const app = createApp(App)
 
@@ -35,6 +38,7 @@ document.addEventListener('touchstart', () => {}, { passive: true })
 
 app.config.errorHandler = (err, _instance, info) => {
   console.error('[vue:error]', info, err)
+  reportError(err, { info })
 }
 
 // A page's code failing to load usually means a new version went out: load
@@ -61,6 +65,7 @@ router.onError((err, to) => {
     }
   }
   console.error('[router:error]', message, err)
+  reportError(err, { page: to.path })
 })
 
 app.mount('#app')
@@ -68,7 +73,8 @@ setupNative(router)
 // A tapped notification opens what it's about; ones about the page you're on come off the phone.
 handleNotificationTaps((link) => void router.push(link))
 clearAlertsOnView(router)
-// Page views to Analytics from real builds only, loaded after the app so it never slows start-up.
+// Page views to Analytics and errors to Sentry, from real builds only, loaded after the app so they never slow start-up.
 if (import.meta.env.PROD && !useEmulators) {
   void import('./lib/analytics').then((m) => m.startAnalytics(router)).catch(() => {})
+  void import('./lib/sentry').then((m) => m.startSentry()).catch(() => {})
 }

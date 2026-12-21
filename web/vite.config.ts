@@ -1,10 +1,15 @@
-import { defineConfig, searchForWorkspaceRoot } from 'vite'
+import { defineConfig, loadEnv, searchForWorkspaceRoot } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { visualizer } from 'rollup-plugin-visualizer'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 const report = process.env.REPORT === 'true'
+
+// With a token (deploys and store builds), each build's source maps go to Sentry so errors name the real file and
+// line, then come off disk. Without one, there are no maps and errors still arrive, only harder to read.
+const sentryToken = process.env.SENTRY_AUTH_TOKEN || loadEnv('production', import.meta.dirname, 'SENTRY_').SENTRY_AUTH_TOKEN
 
 // The assistants' door (ADR 0018): the `mcp` function answers these paths. In production Hosting rewrites them
 // (firebase.json, the `next` target); against the emulators the dev server stands in, so
@@ -22,6 +27,14 @@ export default defineConfig({
         brotliSize: true,
         filename: 'stats.html',
       }),
+    !!sentryToken &&
+      sentryVitePlugin({
+        org: 'mismith',
+        project: 'scotdance',
+        authToken: sentryToken,
+        telemetry: false,
+        sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
+      }),
   ],
   resolve: {
     alias: {
@@ -31,6 +44,7 @@ export default defineConfig({
     },
   },
   build: {
+    sourcemap: sentryToken ? 'hidden' : false,
     rollupOptions: {
       // The app, and the page organisers' other tools open to send it their work (src/connect).
       input: {

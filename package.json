@@ -25,7 +25,8 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.0",
     "@capacitor/splash-screen": "^8.0.2",
-    "@capacitor/text-zoom": "^8.0.1"
+    "@capacitor/text-zoom": "^8.0.1",
+    "@sentry/capacitor": "4.6.0"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.0",

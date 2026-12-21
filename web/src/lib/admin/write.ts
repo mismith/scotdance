@@ -1,6 +1,7 @@
 import { computed, reactive } from 'vue'
 import { push, ref as dbRef, update } from 'firebase/database'
 import { database } from '@/firebase'
+import { pathShape, reportError } from '@/lib/errors'
 import { connected } from '@/lib/offline'
 
 // Every admin change goes through `write`. Changes need a connection: there
@@ -86,6 +87,7 @@ export async function write(updates: Record<string, unknown>): Promise<void> {
     saveState.lastSavedAt = Date.now()
   } catch (e) {
     console.warn('[admin] save failed', e, Object.keys(updates))
+    reportError(e, { saving: [...new Set(Object.keys(updates).map(pathShape))].slice(0, 10) })
     saveState.error = friendlyError(e)
     throw e
   } finally {
