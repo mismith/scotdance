@@ -82,14 +82,6 @@ async function copy() {
           >
             <img src="/img/assistants/claude.svg" alt="" class="size-5" /> Add to Claude
           </a>
-          <a
-            :href="assistantListings.chatgpt"
-            target="_blank"
-            rel="noopener"
-            class="bg-primary-foreground text-primary-fill press inline-flex h-12 items-center gap-2 rounded-full px-5 text-base font-semibold"
-          >
-            <img src="/img/assistants/chatgpt.svg" alt="" class="size-5" /> Add to ChatGPT
-          </a>
           <button
             type="button"
             class="press inline-flex h-12 items-center gap-2 rounded-full bg-white/15 px-5 text-base font-semibold"
@@ -97,7 +89,7 @@ async function copy() {
             aria-controls="connect-address"
             @click="showAddress = !showAddress"
           >
-            Add to another AI app
+            Add to ChatGPT or another AI app
             <ChevronDown
               :class="[
                 'size-5 transition-transform duration-(--dur-slow) ease-snappy motion-reduce:transition-none',
@@ -131,13 +123,16 @@ async function copy() {
                   </span>
                 </button>
               </div>
-              <p class="text-sm opacity-80">Then sign in with your ScotDance.app account and press Allow.</p>
+              <p class="text-sm opacity-80">
+                In ChatGPT, open Plugins, press +, then Add custom MCP server, and paste the address. Then sign in with
+                your ScotDance.app account and press Allow.
+              </p>
             </div>
           </div>
         </div>
         <p class="mt-3 text-sm opacity-80">
-          In Claude or ChatGPT, look for <span class="font-semibold">ScotDance.app for Organisers</span>, then sign in with
-          your ScotDance.app account and press Allow.
+          In Claude, look for <span class="font-semibold">ScotDance.app for Organisers</span>, then sign in with your
+          ScotDance.app account and press Allow.
         </p>
       </header>
 
