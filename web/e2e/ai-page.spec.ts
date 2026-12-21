@@ -23,3 +23,11 @@ test('a link to the help part opens it', async ({ page }) => {
   await page.goto('/ai#help')
   await expect(page.getByRole('heading', { name: 'Help and privacy' })).toBeInViewport()
 })
+
+test('About answers whether ScotDance.app uses AI, and links to the page', async ({ page }) => {
+  await page.goto('/about#faq-ai')
+  await expect(page.getByRole('button', { name: 'Does ScotDance.app use AI?' })).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#faq-panel-ai').getByRole('link', { name: 'how ScotDance.app uses AI' }).click()
+  await expect(page).toHaveURL(/\/ai$/)
+  await expect(page.getByRole('heading', { name: 'How ScotDance.app uses AI' })).toBeVisible()
+})

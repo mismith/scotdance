@@ -91,6 +91,11 @@ const faqs: { id: string; q: string; a?: string }[] = [
     a: '<p>No, it’s completely independent: a not-for-profit, volunteer-run endeavour, built by a Highland dance family. No association, governing body or competition runs it, pays for it or decides what goes in it.</p><p>Each competition’s details and results come from its own organisers, who choose to add it here.</p>',
   },
   {
+    id: 'ai',
+    q: 'Does ScotDance.app use AI?',
+    a: '<p>Only as a tool to help build it. There’s no AI in the app itself, and it’s not there to replace anyone: a person decides what gets built, and a real person answers when you ask for help.</p><p>Organisers who already use an AI assistant can choose to connect it to the competitions they run. There’s more on <a href="/ai" class="text-primary underline">how ScotDance.app uses AI</a>.</p>',
+  },
+  {
     id: 'favourites',
     q: 'Can anyone see which dancers I’ve favourited?',
     a: '<p>No. Your favourites, and the colours or tartans you choose for them, are private to your account. Nobody else can see who you follow, not the dancers, their teachers or the organisers.</p><p>They’re saved with your account, so they’re the same on every device you sign in on.</p>',
