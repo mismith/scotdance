@@ -158,6 +158,10 @@ The keys for both are in the login keychain ([store-screenshots.md › Keys](sto
   - If a country's dancers start using the app, add its code to the list
   - Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
   - It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
+- [x] The old site stays at classic.scotdance.app for a few months, for organisers who'd rather finish a competition where they started it (About's questions link to it). Same database, own hosting site (`scotdance-classic`), never asks to update, hidden from search engines. Deployed 2026-12-21 from the branch `claude/v3-classic-site`; to redeploy, there: `npm ci && npm run build:www` (with `.env.local` from the repo root), then `firebase deploy --config firebase.classic.json --only hosting`. Never without that `--config`: it would replace scotdance.app
+  - On launch day, clear the "Nearly here" banner's `web` link (above) or point it at `https://scotdance.app`: the old site shows it too
+  - To retire it: delete the hosting site and its Cloudflare DNS record, and the question in About
+- [ ] Error reports ([errors.md](errors.md)): `SENTRY_AUTH_TOKEN` in GitHub's secrets and `web/.env.local`, before the store builds. Google's Data safety form has them since 2026-12-21; App Store Connect's privacy answers still need crash data, other diagnostic data and user ID
 - [ ] Emails: set `V4_SITE` to `https://scotdance.app` in `functions/src/utility/emailModel.ts` and deploy the functions, so the store apps' and admin@'s emails link to scotdance.app (`postmark/README.md`)
 
 Rollback: `develop` still has the v3 app. Check it out, `npm ci && npm run build:www`, then `firebase deploy --only hosting`. Then set `versions/web` back to v3's (3.14.1) in Tools: the v4 deploy set it to v4's, and v3 would ask everyone on the web to update.
