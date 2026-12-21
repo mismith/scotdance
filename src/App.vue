@@ -410,6 +410,8 @@ export default {
     },
 
     latestVersion() {
+      // Kept at its own address once the new app is on scotdance.app: there's nothing to update to there.
+      if (window.location.hostname.startsWith('classic.')) return undefined;
       return this.versions?.[this.$device?.platform];
     },
 
