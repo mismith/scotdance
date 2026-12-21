@@ -51,7 +51,7 @@ Links to the admin panels needed to manage this project:
 * Live chat: [Crisp](https://app.crisp.chat/website/160e5d08-deea-4187-a21b-39762a904c26/inbox/)
 * Full-text search: [Typesense (via Render.com)](https://dashboard.render.com/)
 * Native app: [Capacitor](https://capacitorjs.com/), with icons and splash screens from `npm run brand` (in `web/`)
-* Error reports: [Sentry](https://mismith.sentry.io/) ([what's sent](./docs/errors.md))
+* Error reports: [Sentry](https://murbot.sentry.io/projects/scotdance/) ([what's sent](./docs/errors.md))
 * Release notes: [Changelog](./CHANGELOG.md)
 
 

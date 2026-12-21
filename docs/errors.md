@@ -1,6 +1,6 @@
 # Error reports
 
-v4 sends its errors and crashes to Sentry (org `mismith`, project `scotdance`, free Developer plan). Code: `web/src/lib/sentry.ts`, loaded after the app is up, in real builds only and only on scotdance.app, next.scotdance.app and in the apps. `web/src/lib/errors.ts` holds errors until then; `reportError()` there is how anything reports one.
+v4 sends its errors and crashes to Sentry (org `murbot`, project `scotdance`, free Developer plan). Code: `web/src/lib/sentry.ts`, loaded after the app is up, in real builds only and only on scotdance.app, next.scotdance.app and in the apps. `web/src/lib/errors.ts` holds errors until then; `reportError()` there is how anything reports one.
 
 One SDK (`@sentry/capacitor`) covers the web and both apps, native crashes included. It's in the root `package.json` too, so `cap sync` adds its native half.
 

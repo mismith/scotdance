@@ -14,7 +14,7 @@ import { version } from '../../package.json'
  */
 
 // Public by design (it only lets an app send errors), like the Firebase config.
-const DSN = ''
+const DSN = 'https://99f89e740ab12cf943132e87b5a3a1b3@o4512641750663168.ingest.us.sentry.io/4512641767899136'
 
 // The site's own addresses. A local build or a copy of this public repo sends nothing.
 const SITES = ['scotdance.app', 'next.scotdance.app']

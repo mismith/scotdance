@@ -29,7 +29,7 @@ export default defineConfig({
       }),
     !!sentryToken &&
       sentryVitePlugin({
-        org: 'mismith',
+        org: 'murbot',
         project: 'scotdance',
         authToken: sentryToken,
         telemetry: false,
