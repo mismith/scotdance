@@ -7,12 +7,14 @@ One SDK (`@sentry/capacitor`) covers the web and both apps, native crashes inclu
 ## What's sent
 
 - The error and where in the code it happened.
-- The page's path, and the pages before it. **No query strings.**
+- The page's path, and on the web the pages before it. **No query strings.** (Not in the apps: the native SDK adds requests to that trail, and the plugin has no switch for only those.)
 - Device, OS, browser, app version, platform.
-- The signed-in Firebase uid, so an organiser who hit something can be offered a hand.
+- The signed-in Firebase uid, so an organiser who hit something can be offered a hand. Signed out, a crash in the apps has a random id for that install.
 - For a save in Manage that fails: which fields, without their ids or what was typed.
 
 Never sent: names or emails, what was tapped, typed or logged, requests, headers, screen recordings. Dropped connections aren't reported: they aren't bugs, and venues have plenty.
+
+Two settings are in Sentry itself (project settings › Security & Privacy), not in code: IP addresses aren't stored, and a rule removes the city it works out from them (`[Remove] [Anything] from [$user.geo.**]`).
 
 If this changes, so do the privacy page (`Policies.vue`), App Store Connect's privacy answers and Google Play's Data safety form.
 

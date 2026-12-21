@@ -65,6 +65,8 @@ export function startSentry() {
     ignoreErrors: NOT_BUGS,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
+    // The apps' native half would add its own trail (requests, taps) without asking scrubBreadcrumb, so there's none there.
+    ...(isNative && { maxBreadcrumbs: 0 }),
     // Errors and crashes only: no visits counted, and no reports of a slow moment or a full memory.
     enableAutoSessionTracking: false,
     enableAppHangTracking: false,
