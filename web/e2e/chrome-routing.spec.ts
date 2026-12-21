@@ -31,7 +31,7 @@ test.describe('old routes redirect', () => {
   for (const [from, to] of [
     ['/more', /\/settings$/],
     ['/policies/privacy', /\/policies$/],
-    ['/policies/terms', /\/policies$/],
+    ['/policies/terms', /\/policies#terms$/],
     ['/dancers/abc/results', /\/dancers\/abc\/info$/],
     ['/judges/abc/competitions', /\/judges\/abc\/info$/],
     ['/pipers/abc/results', /\/pipers\/abc\/info$/],
