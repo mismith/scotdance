@@ -220,6 +220,7 @@ const routes: RouteRecordRaw[] = [
         ],
       },
       { path: 'views', name: 'admin.views', component: () => import('@/views/admin/ProfileViews.vue') },
+      { path: 'shared-names/:dancerId?', name: 'admin.shared', component: () => import('@/views/admin/SharedNames.vue') },
       { path: 'hidden', name: 'admin.hidden', component: () => import('@/views/admin/HiddenProfiles.vue') },
       { path: 'users/:userId?', name: 'admin.users', component: () => import('@/views/admin/Users.vue') },
       { path: 'backfills', name: 'admin.backfills', component: () => import('@/views/admin/Backfills.vue') },

@@ -1,0 +1,20 @@
+{
+  "Name": "Admin: two dancers share a name",
+  "Alias": "admin-shared-name",
+  "Subject": "Two dancers may be sharing {{ name }}’s profile",
+  "TemplateType": "Standard",
+  "LayoutTemplate": "scotdance",
+  "TestRenderModel": {
+    "app": {
+      "name": "ScotDance.app",
+      "url": "https://scotdance.app",
+      "host": "scotdance.app",
+      "preview": null
+    },
+    "name": "Isla Fraser",
+    "competitions": "One competition",
+    "admin": {
+      "link": "https://scotdance.app/admin/shared-names/abc123"
+    }
+  }
+}

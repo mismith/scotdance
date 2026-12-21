@@ -11,6 +11,7 @@
 // docs/aggregators.md for the runtime flow.
 
 import { normalizeName } from './normalize';
+import type { Split } from './namesakes';
 
 export interface AppearanceCtx {
   competitionId: string
@@ -97,6 +98,12 @@ export interface AggregatorConfig<R, A extends Record<string, any>> {
    * listing or publishing runs `syncCompetition`.
    */
   shownIn?: (comp: { published?: unknown, listed?: unknown }) => boolean
+  /**
+   * For names two people may share (ADR 0021): whose an entry is, once a
+   * system admin has split its name at `/{namespace}:split/{key}`. Null when
+   * nothing tells them apart. Without it, one name is always one aggregate.
+   */
+  whoseEntry?: (db: any, key: string, split: Split, entry: string) => Promise<string | null>
 }
 
 export interface AggregatorHandlers {
@@ -105,6 +112,8 @@ export interface AggregatorHandlers {
   onDelete(snap: any, ctx: any): Promise<void>
   /** Re-link every record of one competition (after it's listed, published or hidden again). */
   syncCompetition(competitionId: string): Promise<{ linked: number, unlinked: number }>
+  /** Move a split name's entries to the people its split says, and index them all. */
+  applySplit(key: string): Promise<{ moved: number }>
   backfill(): Promise<{
     linked: number
     skipped: number
@@ -133,6 +142,12 @@ function appearanceKey(ctx: AppearanceCtx): string {
   return ctx.subId
     ? `${ctx.competitionId}:${ctx.recordId}:${ctx.subId}`
     : `${ctx.competitionId}:${ctx.recordId}`;
+}
+
+/** The other way: where an appearance's record is. */
+export function appearanceCtx(key: string): AppearanceCtx {
+  const [competitionId, recordId = null, subId = null] = key.split(':');
+  return { competitionId, recordId, subId };
 }
 
 /**
@@ -170,6 +185,7 @@ export function createAggregator<R, A extends Record<string, any>>(
     sectionName,
     shownIn,
     subPath,
+    whoseEntry,
   } = config;
   const subRecords = config.subRecords ?? ((row: any): Array<[string | null, R]> => [[null, row as R]]);
   const subMap = (row: unknown) => new Map<string | null, R>(row ? subRecords(row) : []);
@@ -255,6 +271,36 @@ export function createAggregator<R, A extends Record<string, any>>(
     return indexedId((await indexRef(key).get()).val());
   }
 
+  // A name two people share (ADR 0021) has a split: the aggregates that go by
+  // it and whose each entry is. Admin-only, so an organiser editing an entry
+  // can't move it, and nothing here ever joins them up again.
+  const splitRef = (key: string) => db.child(`${namespace}:split/${key}`);
+  async function splitOf(key: string): Promise<Split | null> {
+    return whoseEntry && key ? (await splitRef(key).get()).val() : null;
+  }
+  /** Whose a split name's entry is as decided so far; the main person's if it isn't. */
+  const decided = (split: Split, ctx: AppearanceCtx): string => {
+    const id = split.entries?.[appearanceKey(ctx)];
+    return id && split.people[id] ? id : split.main;
+  };
+
+  /** The aggregate a record belongs to by its name (and split), if there is one. */
+  async function holderOf(key: string, ctx: AppearanceCtx): Promise<string | null> {
+    const split = await splitOf(key);
+    return split ? decided(split, ctx) : lookup(key);
+  }
+
+  /** Decide whose a split name's entry is, for good (an admin can move it). */
+  async function assign(key: string, split: Split, ctx: AppearanceCtx): Promise<string> {
+    const entry = appearanceKey(ctx);
+    if (split.people[split.entries?.[entry] ?? '']) return decided(split, ctx);
+    const id = await whoseEntry!(db, key, split, entry);
+    // Nothing to go on yet: theirs for now, and asked again when it's next synced.
+    if (!id) return split.main;
+    const { snapshot } = await transact(splitRef(key).child(`entries/${entry}`), (cur: unknown) => cur ?? id);
+    return snapshot.val() ?? id;
+  }
+
   // Every write to an aggregate or index entry is a transaction: an aggregate
   // is changed and recounted in one step whatever else links to it at the
   // same moment, and an aggregate never takes over a name another one holds
@@ -288,7 +334,8 @@ export function createAggregator<R, A extends Record<string, any>>(
   async function claimIndex(key: string, id: string, agg: any): Promise<string> {
     const { committed, snapshot } = await transact(indexRef(key), (cur: unknown) => {
       const holder = indexedId(cur);
-      return holder && holder !== id ? undefined : buildIndexEntry(id, agg);
+      // (`people`: the name was split since this began, and is indexed as that.)
+      return holder && (holder !== id || (cur as { people?: unknown }).people) ? undefined : buildIndexEntry(id, agg);
     });
     return committed ? id : (indexedId(snapshot.val()) ?? id);
   }
@@ -304,6 +351,22 @@ export function createAggregator<R, A extends Record<string, any>>(
     return held;
   }
 
+  /**
+   * A split name's index entry: the main person's, as for any name (so an
+   * app that knows nothing of splits still opens someone), and everyone's
+   * under `people`.
+   */
+  function splitEntry(split: Split, entries: Record<string, any>) {
+    const people = Object.fromEntries(Object.entries(entries).filter(([id, e]) => e && split.people[id]));
+    const top = people[split.main] ?? Object.values(people)[0];
+    return top ? { ...top, people } : null;
+  }
+  async function indexPerson(key: string, split: Split, id: string, agg: any) {
+    await transact(indexRef(key), (cur: any) => (
+      splitEntry(split, { ...cur?.people, [id]: agg ? buildIndexEntry(id, agg) : null })
+    ));
+  }
+
   // When an aggregate empties, its id is kept under its name in
   // /{namespace}:retired (admin-only, like everything not opened up in the
   // rules), so the same person coming back — a competition unpublished and
@@ -316,9 +379,11 @@ export function createAggregator<R, A extends Record<string, any>>(
    * the id it had before, if any). The aggregate itself is created by the
    * first link (`seedFor`).
    */
-  async function findOrCreateAggregate(record: R): Promise<string | null> {
+  async function findOrCreateAggregate(record: R, ctx: AppearanceCtx): Promise<string | null> {
     const key = keyOf(record);
     if (!key) return null;
+    const split = await splitOf(key);
+    if (split) return assign(key, split, ctx);
     const existing = await lookup(key);
     if (existing) return existing;
     const retired = (await retiredRef(key).get()).val();
@@ -362,7 +427,9 @@ export function createAggregator<R, A extends Record<string, any>>(
     });
     if (!identity) return;
     const agg = snapshot.val();
-    if (agg) await claimIndex(identity, entityId, agg);
+    const split = await splitOf(identity);
+    if (split) await indexPerson(identity, split, entityId, agg);
+    else if (agg) await claimIndex(identity, entityId, agg);
     else if (await releaseIndex(identity, entityId)) await retiredRef(identity).set(entityId);
   }
 
@@ -414,7 +481,7 @@ export function createAggregator<R, A extends Record<string, any>>(
       if (pointer === prevPointer) return;
       // A new back-pointer: two quick edits can finish out of order and leave
       // a stale one, so check it against the index.
-      if (pointer === await lookup(newKey)) return;
+      if (pointer === await holderOf(newKey, ctx)) return;
     }
 
     // Read again before linking: events can run late and out of order (a
@@ -435,10 +502,10 @@ export function createAggregator<R, A extends Record<string, any>>(
     // written), so the old name's aggregate counts too.
     const linked = new Set([prevPointer, pointer].filter((id): id is string => !!id));
     if (inc && wasMatch && !prevPointer) {
-      const id = await lookup(oldKey);
+      const id = await holderOf(oldKey, ctx);
       if (id) linked.add(id);
     }
-    const target = inc && isMatch ? await findOrCreateAggregate(current as R) : null;
+    const target = inc && isMatch ? await findOrCreateAggregate(current as R, ctx) : null;
 
     for (const id of linked) {
 
@@ -490,7 +557,7 @@ export function createAggregator<R, A extends Record<string, any>>(
     const pointer = pointerOf(record);
     // Checked per record: listing then unlisting quickly runs two syncs at once.
     const target = matches(record) && await included(ctx.competitionId)
-      ? await findOrCreateAggregate(record)
+      ? await findOrCreateAggregate(record, ctx)
       : null;
     if (pointer && pointer !== target) await unlinkAppearance(pointer, ctx);
     if (target) await linkAppearance(target, ctx, record);
@@ -538,7 +605,7 @@ export function createAggregator<R, A extends Record<string, any>>(
         const pointer = pointerOf(record);
         if (pointer) ids.add(pointer);
         else if (matches(record) && await included(actx.competitionId)) {
-          const id = await lookup(keyOf(record));
+          const id = await holderOf(keyOf(record), actx);
           if (id) ids.add(id);
         }
 
@@ -567,6 +634,27 @@ export function createAggregator<R, A extends Record<string, any>>(
       }
       return { linked, unlinked };
     },
+    async applySplit(key) {
+      const split = await splitOf(key);
+      if (!split) return { moved: 0 };
+      const ids = Object.keys(split.people);
+      const read = async (id: string) => (await db.child(`${namespace}/${id}`).get()).val();
+      const moves: Array<{ from: string, ctx: AppearanceCtx }> = [];
+      for (const from of ids) {
+        for (const entry of Object.keys((await read(from))?.appearances ?? {})) {
+          const ctx = appearanceCtx(entry);
+          if (decided(split, ctx) !== from) moves.push({ from, ctx });
+        }
+      }
+      for (let i = 0; i < moves.length; i += SYNC_CONCURRENCY) {
+        await Promise.all(moves.slice(i, i + SYNC_CONCURRENCY).map(async ({ from, ctx }) => {
+          await unlinkAppearance(from, ctx);
+          await syncRecord(ctx);
+        }));
+      }
+      for (const id of ids) await indexPerson(key, split, id, await read(id));
+      return { moved: moves.length };
+    },
     async backfill() {
       // Reads everything once, builds every aggregate in memory, and writes
       // them back in large multi-path batches: a round trip per record runs
@@ -589,19 +677,20 @@ export function createAggregator<R, A extends Record<string, any>>(
       const existing: Record<string, any> = (await db.child(namespace).get()).val() || {};
       const index: Record<string, unknown> = (await db.child(`${namespace}:index`).get()).val() || {};
       const retired: Record<string, unknown> = (await db.child(`${namespace}:retired`).get()).val() || {};
+      const splits: Record<string, Split> = whoseEntry ? (await db.child(`${namespace}:split`).get()).val() || {} : {};
 
       const idByKey = new Map<string, string>();
       for (const [key, entry] of Object.entries(index)) {
         const id = indexedId(entry);
-        if (id && validKey(key)) idByKey.set(key, id);
+        if (id && validKey(key) && !splits[key]) idByKey.set(key, id);
       }
       for (const [id, agg] of Object.entries(existing)) {
          
         const key = agg?._identity;
-        if (typeof key === 'string' && validKey(key) && !idByKey.has(key)) idByKey.set(key, id);
+        if (typeof key === 'string' && validKey(key) && !idByKey.has(key) && !splits[key]) idByKey.set(key, id);
       }
 
-      const linking: Array<{ ctx: AppearanceCtx, record: R, key: string }> = [];
+      const linking: Array<{ ctx: AppearanceCtx, record: R, key: string, person?: string }> = [];
       let skipped = 0;
       for (const competitionId of compIds) {
         const comp = competitions[competitionId];
@@ -612,18 +701,19 @@ export function createAggregator<R, A extends Record<string, any>>(
             skipped += 1;
             continue;
           }
-          linking.push({ ctx, record, key: keyOf(record) });
+          const key = keyOf(record);
+          linking.push({ ctx, record, key, person: splits[key] && await assign(key, splits[key], ctx) });
         }
       }
       // Ids some record still reaches by its key. A key nobody had (the rule
       // for keys changed, e.g. venues told apart by a typed town) keeps the
       // id its back-pointer names, if no record reaches that one by its key:
       // so followers and links stay with it.
-      const reached = new Set(linking.map(({ key }) => idByKey.get(key)).filter(Boolean));
+      const reached = new Set(linking.map(({ key, person }) => person ?? idByKey.get(key)).filter(Boolean));
 
       const built = new Map<string, { key: string, first: R, apps: Record<string, A> }>();
-      for (const { ctx, record, key } of linking) {
-        let id = idByKey.get(key);
+      for (const { ctx, record, key, person } of linking) {
+        let id = person ?? idByKey.get(key);
         // An id the index gave two names (left by an old rename) stays with one.
         if (id && built.has(id) && built.get(id)!.key !== key) id = undefined;
         if (!id) {
@@ -642,6 +732,7 @@ export function createAggregator<R, A extends Record<string, any>>(
 
       const writer = batchWriter(1000);
       const builtKeys = new Set<string>();
+      const splitPeople: Record<string, Record<string, any>> = {};
       for (const [id, { key, first, apps }] of built) {
         const list = Object.values(apps);
         const prior = existing[id];
@@ -657,9 +748,14 @@ export function createAggregator<R, A extends Record<string, any>>(
         for (const [field, value] of Object.entries(fields)) {
           await writer.set(`${namespace}/${id}/${field}`, value ?? null);
         }
-        await writer.set(`${namespace}:index/${key}`, buildIndexEntry(id, { ...prior, ...fields }));
+        const indexed = buildIndexEntry(id, { ...prior, ...fields });
+        if (splits[key]) (splitPeople[key] ??= {})[id] = indexed;
+        else await writer.set(`${namespace}:index/${key}`, indexed);
         if (key in retired) await writer.set(`${namespace}:retired/${key}`, null);
         builtKeys.add(key);
+      }
+      for (const [key, people] of Object.entries(splitPeople)) {
+        await writer.set(`${namespace}:index/${key}`, splitEntry(splits[key], people));
       }
       // Names nobody has any more, and aggregates nothing links to.
       for (const key of Object.keys(index)) {
@@ -672,7 +768,7 @@ export function createAggregator<R, A extends Record<string, any>>(
         // Keep the id for the name, if nobody else has the name now.
          
         const key = agg?._identity;
-        if (typeof key === 'string' && validKey(key) && !builtKeys.has(key)) {
+        if (typeof key === 'string' && validKey(key) && !builtKeys.has(key) && !splits[key]) {
           await writer.set(`${namespace}:retired/${key}`, id);
         }
         pruned += 1;
@@ -709,6 +805,7 @@ export function createAggregator<R, A extends Record<string, any>>(
         const id = indexedId(val);
         if (id) aggIdByKey.set(key, id);
       }
+      const splits: Record<string, Split> = whoseEntry ? (await db.child(`${namespace}:split`).get()).val() || {} : {};
 
       const competitions = (await db.child('competitions').get()).val() || {};
       const compIds = Object.keys(competitions);
@@ -742,7 +839,8 @@ export function createAggregator<R, A extends Record<string, any>>(
             }
             continue;
           }
-          const targetId = aggIdByKey.get(keyOf(record));
+          const key = keyOf(record);
+          const targetId = splits[key] ? decided(splits[key], ctx) : aggIdByKey.get(key);
           if (!targetId) {
             unmatched += 1;
             continue;

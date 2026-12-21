@@ -1,0 +1,6 @@
+Two dancers may be sharing {{ name }}’s profile
+
+Marked as someone else’s with the same name: {{ competitions }}.
+
+Nothing changes until it’s sorted out in System admin › Review › Shared names:
+{{ admin.link }}

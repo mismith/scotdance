@@ -48,7 +48,7 @@ watch([name, model, manual], () => {
 function clearProfile() { autoName = ''; model.value = null; query.value = ''; searchInput.value?.focus() }
 function editQuery() { if (!query.value.trim()) { autoName = ''; model.value = null } }
 async function search() { query.value = model.value?.name || fullName.value; manual.value = true; await nextTick(); searchInput.value?.focus(); searchInput.value?.select() }
-function choose(match: PublicDancer) { autoName = ''; model.value = match; manual.value = false }
+function choose(match: PublicDancer) { autoName = ''; model.value = { id: match.id, name: match.name }; manual.value = false }
 async function finishMatching() {
   if (model.value !== undefined || manual.value) return
   const pending = startSearch(), current = controller
@@ -85,8 +85,8 @@ onBeforeUnmount(cancel)
       <p v-if="searching || error" role="status" class="text-sm text-muted-foreground">{{ error || 'Searching…' }}</p>
       <ul v-else-if="matches.length" class="space-y-1">
         <li v-for="match in matches" :key="match.id" class="flex items-center justify-between gap-2 py-1">
-          <a :href="`https://next.scotdance.app/dancers/${encodeURIComponent(match.id)}`" target="_blank" rel="noopener" class="min-w-0 truncate text-callout text-primary">{{ match.name }}</a>
-          <Button size="sm" :aria-label="`Link ${match.name}`" @click="choose(match)">Link</Button>
+          <a :href="`https://next.scotdance.app/dancers/${encodeURIComponent(match.id)}`" target="_blank" rel="noopener" class="min-w-0 truncate text-callout text-primary">{{ match.name }}<span v-if="match.from" class="text-muted-foreground"> · {{ match.from }}</span></a>
+          <Button size="sm" :aria-label="`Link ${[match.name, match.from].filter(Boolean).join(', ')}`" @click="choose(match)">Link</Button>
         </li>
       </ul>
       <p v-else-if="query.trim().length >= 3" class="text-sm text-muted-foreground">No matching public profiles found.</p>

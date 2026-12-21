@@ -5,13 +5,13 @@ import { ChevronRight, EyeOff } from '@lucide/vue'
 import { useDancerProfile } from '@/composables/useDancerProfile'
 import { BASIC_LATEST, useDancerRecord } from '@/composables/useDancerRecord'
 import { useFollowing } from '@/composables/useFollowing'
-import { useCrisp } from '@/composables/useCrisp'
 import { injectInfoHeaderSetter } from '@/composables/useScrolledPast'
 import Avatar from '@/components/Avatar.vue'
 import CompetitionList from '@/components/dancer/CompetitionList.vue'
 import DancerDayCard from '@/components/DancerDayCard.vue'
 import DancerLookButton from '@/components/DancerLookButton.vue'
 import FollowButton from '@/components/FollowButton.vue'
+import NotMyDancer from '@/components/dancer/NotMyDancer.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import { heroTitle } from '@/lib/heroTitle'
 import { profileColumns, profileHeader } from '@/lib/profile'
@@ -26,7 +26,6 @@ const auth = useAuthStore()
 const profile = useDancerProfile()
 const record = useDancerRecord()
 const following = useFollowing()
-const crisp = useCrisp()
 
 const dancerId = computed(() => String(route.params.dancerId ?? ''))
 const name = computed(() => profile.displayName.value)
@@ -112,9 +111,7 @@ const signIn = () => auth.openLogin()
 
       <p class="text-muted-foreground text-sm">
         Entries are matched to {{ first }} by name, so two dancers who share a name can get mixed up.
-        <button v-if="crisp.available" type="button" class="text-primary font-semibold underline-offset-2 hover:underline" @click="crisp.open()">
-          Report a mix-up
-        </button>
+        <NotMyDancer :dancer-id="dancerId" :name="name" />
       </p>
     </div>
   </article>

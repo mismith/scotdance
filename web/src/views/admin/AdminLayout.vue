@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { getCurrentUser } from 'vuefire'
-import { BrushCleaning, CalendarSearch, ChevronRight, Eye, EyeOff, Inbox, Landmark, Lock, LogIn, RefreshCw, Smartphone, UserCog } from '@lucide/vue'
+import { BrushCleaning, CalendarSearch, ChevronRight, Eye, EyeOff, Inbox, Landmark, Lock, LogIn, RefreshCw, Smartphone, UserCog, Users } from '@lucide/vue'
 import AppBar from '@/components/nav/AppBar.vue'
 import SidebarBranch from '@/components/nav/SidebarBranch.vue'
 import SidebarLink from '@/components/nav/SidebarLink.vue'
@@ -41,6 +41,7 @@ const GROUPS: Array<{ title: string; sections: AdminSection[] }> = [
     title: 'Review',
     sections: [
       { route: 'admin.submissions', title: 'Submissions', blurb: 'Review and approve new competitions', icon: Inbox },
+      { route: 'admin.shared', title: 'Shared names', blurb: 'Two dancers on one profile, and who’s who', icon: Users },
       { route: 'admin.views', title: 'Profile views', blurb: 'Accounts opening lots of dancers’ profiles', icon: Eye },
     ],
   },

@@ -146,7 +146,7 @@ const lookup = (type: PersonType | 'venues', name: string, locality?: string | n
   type === 'venues' ? lookupVenueId(name, locality ?? null, location ?? null) : lookupEntityId(type, name)
 watch(results, (r) => {
   const wanted: ReadonlyArray<readonly [PersonType | 'venues', string, string | null | undefined, string | null | undefined]> = [
-    ...(['dancers', 'judges', 'pipers'] as const).flatMap((t) => r[t].groups.map((g) => [t, g.name, null, null] as const)),
+    ...(['dancers', 'judges', 'pipers'] as const).flatMap((t) => r[t].groups.filter((g) => !g.id).map((g) => [t, g.name, null, null] as const)),
     ...r.places.groups.filter((g) => g.kind === 'venue').map((g) => ['venues', g.name, g.locality, g.location] as const),
   ]
   for (const [type, name, locality, location] of wanted) {
@@ -161,8 +161,8 @@ const ROUTES = {
   pipers: ['piper.info', 'piperId'],
   venues: ['venue.info', 'venueId'],
 } as const
-function linkTo(type: PersonType | 'venues', name: string) {
-  const id = ids.value[keyOf(type, name)]
+function linkTo(type: PersonType | 'venues', name: string, known?: string) {
+  const id = known ?? ids.value[keyOf(type, name)]
   return id ? { name: ROUTES[type][0], params: { [ROUTES[type][1]]: id } } : null
 }
 const opening = ref<string | null>(null)
@@ -370,17 +370,17 @@ watch(mode, async (m) => {
           <section v-if="results.dancers.groups.length" :class="['space-y-2', settle]">
             <h2 class="text-section">Dancers</h2>
             <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <li v-for="g in results.dancers.groups" :key="g.name">
+              <li v-for="g in results.dancers.groups" :key="g.id ?? g.name">
                 <component
-                  :is="linkTo('dancers', g.name) ? RouterLink : 'button'"
-                  :to="linkTo('dancers', g.name) ?? undefined"
-                  :type="linkTo('dancers', g.name) ? undefined : 'button'"
+                  :is="linkTo('dancers', g.name, g.id) ? RouterLink : 'button'"
+                  :to="linkTo('dancers', g.name, g.id) ?? undefined"
+                  :type="linkTo('dancers', g.name, g.id) ? undefined : 'button'"
                   :data-tapping="opening === keyOf('dancers', g.name) || undefined"
                   class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-                  @click="!linkTo('dancers', g.name) && openLate('dancers', g.name)"
+                  @click="!linkTo('dancers', g.name, g.id) && openLate('dancers', g.name)"
                 >
                   <span class="flex w-11 shrink-0 justify-center">
-                    <Avatar :name="g.name" :color="following.colorFor(ids[keyOf('dancers', g.name)])" />
+                    <Avatar :name="g.name" :color="following.colorFor(g.id ?? ids[keyOf('dancers', g.name)])" />
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-base font-semibold">{{ g.name }}</span>
@@ -424,12 +424,12 @@ watch(mode, async (m) => {
             <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
               <li v-for="g in results[t].groups" :key="g.name">
                 <component
-                  :is="linkTo(t, g.name) ? RouterLink : 'button'"
-                  :to="linkTo(t, g.name) ?? undefined"
-                  :type="linkTo(t, g.name) ? undefined : 'button'"
+                  :is="linkTo(t, g.name, g.id) ? RouterLink : 'button'"
+                  :to="linkTo(t, g.name, g.id) ?? undefined"
+                  :type="linkTo(t, g.name, g.id) ? undefined : 'button'"
                   :data-tapping="opening === keyOf(t, g.name) || undefined"
                   class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-                  @click="!linkTo(t, g.name) && openLate(t, g.name)"
+                  @click="!linkTo(t, g.name, g.id) && openLate(t, g.name)"
                 >
                   <span class="flex w-11 shrink-0 justify-center">
                     <Avatar :name="g.name" :image="g.image" tinted />

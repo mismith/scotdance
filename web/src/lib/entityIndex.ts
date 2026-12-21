@@ -11,6 +11,16 @@ export interface IndexEntry {
   name?: string
   /** How many published competitions they're in. */
   appearanceCount?: number
+  location?: string
+  image?: string
+  /** Dancers who share the name, by id, once a system admin has split it (ADR 0021). The entry itself is the first of them. */
+  people?: Record<string, IndexEntry>
+}
+
+/** Everyone who goes by an entry's name: usually one. */
+export function peopleIn(entry: IndexEntry | null): IndexEntry[] {
+  if (!entry) return []
+  return entry.people ? Object.values(entry.people) : [entry]
 }
 
 const cache = new Map<string, Promise<IndexEntry | null>>()
@@ -23,20 +33,20 @@ export async function lookupEntityId(
   namespace: string,
   name: string,
 ): Promise<string | null> {
-  return lookupEntityIdOrThrow(namespace, name).catch(() => null)
+  return (await lookupEntityEntry(namespace, name))?.id ?? null
 }
 
 /**
- * Like lookupEntityId, but throws when the index can't be read (offline or a
- * hiccup), so null always means no one goes by that name.
+ * Like lookupEntityEntry, but throws when the index can't be read (offline or
+ * a hiccup), so null always means no one goes by that name.
  */
-export async function lookupEntityIdOrThrow(
+export async function lookupEntityEntryOrThrow(
   namespace: string,
   name: string,
-): Promise<string | null> {
+): Promise<IndexEntry | null> {
   const key = normalizeEntityName(name)
   if (!key) return null
-  return readIndex(namespace, key)
+  return readEntry(namespace, key)
 }
 
 /** The index entry for a name, or null when no one goes by it (or it can't be read). */
@@ -44,9 +54,7 @@ export async function lookupEntityEntry(
   namespace: string,
   name: string,
 ): Promise<IndexEntry | null> {
-  const key = normalizeEntityName(name)
-  if (!key) return null
-  return readEntry(namespace, key).catch(() => null)
+  return lookupEntityEntryOrThrow(namespace, name).catch(() => null)
 }
 
 // Venues key on `normalize(name) + '|' + town || 'none'` so "Telus

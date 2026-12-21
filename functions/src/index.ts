@@ -17,6 +17,7 @@ import * as Links from './links';
 import * as KnownCompetitions from './knownCompetitions';
 import * as Sheets from './sheets';
 import { checkProfileViews } from './profileViews';
+import * as Namesakes from './namesakes';
 import * as OnNow from './onNow';
 import { getOnSearchAll } from './search';
 import { runBackfillCoords } from './backfillCoords';
@@ -305,6 +306,13 @@ export const backfillDancerAggregates = adminHttps.onCall(
 export const backfillDancerBackPointers = adminHttps.onCall(
   Dancers.getOnBackfillBackPointers(appConfig.db),
 );
+// Dancers who share a name (namesakes.ts): what people report, and System
+// admin › Shared names, which sorts out who's who.
+export const dancerMixupReported = configDatabase
+  .ref(`/${env}/dancers:mixups/{dancerId}/{uid}`)
+  .onCreate(Namesakes.getOnMixupReported(appConfig));
+export const reviewNamesakes = adminHttps.onCall(Namesakes.getOnReviewNamesakes(appConfig.db));
+export const sortNamesakes = adminHttps.onCall(Namesakes.getOnSortNamesakes(appConfig.db));
 // System admin › Dancer cleanup: empty and leftover entries in past competitions.
 const onFindStrayDancers = getOnFindStrayDancers(appConfig.db);
 export const findStrayDancers = adminHttps.onCall(async (data, ctx) => {

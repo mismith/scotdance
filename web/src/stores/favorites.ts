@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch, type Ref } from 'vue'
 import { get, ref as dbRef, set, update } from 'firebase/database'
 import { database } from '@/firebase'
-import { lookupEntityIdOrThrow } from '@/lib/entityIndex'
+import { lookupEntityEntryOrThrow, peopleIn } from '@/lib/entityIndex'
 import { onValueSaved } from '@/lib/offline'
 import { useAuthStore } from './auth'
 
@@ -176,6 +176,21 @@ export const useFavoritesStore = defineStore('favorites', () => {
 })
 
 /**
+ * Whose competition entry this is: whoever goes by its name, or if two people
+ * do (ADR 0021), the one it's listed on.
+ */
+async function personOfEntry(entryId: string, name: string): Promise<string | null> {
+  const people = peopleIn(await lookupEntityEntryOrThrow('dancers', name))
+  if (people.length > 1) {
+    for (const { id } of people) {
+      const entries = (await get(dbRef(database, `${NAMESPACE}/dancers/${id}/appearances`))).val() ?? {}
+      if (Object.keys(entries).some((k) => k.split(':')[1] === entryId)) return id
+    }
+  }
+  return people[0]?.id ?? null
+}
+
+/**
  * Favourite the people behind old per-competition dancer favourites. The old
  * app keyed them by the competition entry, with the dancer's name as the
  * value; the name finds the person (/dancers:index). Each is copied once and
@@ -198,7 +213,7 @@ export async function copyOldDancerFavourites(uid: string, stored: StoredFavorit
     const isPerson = await get(dbRef(database, `${NAMESPACE}/dancers/${key}/name`)).then((snap) => snap.exists(), () => true)
     if (isPerson) continue
     // (If the index can't be read right now, leave it for next time.)
-    const personId = await lookupEntityIdOrThrow('dancers', value).catch(() => undefined)
+    const personId = await personOfEntry(key, value).catch(() => undefined)
     if (personId === undefined || personId === key) continue
     if (personId && !dancers[personId]) updates[`dancers/${personId}`] = value
     updates[`oldDancers/${key}`] = personId || true

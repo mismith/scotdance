@@ -172,6 +172,14 @@ Every write is a set, remove or transaction, so a re-run converges: if one
 stops part way, run it again. Ids stay stable across runs (kept via the index,
 then `_identity`, then `/{namespace}:retired`), so follows survive.
 
+## Two dancers, one name
+
+One name is one aggregate, unless a system admin has split it
+([ADR-0021](./adr/0021-shared-names.md)). `/dancers:split/{name}` then says
+whose each entry is, and every path above asks it before the index. The index
+entry keeps the main person's `id` and lists everyone under `people`: use
+`peopleIn()` to read it, never just `.id`, when either could be meant.
+
 ## Important invariants & footguns
 
 1. **The two `normalizeName` functions MUST stay in sync.** They live in
@@ -198,7 +206,7 @@ then `_identity`, then `/{namespace}:retired`), so follows survive.
 
 6. **Profile composables resolve display fields by "latest-non-null."** A
    stale appearance with an old image will still win if it has the most recent
-   comp date. Admin merge/split tooling is the future fix.
+   comp date.
 
 7. **`/{namespace}:retired` keeps the id of an emptied aggregate by name**, so
    a dancer who comes back (republished, re-imported) keeps their followers.

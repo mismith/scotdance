@@ -215,6 +215,18 @@
       "dancers:hidden": {
         "$id": { ".read": true } // one at a time: the profile asks about its own dancer
       },
+      // "Not my Lauren": a competition on a profile that was someone else of the same name (ADR 0021). It changes nothing until a system admin (the rule above) sorts it out. The account sees what it sent. (Whose entry is whose, dancers:split, is for system admins only)
+      "dancers:mixups": {
+        "$dancerId": {
+          "$uid": {
+            ".read": "auth !== null && auth.uid === $uid", // is the ACCOUNT itself
+            ".write": "auth !== null && auth.token.via !== 'mcp' && auth.uid === $uid", // is the ACCOUNT itself (not an ASSISTANT)
+            "$competitionId": {
+              ".validate": "newData.val() === now && root.child($environment).child('dancers').child($dancerId).exists() && root.child($environment).child('competitions').child($competitionId).exists()" // NOW, about a real DANCER and COMPETITION
+            }
+          }
+        }
+      },
       // Profile view counts: the app records which dancers' profiles an account opened, each once a day, to catch someone browsing lots of them. Write-only for the account itself; system admins read (the rule above), and so the flags (dancers:viewFlags)
       "dancers:views": {
         "$uid": {

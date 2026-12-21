@@ -10,6 +10,9 @@ import { createPinia, setActivePinia } from 'pinia'
 const NS = import.meta.env.VITE_FIREBASE_DATA_NAMESPACE || 'production'
 const writes: Array<{ path: string; value: unknown }> = []
 const index: Record<string, string> = {}
+/** Names two people share, and each profile's entries. */
+const shared: Record<string, Record<string, { id: string }>> = {}
+const appearances: Record<string, Record<string, unknown>> = {}
 /** Profiles that exist but aren't what their name looks up to (e.g. a duplicate). */
 const extraPeople: string[] = []
 let indexDown = false
@@ -26,6 +29,7 @@ vi.mock('firebase/database', () => ({
   // People (profiles) exist under /dancers; old per-competition keys don't.
   get: async (r: { path: string }) => ({
     exists: () => [...Object.values(index), ...extraPeople].some((id) => r.path.endsWith(`/dancers/${id}/name`)),
+    val: () => Object.entries(appearances).find(([id]) => r.path.endsWith(`/dancers/${id}/appearances`))?.[1] ?? null,
   }),
   set: async (r: { path: string }, value: unknown) => void writes.push({ path: r.path, value }),
   update: async (r: { path: string }, value: unknown) => void writes.push({ path: r.path, value }),
@@ -37,10 +41,12 @@ vi.mock('@/lib/offline', () => ({
   },
 }))
 vi.mock('@/lib/entityIndex', () => ({
-  lookupEntityIdOrThrow: async (_ns: string, name: string) => {
+  lookupEntityEntryOrThrow: async (_ns: string, name: string) => {
     if (indexDown) throw new Error('offline')
-    return index[name.toLowerCase()] ?? null
+    const id = index[name.toLowerCase()]
+    return id ? { id, people: shared[name.toLowerCase()] } : null
   },
+  peopleIn: (e: { id: string; people?: Record<string, { id: string }> } | null) => (!e ? [] : e.people ? Object.values(e.people) : [e]),
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => auth }))
 
@@ -111,6 +117,19 @@ describe('copyOldDancerFavourites', () => {
       'oldDancers/oldGone1': true,
       'oldDancers/oldGone2': true,
       'oldDancers/oldIsla': 'personIsla',
+    })
+  })
+
+  it('follows the right one of two dancers who share a name', async () => {
+    shared['isla ross'] = { personIsla: { id: 'personIsla' }, personIsla2: { id: 'personIsla2' } }
+    appearances.personIsla2 = { 'c1:oldIsla': true }
+    await copyOldDancerFavourites('u1', { dancers: { oldIsla: 'Isla Ross', oldOther: 'Isla Ross' } })
+    delete shared['isla ross']
+    expect(writes[0].value).toEqual({
+      'dancers/personIsla2': 'Isla Ross',
+      'oldDancers/oldIsla': 'personIsla2',
+      'dancers/personIsla': 'Isla Ross',
+      'oldDancers/oldOther': 'personIsla',
     })
   })
 

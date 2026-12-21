@@ -593,6 +593,31 @@ test('hidden profiles are read one at a time, and profile views are written by y
   await refused('reading the flags', as(parent, 'GET', 'dancers:viewFlags'))
 })
 
+// "Not my Lauren" (ADR 0021): an account says so for itself, about a real dancer and competition; who's who is a system admin's.
+test('mix-ups are reported by you, for you, and who’s who is out of reach', async () => {
+  await dbSet('dancers/-RulesMixup', { name: 'Rules Mixup', _identity: 'rules mixup', appearanceCount: 1 })
+  const now = { '.sv': 'timestamp' }
+  const path = (who = parent.uid, competition = pub, dancer = '-RulesMixup') => `dancers:mixups/${dancer}/${who}/${competition}`
+  try {
+    await allowed('say it', as(parent, 'PUT', path(), now))
+    await allowed('see what you said', as(parent, 'GET', `dancers:mixups/-RulesMixup/${parent.uid}`))
+    await refused('see what everyone said', as(parent, 'GET', 'dancers:mixups/-RulesMixup'))
+    await refused('see what someone else said', as(org, 'GET', `dancers:mixups/-RulesMixup/${parent.uid}`))
+    await refused('say it for someone else', as(parent, 'PUT', path(org.uid), now))
+    await refused('signed out', as(null, 'PUT', path(), now))
+    await refused('an assistant', as(await assistant(parent), 'PUT', path(), now))
+    await refused('anything but when', as(parent, 'PUT', path(), 'she isn’t'))
+    await refused('a competition that isn’t', as(parent, 'PUT', path(parent.uid, 'nope'), now))
+    await refused('a dancer who isn’t', as(parent, 'PUT', path(parent.uid, pub, '-Nobody'), now))
+    await allowed('take it back', as(parent, 'DELETE', path()))
+    await refused('read who’s who', as(parent, 'GET', 'dancers:split/rules mixup'))
+    await refused('an organiser deciding who’s who', as(org, 'PUT', 'dancers:split/rules mixup/entries/a:b', '-RulesMixup'))
+  } finally {
+    await dbRemove('dancers/-RulesMixup')
+    await dbRemove('dancers:mixups/-RulesMixup')
+  }
+})
+
 test('deleting an account can wipe its data in one write', async () => {
   const who = await account(`${uid('rules-leaver')}@example.test`)
   await as(who, 'PUT', `users:favorites/${who.uid}/dancers/-Agg1`, 'X')

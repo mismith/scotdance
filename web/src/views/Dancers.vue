@@ -47,16 +47,8 @@ const followed = computed(() =>
 )
 const recentList = computed(() => recent.value.filter((r) => !favorites.isFavorite('dancers', r.id)).slice(0, 8))
 
-// Search finds dancers by name; their pages go by id. Look each up as the
-// results arrive, so rows are real links by the time they're tapped; one
-// tapped sooner holds its press and spins until it can go.
-const ids = ref<Record<string, string | null>>({})
-watch(results, (list) => {
-  for (const g of list) {
-    if (g.name in ids.value) continue
-    void lookupEntityId('dancers', g.name).then((id) => (ids.value = { ...ids.value, [g.name]: id }))
-  }
-})
+// A result's page is by id. Search brings it along; if it couldn't be looked
+// up then (a hiccup), the row looks again when it's tapped, holding its press.
 const opening = ref<string | null>(null)
 async function openLate(name: string) {
   opening.value = name
@@ -125,17 +117,17 @@ async function openLate(name: string) {
           description="Try just a first or last name."
         />
         <ul v-else :class="['rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]', settle]">
-          <li v-for="g in results" :key="g.name">
+          <li v-for="g in results" :key="g.id ?? g.name">
             <component
-              :is="ids[g.name] ? RouterLink : 'button'"
-              :to="ids[g.name] ? { name: 'dancer.info', params: { dancerId: ids[g.name] } } : undefined"
-              :type="ids[g.name] ? undefined : 'button'"
+              :is="g.id ? RouterLink : 'button'"
+              :to="g.id ? { name: 'dancer.info', params: { dancerId: g.id } } : undefined"
+              :type="g.id ? undefined : 'button'"
               :data-tapping="opening === g.name || undefined"
               class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-              @click="!ids[g.name] && openLate(g.name)"
+              @click="!g.id && openLate(g.name)"
             >
               <span class="flex w-11 shrink-0 justify-center">
-                <Avatar :name="g.name" :color="following.colorFor(ids[g.name])" />
+                <Avatar :name="g.name" :color="following.colorFor(g.id)" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-base font-semibold">{{ g.name }}</span>

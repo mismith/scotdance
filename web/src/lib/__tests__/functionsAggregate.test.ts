@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createAggregator } from '../../../../functions/src/utility/aggregate'
 import { dancerAggregator, personName, staffAggregator, venueAggregator } from '../../../../functions/src/utility/entityConfigs'
 import { normalizeName } from '../../../../functions/src/utility/normalize'
+import { getOnReviewNamesakes, getOnSortNamesakes } from '../../../../functions/src/namesakes'
 import { FakeRtdb, snap, type TriggerEvent } from './fakeRtdb'
 
 // The Cloud Functions that keep /dancers, /judges, /pipers and /venues (and
@@ -100,6 +101,7 @@ function problems({ read }: Setup): string[] {
   for (const { ns, section, field, config } of kinds) {
     const aggs = (read(ns) ?? {}) as Obj
     const index = (read(`${ns}:index`) ?? {}) as Obj
+    const splits = (read(`${ns}:split`) ?? {}) as Obj
     const keyOf = (r: Obj) => (config.identityKey ? config.identityKey(r) : normalizeName(config.nameOf(r)))
     const expected = new Map<string, { key: string; app: Obj }>() // appearance key → …
     const records: Array<{ path: string; rec: Obj; ctx: { competitionId: string; recordId: string | null; subId?: string | null } }> = []
@@ -125,12 +127,12 @@ function problems({ read }: Setup): string[] {
         if (pointer) out.push(`${path} should have no ${field}`)
         continue
       }
-      const holder = index[key]?.id
-      if (!holder) out.push(`${ns}:index/${key} missing for ${path}`)
-      else if (pointer !== holder) out.push(`${path} ${field} ${pointer} should be ${holder}`)
       const appKey = ctx.recordId === null
         ? ctx.competitionId
         : [ctx.competitionId, ctx.recordId, ctx.subId].filter(Boolean).join(':')
+      const holder = splits[key] ? (splits[key].entries[appKey] ?? splits[key].main) : index[key]?.id
+      if (!index[key]?.id) out.push(`${ns}:index/${key} missing for ${path}`)
+      else if (pointer !== holder) out.push(`${path} ${field} ${pointer} should be ${holder}`)
       // As stored: RTDB keeps no nulls.
       expected.set(appKey, { key, app: JSON.parse(JSON.stringify(config.toAppearance(rec, ctx), (_k, v) => (v === null ? undefined : v))) })
     }
@@ -141,7 +143,7 @@ function problems({ read }: Setup): string[] {
       // Competitions, not entries: two entries at one competition count once.
       const comps = new Set(Object.values(apps).map((a) => (a as Obj).competitionId)).size
       if (agg.appearanceCount !== comps) out.push(`${ns}/${id} appearanceCount ${agg.appearanceCount}, in ${comps} competitions`)
-      if (index[agg._identity]?.id !== id) out.push(`${ns}/${id} (${agg._identity}) isn't the one indexed`)
+      if (index[agg._identity]?.id !== id && !index[agg._identity]?.people?.[id]) out.push(`${ns}/${id} (${agg._identity}) isn't the one indexed`)
       for (const [appKey, app] of Object.entries(apps)) {
         const want = expected.get(appKey)
         if (!want) out.push(`${ns}/${id} has a stale appearance ${appKey}`)
@@ -154,7 +156,11 @@ function problems({ read }: Setup): string[] {
     for (const [key, entry] of Object.entries(index)) {
       const agg = aggs[entry.id]
       if (!agg) out.push(`${ns}:index/${key} points at a missing aggregate`)
-      else if (entry.appearanceCount !== agg.appearanceCount || entry.name !== agg.name) out.push(`${ns}:index/${key} is out of date`)
+      else if (!!entry.people !== !!splits[key]) out.push(`${ns}:index/${key} and its split disagree`)
+      for (const [id, p] of Object.entries((entry.people ?? {}) as Obj)) {
+        if (p.appearanceCount !== aggs[id]?.appearanceCount || p.name !== aggs[id]?.name) out.push(`${ns}:index/${key} is out of date for ${id}`)
+      }
+      if (agg && (entry.appearanceCount !== agg.appearanceCount || entry.name !== agg.name)) out.push(`${ns}:index/${key} is out of date`)
     }
   }
   return out
@@ -893,5 +899,182 @@ describe('names', () => {
     expect(personName({ firstName: 32333, lastName: undefined })).toBe('32333')
     expect(personName({ firstName: { odd: true }, lastName: 'Ross' })).toBe('Ross')
     expect(normalizeName(undefined as unknown as string)).toBe('')
+  })
+})
+
+describe('two dancers who share a name (ADR 0021)', () => {
+  const admin = { auth: { uid: 'admin', token: {} } }
+  const WEST = ['Ava Reid', 'Skye Grant', 'Mairi Shaw']
+  const EAST = ['Orla Bain', 'Isobel Kerr', 'Catriona Muir']
+  const rows = (rivals: string[], extra: Obj = {}) => ({
+    x: dancer('Isla', 'Fraser', '10', extra),
+    ...Object.fromEntries(rivals.map((n, i) => [`r${i}`, dancer(n.split(' ')[0], n.split(' ')[1], String(20 + i))])),
+  })
+  const at = (s: Setup, competition: string) => s.read(`competitions:data/${competition}/dancers/x/dancerId`)
+
+  /** Isla Fraser of the west (w1 to w3) and of the east (e1 to e3), on one profile. */
+  async function shared() {
+    const s = setup()
+    s.write({
+      'users:permissions/admin/admin': true,
+      ...Object.fromEntries([1, 2, 3].flatMap((n) => [[`competitions/w${n}`, comp(true)], [`competitions/e${n}`, comp(true)]])),
+      ...Object.fromEntries([1, 2, 3].flatMap((n) => [
+        [`competitions:data/w${n}/dancers`, rows(WEST, { location: 'Calgary' })],
+        [`competitions:data/e${n}/dancers`, rows(EAST, { location: 'Halifax' })],
+      ])),
+    })
+    await s.drain()
+    const id = at(s, 'w1') as string
+    const review = (dancerId = id) => getOnReviewNamesakes(s.db as never)({ dancerId }, admin)
+    const sort = (data: Obj) => getOnSortNamesakes(s.db as never)(data, admin)
+    /** Mark e2, and approve what's proposed. */
+    async function split(extra: Obj = {}) {
+      s.write({ [`dancers:mixups/${id}/parent/e2`]: 1 })
+      const { outings } = await review()
+      await sort({ dancerId: id, entries: Object.fromEntries(outings.flatMap((o) => o.entries.map((k) => [k, o.proposed]))), ...extra })
+      await s.drain()
+    }
+    return { s, id, review, sort, split }
+  }
+
+  it('sorts a profile in two from one marked competition, changing nothing', async () => {
+    const { s, id, review } = await shared()
+    expect(s.read(`dancers/${id}/appearanceCount`)).toBe(6)
+    s.write({ [`dancers:mixups/${id}/parent/e2`]: 1 })
+    const before = JSON.stringify(s.rtdb.data)
+    const { outings, people } = await review()
+    expect(people).toEqual([{ id, followers: 0 }])
+    for (const o of outings) expect(o.proposed, o.competitionId).toBe(o.competitionId.startsWith('e') ? 'new' : id)
+    expect(outings.filter((o) => o.marked).map((o) => o.competitionId)).toEqual(['e2'])
+    expect(JSON.stringify(s.rtdb.data)).toBe(before)
+  })
+
+  it('splits it when approved: each has their own entries, and the name lists both', async () => {
+    const { s, id, split } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    expect(other).not.toBe(id)
+    for (const n of [1, 2, 3]) {
+      expect(at(s, `w${n}`)).toBe(id)
+      expect(at(s, `e${n}`)).toBe(other)
+    }
+    expect(s.read('dancers:index/isla fraser')).toMatchObject({ id, location: 'Calgary', appearanceCount: 3, people: { [id]: { appearanceCount: 3 }, [other]: { location: 'Halifax', appearanceCount: 3 } } })
+    expect(s.read('dancers:mixups')).toBeNull()
+    expect(problems(s)).toEqual([])
+  })
+
+  it('stays split through backfills, publishing, edits and an organiser’s own back-pointer', async () => {
+    const { s, id, split } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    const settled = JSON.stringify([s.read('dancers'), s.read('dancers:index'), s.read('dancers:split')])
+    const same = () => expect(JSON.stringify([s.read('dancers'), s.read('dancers:index'), s.read('dancers:split')])).toBe(settled)
+    await s.dancers.backfill()
+    await s.dancers.backfillBackPointers()
+    await s.drain()
+    same()
+    for (const c of ['w1', 'w2', 'w3']) s.write({ [`competitions/${c}/published`]: false })
+    await s.drain()
+    // Only one of them shows: they're who the name finds, still as one of two.
+    expect(s.read('dancers:index/isla fraser').id).toBe(other)
+    for (const c of ['w1', 'w2', 'w3']) s.write({ [`competitions/${c}/published`]: true })
+    await s.drain()
+    expect(at(s, 'w1')).toBe(id)
+    expect(at(s, 'e1')).toBe(other)
+    s.write({ 'competitions:data/e1/dancers/x/dancerId': id })
+    await s.drain()
+    expect(at(s, 'e1')).toBe(other)
+    expect(problems(s)).toEqual([])
+  })
+
+  it('gives a new entry to whoever has met its rivals, and keeps to that', async () => {
+    const { s, id, split } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    s.write({ 'competitions/e4': comp(false), 'competitions:data/e4/dancers': rows([EAST[0], 'Una Boyd']) })
+    await s.drain()
+    s.write({ 'competitions/e4/published': true })
+    await s.drain()
+    expect(at(s, 'e4')).toBe(other)
+    expect(s.read('dancers:split/isla fraser/entries/e4:x')).toBe(other)
+    // Nobody either of them knows: the main one's, undecided.
+    s.write({ 'competitions/z1': comp(true), 'competitions:data/z1/dancers': rows(['Fiona Lamb']) })
+    await s.drain()
+    expect(at(s, 'z1')).toBe(id)
+    expect(s.read('dancers:split/isla fraser/entries/z1:x')).toBeNull()
+    expect(problems(s)).toEqual([])
+    await s.dancers.backfill()
+    await s.dancers.backfillBackPointers()
+    await s.drain()
+    expect(problems(s)).toEqual([])
+  })
+
+  it('moves an entry that landed on the wrong one, and a later one marked is proposed for the other', async () => {
+    const { s, id, split, review, sort } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    s.write({ [`dancers:mixups/${id}/parent/w3`]: 1 })
+    expect((await review(other)).outings.find((o) => o.competitionId === 'w3')).toMatchObject({ person: id, proposed: other, marked: true })
+    await sort({ dancerId: other, entries: { 'w3:x': other } })
+    await s.drain()
+    expect(at(s, 'w3')).toBe(other)
+    expect(s.read(`dancers/${other}/appearanceCount`)).toBe(4)
+    expect(problems(s)).toEqual([])
+  })
+
+  it('can leave the profile with the someone else, taking those who said so with their own dancer', async () => {
+    const { s, id, split } = await shared()
+    s.write({ 'users:favorites/parent/dancers': { [id]: 'Isla Fraser' }, 'users:alertsOff/parent/dancers': { [id]: true }, 'users:favorites/aunt/dancers': { [id]: 'Isla Fraser' }, [`dancers:hidden/${id}`]: { by: 'admin' } })
+    await split({ swap: true })
+    const west = at(s, 'w1')
+    expect(at(s, 'e1')).toBe(id)
+    expect(s.read('users:favorites/parent/dancers')).toEqual({ [west]: 'Isla Fraser' })
+    expect(s.read('users:alertsOff/parent/dancers')).toEqual({ [west]: true })
+    expect(s.read('users:favorites/aunt/dancers')).toEqual({ [id]: 'Isla Fraser' })
+    // Hidden for a family: whichever they are, still hidden.
+    expect(s.read(`dancers:hidden/${west}`)).toEqual({ by: 'admin' })
+    expect(problems(s)).toEqual([])
+  })
+
+  it('joins them up again when every entry goes back to one', async () => {
+    const { s, id, split, sort } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    s.write({ 'users:favorites/uncle/dancers': { [other]: 'Isla Fraser' }, [`dancers:followers/${other}/uncle`]: true })
+    await sort({ dancerId: id, entries: Object.fromEntries([1, 2, 3].map((n) => [`e${n}:x`, id])) })
+    await s.drain()
+    expect(s.read('dancers:split')).toBeNull()
+    expect(s.read(`dancers/${other}`)).toBeNull()
+    expect(s.read(`dancers/${id}/appearanceCount`)).toBe(6)
+    expect(s.read('users:favorites/uncle/dancers')).toEqual({ [id]: 'Isla Fraser' })
+    expect(problems(s)).toEqual([])
+  })
+
+  it('tells them apart at one competition by their numbers', async () => {
+    const { s, id, split } = await shared()
+    await split()
+    const other = at(s, 'e1')
+    s.write({
+      'competitions/n1': comp(true),
+      'competitions:data/n1/dancers': {
+        ...rows(WEST),
+        y: dancer('Isla', 'Fraser', '11', { groupId: 'g2' }),
+        q: dancer('Orla', 'Bain', '12', { groupId: 'g2' }),
+      },
+    })
+    await s.drainTogether()
+    expect(at(s, 'n1')).toBe(id)
+    expect(s.read('competitions:data/n1/dancers/y/dancerId')).toBe(other)
+    expect(problems(s)).toEqual([])
+  })
+
+  it('is for system admins, and needs someone on each side', async () => {
+    const { s, id, sort } = await shared()
+    await expect(getOnSortNamesakes(s.db as never)({ dancerId: id }, { auth: { uid: 'parent', token: {} } })).rejects.toThrow()
+    await expect(getOnReviewNamesakes(s.db as never)({ dancerId: id }, { auth: { uid: 'parent', token: {} } })).rejects.toThrow()
+    await expect(sort({ dancerId: id, entries: {} })).rejects.toThrow('Nothing to change')
+    await expect(sort({ dancerId: id, entries: { 'w1:x': 'someone' } })).rejects.toThrow('Open the page again')
+    await expect(sort({ dancerId: id, entries: Object.fromEntries(['w', 'e'].flatMap((d) => [1, 2, 3].map((n) => [`${d}${n}:x`, 'new']))) })).rejects.toThrow('at least one')
+    expect(s.read('dancers:split')).toBeNull()
   })
 })

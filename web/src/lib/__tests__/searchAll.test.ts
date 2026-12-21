@@ -15,7 +15,7 @@ vi.mock('firebase/functions', () => ({
 }))
 
 // Profile index entries by namespace and normalised name.
-let index: Record<string, { id: string; appearanceCount?: number }> = {}
+let index: Record<string, import('@/lib/entityIndex').IndexEntry> = {}
 vi.mock('@/lib/entityIndex', async (actual) => {
   const mod = await actual<typeof import('@/lib/entityIndex')>()
   return { ...mod, lookupEntityEntry: async (ns: string, name: string) => index[`${ns}/${mod.normalizeEntityName(name)}`] ?? null }
@@ -174,6 +174,16 @@ describe('searchAll', () => {
     await searchAll({ q: 'reid', perGroup: 5 })
     await searchAll({ q: 'reid', perGroup: 50, types: ['dancers'] })
     expect(calls).toHaveLength(2)
+  })
+
+  it('gives two dancers who share a name a row each, with where they’re from', async () => {
+    respond = () => ({ dancers: { found: 1, grouped_hits: [{ group_key: ['Isla Fraser'], hits: [person('Isla Fraser', 'c1', { location: 'Calgary' })] }] } })
+    index['dancers/isla fraser'] = {
+      id: 'west', appearanceCount: 2, people: { west: { id: 'west', appearanceCount: 2, location: 'Calgary' }, east: { id: 'east', appearanceCount: 5, location: 'Halifax' } },
+    }
+    const { groups, total } = (await searchAll({ q: 'isla fraser' })).dancers
+    expect(groups.map((g) => [g.id, g.location, g.competitions])).toEqual([['east', 'Halifax', 5], ['west', 'Calgary', 2]])
+    expect(total).toBe(2)
   })
 
   it('doesn’t remember a failure, so Try again really tries again', async () => {

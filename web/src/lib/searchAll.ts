@@ -1,7 +1,7 @@
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '@/firebase'
 import { initialsOf } from '@/lib/format'
-import { lookupEntityEntry, normalizeEntityName } from '@/lib/entityIndex'
+import { lookupEntityEntry, normalizeEntityName, peopleIn } from '@/lib/entityIndex'
 
 export type SearchEntityType = 'competitions' | 'dancers' | 'judges' | 'pipers' | 'places' | 'organisations'
 
@@ -77,6 +77,8 @@ export interface SearchCompetitionHit {
 }
 
 export interface SearchPersonGroup {
+  /** Their profile, when known here: two people can share a name. */
+  id?: string
   name: string
   initials: string
   /** How many competitions they're in: their profile's count, as it says. */
@@ -191,11 +193,18 @@ async function withProfileCounts(
   people: { groups: SearchPersonGroup[]; total: number },
 ): Promise<{ groups: SearchPersonGroup[]; total: number }> {
   const entries = await Promise.all(people.groups.map((g) => lookupEntityEntry(namespace, g.name)))
-  const groups = people.groups.map((g, i) => {
-    const n = entries[i]?.appearanceCount
-    return typeof n === 'number' && n > 0 ? { ...g, competitions: n } : g
+  const groups = people.groups.flatMap((g, i) => {
+    const found = peopleIn(entries[i])
+    if (found.length > 1) {
+      // Two dancers who share a name (ADR 0021): a row each, told apart by where they're from.
+      return found
+        .map((p) => ({ ...g, id: p.id, competitions: p.appearanceCount ?? 0, location: p.location, image: p.image }))
+        .sort((a, b) => b.competitions - a.competitions)
+    }
+    const n = found[0]?.appearanceCount
+    return [{ ...g, id: found[0]?.id, ...(typeof n === 'number' && n > 0 && { competitions: n }) }]
   })
-  return { ...people, groups }
+  return { groups, total: people.total + groups.length - people.groups.length }
 }
 
 function parentLabelFor(kind: PlaceKind, sample: RawCompetitionDoc | undefined): string | undefined {
