@@ -35,8 +35,9 @@ never break; moving the listing to scotdance.app later is a new review, only if 
 - [x] OAuth: `authorization_response_iss_parameter_supported: true` (every authorization response already carried
       `iss`), so ChatGPT uses its fixed redirect; `state` up to 4096 characters (ChatGPT's relay sends about 900; the
       Entries connection failed on this); `resource_documentation` in the protected resource metadata.
-- [x] Public documentation page `/ai`: Add to Claude / ChatGPT / another AI app (the connector address), things it does,
-      what it can and can't do, help and privacy. Landed on next separately (d73f207d).
+- [x] Public documentation page `/ai`: how ScotDance.app uses AI, for everyone, then a "For organisers" section folded
+      away: connecting Claude or ChatGPT by address, things to ask, what it can and can't do, help and privacy.
+      `/ai#organisers` and `/ai#help` open it; the listings say `/ai`, so use `/ai#organisers` when one is next edited.
 - [x] Privacy: "Connected AI assistants" (`/policies#ai`). Terms: new section (`/policies#terms`); `/terms` and
       `/privacy` redirect there.
 - [x] Hosting rewrite `/.well-known/openai-apps-challenge` → `/openai-apps-challenge.txt` (file added once the portal
@@ -131,5 +132,6 @@ Steps for the reviewer:
 - ChatGPT: **turned down 14 December 2026** (4.2b–c, tools that take children's names). Not resubmitting: the `/ai`
   page sends ChatGPT users to add the address as a custom MCP server instead.
 - Claude: **not approved, about 17 December 2026**, decided automatically ("needs a safety review by a person"). The
-  appeal is the way forward; editing the listing first rules the appeal out.
+  appeal is the way forward; editing the listing first rules the appeal out. Until it's approved the `/ai` page gives
+  Claude users the custom connector steps too.
 - Murray's ChatGPT has a custom MCP app "ScotDance.app for Organisers" connected as the test account (for the demo).

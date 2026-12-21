@@ -377,12 +377,12 @@ const routes: RouteRecordRaw[] = [
   { path: '/policies/:policyId', redirect: (to) => ({ name: 'policies', params: {}, hash: to.params.policyId === 'terms' ? '#terms' : '' }) },
   { path: '/privacy', redirect: { name: 'policies' } },
   { path: '/terms', redirect: { name: 'policies', hash: '#terms' } },
-  // The public help article for AI assistants: the documentation link the AI app directories list (ADR 0018)
+  // How ScotDance.app uses AI, then connecting an assistant: the documentation link the AI app directories list (ADR 0018)
   {
     path: '/ai',
     name: 'ai',
     component: () => import('@/views/Ai.vue'),
-    meta: { title: 'AI assistants' },
+    meta: { title: 'How ScotDance.app uses AI' },
   },
   {
     path: '/:pathMatch(.*)*',

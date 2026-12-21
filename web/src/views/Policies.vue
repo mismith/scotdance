@@ -125,7 +125,7 @@ watch(() => route.hash, toSection)
 
         <p id="ai" class="scroll-mt-[calc(var(--chrome-top)+1rem)]">
           <strong>AI assistants:</strong> organisers can connect their own AI assistant to help
-          run their competitions (see <RouterLink :to="{ name: 'ai' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
+          run their competitions (see <RouterLink :to="{ name: 'ai', hash: '#organisers' }" class="hover:text-foreground underline underline-offset-4">how it works</RouterLink
           >). It sees only what that organiser can, its changes can be undone for 30 days, and it
           can be disconnected any time on your
           <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.
