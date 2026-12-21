@@ -128,4 +128,8 @@ Steps for the reviewer:
   captured tool list predates 83820dea's `get_competitions` wording ("Start here…"); the live server has the new text.
 - After submitting, `get_competitions`' description changed (no "Start here"); ChatGPT rescans hosted servers daily and
   may hold the changed tool for review.
+- ChatGPT: **turned down 14 December 2026** (4.2b–c, tools that take children's names). Not resubmitting: the `/ai`
+  page sends ChatGPT users to add the address as a custom MCP server instead.
+- Claude: **not approved, about 17 December 2026**, decided automatically ("needs a safety review by a person"). The
+  appeal is the way forward; editing the listing first rules the appeal out.
 - Murray's ChatGPT has a custom MCP app "ScotDance.app for Organisers" connected as the test account (for the demo).

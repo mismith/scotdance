@@ -15,12 +15,12 @@ const ORIGIN = 'https://next.scotdance.app'
 export const assistantAddress = () => `${useEmulators ? location.origin : ORIGIN}/mcp`
 
 /**
- * Where people add "ScotDance.app for Organisers" in each AI app. The directories for now: swap in each listing's own
- * page once it is approved (docs/mcp-store-submission.md).
+ * Where people add "ScotDance.app for Organisers" from an AI app's directory. The directory for now: swap in the
+ * listing's own page once it is approved (docs/mcp-store-submission.md). ChatGPT turned the listing down, so people
+ * there add the address as a custom MCP server instead (the Ai page).
  */
 export const assistantListings = {
   claude: 'https://claude.ai/directory',
-  chatgpt: 'https://chatgpt.com/plugins',
 } as const
 
 /** An assistant that is connected */
