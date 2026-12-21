@@ -147,6 +147,16 @@ The keys for both are in the login keychain ([store-screenshots.md › Keys](sto
 - [ ] Organiser dry run on next.scotdance.app: submit, approve (sends a real email), invite a second admin, import an Excel sheet, enter results on a phone
 - [ ] Google Maps key has the Places API enabled (venue search in Manage › Details), with a daily quota cap: the key ships in the app, so referrer limits alone can't stop someone reusing it
 - [ ] Privacy page mentions the private colour picks
+- [ ] Crawlers: in Cloudflare (scotdance.app › Security rules), add a custom rule with the action **Managed Challenge**, so people get through and scripts mostly don't:
+
+  ```
+  http.host in {"scotdance.app" "www.scotdance.app"} and ip.src.country in {"SG" "CN"} and not cf.client.bot and (starts_with(http.request.uri.path, "/competitions/") or starts_with(http.request.uri.path, "/dancers/"))
+  ```
+
+  - Why: a crawler opened about 76,000 pages on next.scotdance.app from Singapore in four weeks ([analytics.md › Crawlers](analytics.md#crawlers)). scotdance.app already goes through Cloudflare; v3's pages are all after a `#`, which Cloudflare never sees, so the rule can go in early and does nothing until v4 is there
+  - If it moves country, take the country part out: everyone's first dancer or competition page then gets the check
+  - Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
+  - It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
 - [ ] Emails: set `V4_SITE` to `https://scotdance.app` in `functions/src/utility/emailModel.ts` and deploy the functions, so the store apps' and admin@'s emails link to scotdance.app (`postmark/README.md`)
 
 Rollback: `develop` still has the v3 app. Check it out, `npm ci && npm run build:www`, then `firebase deploy --only hosting`. Then set `versions/web` back to v3's (3.14.1) in Tools: the v4 deploy set it to v4's, and v3 would ask everyone on the web to update.

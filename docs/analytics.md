@@ -42,3 +42,11 @@ The apps' page is `capacitor://localhost` on iOS, where WebKit keeps no cookies.
 GA Explore › Free form: rows `Date + hour (YYYYMMDDHH)`, columns `v4 platform`, metric `Active users`, filter `Competition ID` exactly X and the day. Rows with `v4 version` `(not set)` are v3.
 
 v3 differences: hash URLs (`#/competitions/…`), so its path is in its own `page_path` param ("Path param": for v3 competition X, filter it begins with `/competitions/X/`) and after the `#` in `page_location`, not in GA's Page path; and it sends `document.title` as `page_title`, which puts dancer names on dancer pages.
+
+## Crawlers
+
+A crawler that runs JavaScript counts as a user. From 2026-11-23 to 12-20 about 81,000 of next.scotdance.app's page views were one: Chrome on Windows 10, 1280x1200, nearly all from Singapore, plus about 5,000 at 1920x1080 from all over on Nov 27 and 28. Each page is a new, direct user with no engagement.
+
+- To see people only, compare on **Engaged sessions**, or leave out screen resolution `1280x1200` (an Explore segment; GA's own data filters can't).
+- They're still sent on purpose: Firebase Hosting's request logs are off, so this is the only place a crawler shows up.
+- `web/public/robots.txt` asks crawlers to stay off pages with dancers' names. That's a request, and this one may ignore it. The Cloudflare rule in [v4-release-runbook.md](v4-release-runbook.md) (Phase 3) is what stops it.
