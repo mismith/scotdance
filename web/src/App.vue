@@ -38,7 +38,8 @@ watch([() => toasts.length, confirmRequest], ([n, req]) => {
 useHead({
   title: () => buildTitle([route.meta.title]),
   // Pages with dancers' names (mostly minors) stay out of search results.
-  // Not robots.txt: a blocked page is never crawled, so its noindex is never seen.
+  // robots.txt lets the big search engines in to see this (a blocked page's
+  // noindex is never seen) and asks every other crawler to stay away.
   meta: () => (route.meta.noindex ? [{ name: 'robots', content: 'noindex' }] : []),
 })
 

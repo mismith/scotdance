@@ -1,0 +1,15 @@
+# Pages with dancers' names, mostly children's, carry a noindex tag. A crawler
+# has to open the page to see it, so these search engines, which obey it, may.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+Disallow:
+
+# Everyone else, AI crawlers included, is asked to stay off those pages.
+User-agent: *
+Disallow: /dancers
+Disallow: /search
+Disallow: /connect-ai
+Disallow: /competitions/*/dancers
+Disallow: /competitions/*/results/
