@@ -71,6 +71,21 @@ const faqs: { id: string; q: string; a?: string }[] = [
     a: '<p>Yes, for free. Its organisers, or someone helping them, can add it from <a href="/competitions/add" class="text-primary underline">Add a competition</a>: a few questions about when and where it is, and who runs it. Many go live straight away; others just need a quick look first, and you’ll hear by email once it’s live.</p><p>From there it’s theirs to run. They can invite other admins, import the entry list from a spreadsheet (which sets up the categories and age groups too), build the schedule platform by platform, and post results on the day. It can stay private until it’s ready.</p><p>If you’re a parent, dancer or teacher, pass the link along to your organisers.</p>',
   },
   {
+    id: 'old-app',
+    q: 'Can I still use the old app?',
+    a: '<p>On your phone, yes, until it updates to the new one. The two share everything, so a schedule or result entered in either one shows up in both. A few newer things, like trophy events and judges’ sheets, only show in the new one.</p><p>If you run a competition and need the old site for something, it’s still at <a href="https://classic.scotdance.app" class="text-primary underline">classic.scotdance.app</a> for now.</p>',
+  },
+  {
+    id: 'moving',
+    q: 'I used the old app. Do I need to set anything up again?',
+    a: '<p>No. Sign in with the same email address and password, and your favourites are already there. So are any competitions you run, with everything you’ve entered.</p><p>Your favourite dancers now carry over from one competition to the next. They’re matched by name, so if one is missing, find them and tap Favourite again.</p>',
+  },
+  {
+    id: 'organisers-moved',
+    q: 'I run competitions. Where did everything go?',
+    a: '<p>The pencil at the top of your competition still opens its admin side, now called Manage. There’s also a list of everything you run under <a href="/manage" class="text-primary underline">Manage</a>, in the More menu. Most things kept their name; these ones moved:</p><ul class="ml-6 list-disc space-y-1"><li><strong>Info</strong> is now Details.</li><li><strong>Permissions</strong> is now Admins, where you invite people to help.</li><li><strong>Attribution</strong> is now Staff: judges, pipers, helpers and sponsors.</li><li><strong>Dance Groups</strong> is now part of Age groups: tap one to choose its dances and set its draws.</li><li><strong>Import</strong> is in Dancers.</li><li><strong>Export</strong> is in Results, as Download all results.</li></ul><p>Everything still saves as you go. If something isn’t where you’d expect, use Help &amp; feedback in the More menu and you’ll get a real person.</p>',
+  },
+  {
     id: 'independence',
     q: 'Is ScotDance.app affiliated with any association, governing body or competition?',
     a: '<p>No, it’s completely independent: a not-for-profit, volunteer-run endeavour, built by a Highland dance family. No association, governing body or competition runs it, pays for it or decides what goes in it.</p><p>Each competition’s details and results come from its own organisers, who choose to add it here.</p>',
