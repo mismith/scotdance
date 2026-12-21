@@ -119,7 +119,8 @@ async function handleSignOut() {
         <a :href="CONNECT_ACCOUNT" class="text-primary text-callout font-semibold" @click="openConnect">Manage your account →</a>
       </section>
 
-      <section v-if="me.canManageAny || assistants.length" class="space-y-2">
+      <!-- Only once one is connected: /ai says how to connect the first (it isn't for everyone, so it isn't offered here). -->
+      <section v-if="assistants.length" class="space-y-2">
         <div class="flex items-center justify-between gap-4">
           <div class="min-w-0">
             <h2 class="text-heading">AI assistants</h2>
@@ -127,7 +128,7 @@ async function handleSignOut() {
           </div>
           <Button size="sm" class="shrink-0" aria-label="Connect an AI assistant" @click="connectOpen = true"><Plus /> Connect</Button>
         </div>
-        <ul v-if="assistants.length" class="rows-engraved -mx-4 [--inset:4.25rem] [--inset-end:1rem]">
+        <ul class="rows-engraved -mx-4 [--inset:4.25rem] [--inset-end:1rem]">
           <li v-for="c in assistants" :key="c.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
             <div class="flex min-w-0 flex-[1_1_16rem] items-center gap-3">
               <span class="flex size-10 shrink-0 items-center justify-center rounded-[0.625rem]" :class="assistantLogo(c) ? 'bg-white' : 'bg-muted text-muted-foreground'">

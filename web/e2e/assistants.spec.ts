@@ -103,6 +103,12 @@ test('allowing an AI assistant sends it back with a code, and Account lists it u
   const section = assistantsSection(page)
   await expect(section.getByText('E2E Assistant', { exact: true })).toBeVisible()
   await expect(section.getByText(/Connected today/)).toBeVisible()
+  // Connecting another shows the address to paste
+  await section.getByRole('button', { name: 'Connect an AI assistant' }).click()
+  const sheet = page.locator('dialog[open]')
+  await expect(sheet.getByText(/\/mcp$/)).toBeVisible()
+  await sheet.getByRole('button', { name: 'Done' }).click()
+  await sheet.waitFor({ state: 'detached' })
 
   await section.getByRole('button', { name: 'Disconnect' }).click()
   await page.getByRole('button', { name: 'Disconnect E2E Assistant' }).click()
@@ -151,13 +157,11 @@ test('a request that is unknown or has run out says so', async ({ page }) => {
   await expect(page.getByText('That request has run out')).toBeVisible()
 })
 
-test('the address sheet shows the address to paste', async ({ page }) => {
+test('an organiser with nothing connected sees no AI assistants on Account', async ({ page }) => {
   await signIn(page, organiserEmail)
   await page.goto('/profile')
-  await page.getByRole('button', { name: 'Connect an AI assistant' }).click()
-  const sheet = page.locator('dialog[open]')
-  await expect(sheet.getByText(/\/mcp$/)).toBeVisible()
-  await sheet.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'AI assistants' })).toHaveCount(0)
 })
 
 test('someone who manages nothing has no AI assistants on Account, and has nothing to allow', async ({ page, baseURL }) => {

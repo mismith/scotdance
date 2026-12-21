@@ -83,8 +83,8 @@ first take the competition id.
 with Allow or Not now. Account's section is called **AI assistants** (people don't take "assistants" alone to mean AI; the same word is used on the approval page, the
 sheets, confirmations and errors; files, data paths, functions and tool names keep their names). It lists connected AI assistants (name,
 connected, last used) with Disconnect, and the address to paste into a custom connector. Tapping an assistant opens a sheet of what it changed
-lately (§13). The section and the approval are only for people who manage a competition or organisation, or are system admins: the section shows
-for them (or when a connection already exists); the page says so to anyone else, and `approveConnection` refuses them too (permission-denied,
+lately (§13). The section shows only once something is connected (since 2026-12-21; not everyone wants AI here, so
+`/ai` says how to connect the first one and Account doesn't offer it). The approval is only for people who manage a competition or organisation, or are system admins; the page says so to anyone else, and `approveConnection` refuses them too (permission-denied,
 checked against `users:permissions/{uid}`), so skipping the page does not get round it. Saying no is open to anyone. Deleting an account ends its
 connections and clears its change index.
 
