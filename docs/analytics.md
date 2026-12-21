@@ -49,4 +49,4 @@ A crawler that runs JavaScript counts as a user. From 2026-11-23 to 12-20 about 
 
 - To see people only, compare on **Engaged sessions**, or leave out screen resolution `1280x1200` (an Explore segment; GA's own data filters can't).
 - They're still sent on purpose: Firebase Hosting's request logs are off, so this is the only place a crawler shows up.
-- `web/public/robots.txt` asks crawlers to stay off pages with dancers' names. That's a request, and this one may ignore it. The Cloudflare rule in [v4-release-runbook.md](v4-release-runbook.md) (Phase 3) is what stops it.
+- `web/public/robots.txt` asks crawlers to stay off pages with dancers' names. That's a request, and this one may ignore it. The Cloudflare rule in [v4-release-runbook.md](v4-release-runbook.md) (Phase 3) is what should stop it on scotdance.app.

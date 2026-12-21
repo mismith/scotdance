@@ -147,14 +147,15 @@ The keys for both are in the login keychain ([store-screenshots.md › Keys](sto
 - [ ] Organiser dry run on next.scotdance.app: submit, approve (sends a real email), invite a second admin, import an Excel sheet, enter results on a phone
 - [ ] Google Maps key has the Places API enabled (venue search in Manage › Details), with a daily quota cap: the key ships in the app, so referrer limits alone can't stop someone reusing it
 - [ ] Privacy page mentions the private colour picks
-- [ ] Crawlers: in Cloudflare (scotdance.app › Security rules), add a custom rule with the action **Managed Challenge**, so people get through and scripts mostly don't:
+- [x] Crawlers: Cloudflare (scotdance.app › Security rules) challenges visitors from outside the five countries that are 99% of real use, on competition and dancer pages. Added 2026-12-21 as "Challenge crawlers on competition and dancer pages", a **Managed Challenge**, so people get through and scripts mostly don't:
 
   ```
-  http.host in {"scotdance.app" "www.scotdance.app"} and ip.src.country in {"SG" "CN"} and not cf.client.bot and (starts_with(http.request.uri.path, "/competitions/") or starts_with(http.request.uri.path, "/dancers/"))
+  http.host in {"scotdance.app" "www.scotdance.app"} and not ip.src.country in {"CA" "AU" "US" "GB" "NZ"} and not cf.client.bot and (starts_with(http.request.uri.path, "/competitions/") or starts_with(http.request.uri.path, "/dancers/"))
   ```
 
-  - Why: a crawler opened about 76,000 pages on next.scotdance.app from Singapore in four weeks ([analytics.md › Crawlers](analytics.md#crawlers)). scotdance.app already goes through Cloudflare; v3's pages are all after a `#`, which Cloudflare never sees, so the rule can go in early and does nothing until v4 is there
-  - If it moves country, take the country part out: everyone's first dancer or competition page then gets the check
+  - Why: a crawler opened about 76,000 pages on next.scotdance.app from Singapore in four weeks ([analytics.md › Crawlers](analytics.md#crawlers)). v3's pages are all after a `#`, which Cloudflare never sees, so the rule does next to nothing until v4 is on scotdance.app
+  - After the cutover, look at the rule's events, and open a dancer page through a VPN outside those countries: it should check, then load
+  - If a country's dancers start using the app, add its code to the list
   - Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
   - It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
 - [ ] Emails: set `V4_SITE` to `https://scotdance.app` in `functions/src/utility/emailModel.ts` and deploy the functions, so the store apps' and admin@'s emails link to scotdance.app (`postmark/README.md`)
