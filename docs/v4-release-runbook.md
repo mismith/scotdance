@@ -174,7 +174,7 @@ For each store, as soon as its version is live:
 1. [ ] Nothing to press: it's released on approval. Watch for the stores' emails
 2. [ ] Once the store page shows it, set `versions/ios` or `versions/android` to it in System admin › Tools. Earlier, everyone on v3 is told to get something they can't yet; later, people who have it still see "Share your ideas". It also moves About's button from the beta to the store
 3. [ ] Point that platform's `next-banner` link at the store page, so anyone still on v3 is taken to the update
-4. [ ] App Store only: App Privacy › Data Types, add **Crash Data** and **Other Diagnostic Data** (App Functionality, linked to the user, not for tracking). Publishing is immediate and has to match the live version
+4. [x] App Store only: App Privacy lists **Crash Data** and **Other Diagnostic Data** (done early, 2026-12-22, as the release goes out on approval)
 
 **To undo it:** a store release can't be taken back, only replaced by a newer version.
 
