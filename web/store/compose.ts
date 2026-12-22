@@ -1,10 +1,10 @@
 // The art for one device: every shot side by side on one long strip.
 // render.ts cuts the strip into the store's slots.
 //
-// Each slot is painted in one of the dancer colours (style.css), deep, with
-// soft glows of its own and the next slot's colour, so the set reads as a
-// run of bold colours in a store's search results. Type, phone and Scott go
-// white on it. A shot's decor (Scott, the app's props) draws behind or in
+// One field runs behind the whole strip: the dancer colours (style.css), deep,
+// each at the middle of its slot, with soft blobs over the joins so they spill
+// into each other. Side by side in a store, the set reads as one painting and
+// not seven rectangles. Type, phone and Scott go white on it. A shot's decor (Scott, the app's props) draws behind or in
 // front of its phone.
 import type { Device } from './devices.ts'
 import { phone, phoneBox } from './frame.ts'
@@ -35,13 +35,11 @@ const GLOW = {
 }
 type Hue = keyof typeof DEEP
 
-/** Each slot's colour, in order. */
-const HUES: Hue[] = ['blue', 'teal', 'pink', 'orange', 'purple', 'green', 'blue']
+/** Each slot's colour, in order: neighbours on the colour wheel, so they mix cleanly. */
+const HUES: Hue[] = ['blue', 'purple', 'pink', 'orange', 'green', 'teal', 'blue']
 
-/** How one slot is painted. */
+/** What goes on the field. */
 export interface Paint {
-  /** The field, as CSS backgrounds (top layer first). */
-  field: string
   ink: string
   muted: string
   /** Shadows, as "r,g,b", tinted to the field. */
@@ -54,20 +52,57 @@ const hex = (h: string, a: number) =>
     .toString(16)
     .padStart(2, '0')
 
-export function paint(i: number): Paint {
-  const h = HUES[i % HUES.length]
-  const next = HUES[(i + 1) % HUES.length]
-  const deep = DEEP[h]
-  return {
-    field:
-      `radial-gradient(60% 34% at 50% 58%, ${hex(GLOW[h], 0.6)}, ${hex(GLOW[h], 0)} 70%),` +
-      `radial-gradient(55% 30% at 94% 10%, ${hex(GLOW[next], 0.45)}, ${hex(GLOW[next], 0)} 70%),` +
-      `radial-gradient(60% 34% at 2% 90%, ${hex('#ffffff', 0.16)}, ${hex('#ffffff', 0)} 70%),` +
-      `linear-gradient(170deg, ${deep} 0%, color-mix(in oklab, ${deep} 82%, black) 100%)`,
-    ink: '#ffffff',
-    muted: 'rgba(255,255,255,.86)',
-    shade: '10,16,30',
+const PAINT: Paint = { ink: '#ffffff', muted: 'rgba(255,255,255,.86)', shade: '10,16,30' }
+
+/** The field behind `n` slots, as CSS backgrounds (top layer first). */
+function field(n: number, W: number, H: number): string {
+  // Tilted, so no colour ends on an upright line, and eased, so none ends on a
+  // line at all: each slot's colour is flat at its middle and blends between.
+  const tilt = (12 * Math.PI) / 180
+  const len = n * W * Math.cos(tilt) + H * Math.sin(tilt)
+  const at = (x: number) => ((x - (n * W) / 2) * Math.cos(tilt) + len / 2) / len
+  const stops: string[] = []
+  for (let i = 0; i < n; i++) {
+    stops.push(`${DEEP[HUES[i]]} ${(at((i + 0.5) * W) * 100).toFixed(3)}%`)
+    if (i < n - 1)
+      for (let k = 1; k < 10; k++) {
+        const t = k / 10
+        const e = t + (t * t * (3 - 2 * t) - t) * 0.7
+        stops.push(
+          `color-mix(in oklch, ${DEEP[HUES[i + 1]]} ${(e * 100).toFixed(1)}%, ${DEEP[HUES[i]]}) ${(at((i + 0.5 + t) * W) * 100).toFixed(3)}%`,
+        )
+      }
   }
+  const base = `linear-gradient(102deg in oklab, ${stops.join(', ')})`
+  // Soft blobs, uneven in size and height, most of them over a join, so a
+  // colour spills into the slot beside it: [x in slots, y, width, height, colour, strength].
+  const blobs: [number, number, number, number, string, number][] = [
+    [0.12, 0.1, 0.7, 0.26, '#3fc2c9', 0.45],
+    [0.95, 0.4, 0.8, 0.3, GLOW.blue, 0.6],
+    [1.1, 0.93, 0.95, 0.3, DEEP.pink, 0.75],
+    [1.72, 0.03, 0.75, 0.18, GLOW.pink, 0.45],
+    [2.05, 0.55, 0.65, 0.34, GLOW.purple, 0.6],
+    [2.75, 0.92, 0.9, 0.28, DEEP.purple, 0.75],
+    [2.95, 0.2, 0.7, 0.22, GLOW.orange, 0.38],
+    [3.45, 0.5, 0.75, 0.3, GLOW.pink, 0.5],
+    [3.98, 0.86, 0.85, 0.34, DEEP.orange, 0.85],
+    [3.98, 0.04, 0.5, 0.2, '#e0962a', 0.45],
+    [4.5, 0.13, 0.72, 0.24, DEEP.green, 0.95],
+    [4.62, 0.45, 0.7, 0.28, GLOW.green, 0.5],
+    [5.05, 0.2, 0.75, 0.2, GLOW.teal, 0.4],
+    [5.2, 0.9, 0.95, 0.3, DEEP.blue, 0.75],
+    [6.0, 0.42, 0.8, 0.32, GLOW.teal, 0.55],
+    [6.35, 0.95, 0.8, 0.26, DEEP.purple, 0.7],
+    [6.85, 0.12, 0.6, 0.26, GLOW.blue, 0.5],
+  ]
+  // Eased to nothing, so no blob has a rim.
+  const fade = (c: string, a: number) =>
+    [1, 0.93, 0.76, 0.52, 0.28, 0.1, 0].map((k, q) => `${hex(c, a * k)} ${((q / 6) * 100).toFixed(1)}%`).join(', ')
+  return [
+    `linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.16) 100%)`,
+    ...blobs.map(([x, y, w, h, c, a]) => `radial-gradient(${w * W}px ${h * H}px at ${x * W}px ${y * H}px, ${fade(c, a)})`),
+    base,
+  ].join(',')
 }
 
 export interface Raw {
@@ -161,7 +196,7 @@ export function compose(device: Device, shots: Shot[], raws: Record<string, Raw>
   shots.forEach((shot, i) => {
     const raw = raws[shot.scene]
     if (!raw) throw new Error(`No capture for "${shot.scene}" on ${device.id}`)
-    const pt = paint(i)
+    const pt = PAINT
     const r = place(device, shot)
     const left = i * W
     const ctx: Ctx = {
@@ -182,9 +217,9 @@ export function compose(device: Device, shots: Shot[], raws: Record<string, Raw>
         ? `<svg class="layer ${which}" style="z-index:${z};--shade:${pt.shade}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svg}</svg>`
         : ''
     }
-    // Each slot is its own painted frame: nothing crosses into the next.
+    // The field runs on behind; a slot's phone and props stay inside it.
     parts.push(
-      `<section class="slot" style="left:${left}px;background:${pt.field}">` +
+      `<section class="slot" style="left:${left}px;">` +
         `<header style="left:${art.side}px;top:${art.top}px;width:${W - art.side * 2}px;color:${pt.ink}">` +
         (shot.brand ? brand(device) : '') +
         (shot.signoff ? signoff(device) : '') +
@@ -240,7 +275,7 @@ h1{margin:0;font-weight:800;letter-spacing:-0.04em;line-height:1;font-size:${art
 p{margin:${art.sub * 0.55}px 0 0;font-weight:500;letter-spacing:-0.01em;line-height:1.25}
 .layer{position:absolute;left:0;top:0;overflow:hidden}
 .layer.front{filter:drop-shadow(0 ${(H * 0.008).toFixed(0)}px ${(H * 0.012).toFixed(0)}px rgba(var(--shade),.28))}
-</style></head><body><div id="strip">${parts.join('')}</div>${fit}</body></html>`
+</style></head><body><div id="strip" style="background:${field(shots.length, W, H)}">${parts.join('')}</div>${fit}</body></html>`
 }
 
 export const loadRaw = (dir: string, scene: string): Raw => ({
