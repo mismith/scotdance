@@ -4,6 +4,7 @@ import { getPostmark } from './utility/email';
 import { V4_SITE, appModel, firstName, organisationMark, sendOptions, sentFrom } from './utility/emailModel';
 import { isEmulator } from './utility/env';
 import { isAssistant } from './utility/assistant';
+import { inviteRecipient } from './utility/recipients';
 
 // Organisations: the associations, games societies and series that run
 // competitions or bring them together. Each is one record at
@@ -167,9 +168,10 @@ export class OrganisationInvites extends FirebaseInvites {
     const organisation = (await this.config.db.child(`organisations/${organisationId}`).once('value')).val();
     const inviter = await firstName(this.config.db, invite.createdBy);
     try {
+      const to = await inviteRecipient(this.config.inviteLimits, invite, ctx.auth.uid);
       await getPostmark().sendEmailWithTemplate({
         From: this.config.email,
-        To: isEmulator() ? this.config.email : invite.payload.email,
+        To: isEmulator() ? this.config.email : to,
         ...sendOptions('organisation-invite'),
         TemplateModel: {
           app: appModel(this.config, from),

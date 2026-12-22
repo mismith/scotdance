@@ -60,6 +60,7 @@ const bucket = () => getStorage(app).bucket();
 const appConfig = {
   db: getDatabase(app).ref(env),
   database: database(),
+  inviteLimits: getDatabase(app).ref('private:invites'), // outside the environment, so only functions reach it
   name: 'ScotDance.app',
   description: 'Highland dancing event tracker',
   email: 'admin@scotdance.app',

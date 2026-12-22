@@ -6,7 +6,7 @@ import {
   getTypesense, getTypesenseSearch, indexBestEffort, rebuild, sameExcept,
 } from './utility/typesense';
 import { createAggregator } from './utility/aggregate';
-import { filterList, searchTerm, withAppKeys } from './search';
+import { filterList, searchFailed, searchTerm, withAppKeys } from './search';
 import { dancerAggregator as aggregatorConfig, linkableMember, personName } from './utility/entityConfigs';
 import { isTeam, memberName, teamMembers } from './utility/entries';
 
@@ -38,8 +38,9 @@ const schema: CollectionCreateSchema = {
 
 function dancerExtender(dancer, { dancerId, competitionId }) {
   return {
-    id: dancerId,
     ...dancer,
+    // (After the entry's own fields, so it can't pass for another's.)
+    id: dancerId,
     // The apps read these as $competitionId and $name (search.ts withAppKeys).
     competitionId,
     name: personName(dancer),
@@ -193,7 +194,7 @@ export function getOnSearch(db) {
       });
       return withAppKeys(asEntries(response?.results?.[0]));
     } catch (error) {
-      throw new HttpsError('invalid-argument', error?.message, error);
+      throw searchFailed(error);
     }
   };
 }

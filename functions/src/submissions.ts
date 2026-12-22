@@ -5,6 +5,7 @@ import { pairFor, writeLink } from './links';
 import { isEmulator } from './utility/env';
 import { reviewReasons, type ReviewContext } from './review';
 import { entriesReturnUrl } from '../../shared/entriesReturn';
+import { oneAddress } from './utility/recipients';
 import { adminSite, appModel, firstName, sendOptions, sentFrom, summary, type SentFrom } from './utility/emailModel';
 
 export { summary };
@@ -12,6 +13,10 @@ export { summary };
 // A failed email mustn't fail the trigger: the submission (or the
 // competition made from it) stands, and Murray sees it in System admin.
 async function sendEmail(message) {
+  if (!message.To) {
+    console.warn(`${message.TemplateAlias} not emailed: not one email address`);
+    return;
+  }
   try {
     await getPostmark().sendEmailWithTemplate(message);
   } catch (err) {
@@ -139,13 +144,13 @@ class Submissions {
     // send emails
     await sendEmail({
       From: this.config.email,
-      To: isEmulator() ? this.config.email : submission.contact.email,
+      To: isEmulator() ? this.config.email : oneAddress(submission.contact?.email),
       ...sendOptions(from.v4 ? 'submission-received' : 'competition-submission'),
       TemplateModel: this.getTemplateModel(reviewed, from),
     });
     await sendEmail({
       From: this.config.email,
-      ReplyTo: submission.contact.email,
+      ReplyTo: oneAddress(submission.contact?.email) ?? undefined,
       To: this.config.email,
       ...sendOptions('admin-submission-review'),
       TemplateModel: {
@@ -179,9 +184,14 @@ class Submissions {
     const from = sentFrom(submission.origin);
     const { competition = {}, contact = {}, submittedBy } = submission;
 
-    // create competition, linking back to submission (and vice versa)
+    // create competition, linking back to submission (and vice versa).
+    // Its organisations are the submission's own (below), checked on arrival,
+    // and Entries sets up its registration: neither comes in with its details.
     const competitionSnap = await this.config.db.child('competitions').push({
       ...competition,
+      organisations: null,
+      entriesRegistration: null,
+      entriesRegistrationReleasedBinding: null,
       submissionId,
     });
     const competitionId = competitionSnap.key;
@@ -210,7 +220,7 @@ class Submissions {
     // send email
     await sendEmail({
       From: this.config.email,
-      To: isEmulator() ? this.config.email : contact.email,
+      To: isEmulator() ? this.config.email : oneAddress(contact.email),
       ...sendOptions(from.v4 ? 'submission-approved' : 'competition-submission-approved'),
       TemplateModel: {
         ...this.getTemplateModel(submission, from),
@@ -228,7 +238,7 @@ class Submissions {
       const admin = adminSite(from);
       await sendEmail({
         From: this.config.email,
-        ReplyTo: contact.email,
+        ReplyTo: oneAddress(contact.email) ?? undefined,
         To: this.config.email,
         ...sendOptions('admin-submission-auto-approved'),
         TemplateModel: {
@@ -309,9 +319,11 @@ class Submissions {
       if ((await snap.ref.get()).exists()) await snap.ref.update(fields);
     };
     try {
+      const to = oneAddress(submission.contact?.email);
+      if (!to) throw new Error('not one email address');
       await getPostmark().sendEmailWithTemplate({
         From: this.config.email,
-        To: isEmulator() ? this.config.email : submission.contact?.email,
+        To: isEmulator() ? this.config.email : to,
         ...sendOptions(from.v4 ? 'submission-rejected' : 'competition-submission-rejected'),
         TemplateModel: {
           ...this.getTemplateModel(submission, from),

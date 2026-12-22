@@ -42,6 +42,12 @@ export function searchTerm(q: unknown): string {
   return text.split(' ').some((word) => /^[\p{L}\p{N}]/u.test(word)) ? text : '';
 }
 
+/** What a caller hears when search fails. The error itself holds the request, so it stays here. */
+export function searchFailed(error: any) {
+  console.error('search failed', error?.httpStatus ?? error?.code, error?.message);
+  return new HttpsError('unavailable', 'Search isn’t answering. Try again in a minute.');
+}
+
 /**
  * A people search's hits as the apps read them: the index's `name` and
  * `competitionId` as `$name` and `$competitionId`. Newer Typesense reads a
@@ -89,8 +95,8 @@ export function getOnSearchAll(db: any) {
 
     const requested = Math.floor(Number(params?.perGroup ?? 5));
     const perGroup = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 50) : 5;
-    const types = (Array.isArray(params?.types) && params.types.length ? params.types : ALL_TYPES)
-      .filter((t): t is EntityType => ALL_TYPES.includes(t));
+    const wanted = Array.isArray(params?.types) && params.types.length ? params.types : ALL_TYPES;
+    const types = ALL_TYPES.filter((t) => wanted.includes(t));
 
     const uid = ctx?.auth?.uid as string | undefined;
 
@@ -243,7 +249,7 @@ export function getOnSearchAll(db: any) {
       }
       return out;
     } catch (error: any) {
-      throw new HttpsError('invalid-argument', error?.message, error);
+      throw searchFailed(error);
     }
   };
 }

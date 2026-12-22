@@ -3,6 +3,7 @@ import { getPostmark } from './utility/email';
 import { attachUserToCompetition } from './utility/competition';
 import { isEmulator } from './utility/env';
 import { appModel, firstName, sendOptions, sentFrom, summary } from './utility/emailModel';
+import { inviteRecipient } from './utility/recipients';
 
 class Invites extends FirebaseInvites {
   async handleCreate(snap, ctx) {
@@ -20,9 +21,10 @@ class Invites extends FirebaseInvites {
     const competition = (await this.config.db.child(competitionPath).once('value')).val();
     const inviter = await firstName(this.config.db, invite.createdBy);
     try {
+      const to = await inviteRecipient(this.config.inviteLimits, invite, ctx.auth.uid);
       await getPostmark().sendEmailWithTemplate({
         From: this.config.email,
-        To: isEmulator() ? this.config.email : invite.payload.email,
+        To: isEmulator() ? this.config.email : to,
         ...sendOptions(from.v4 ? 'competition-invite' : 'competition-admin-invite'),
         TemplateModel: {
           app: appModel(this.config, from),

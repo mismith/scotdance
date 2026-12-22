@@ -348,6 +348,25 @@ describe('a new submission', () => {
     expect(rtdb.read('users:permissions/organiser-1/organisations/o1')).toBe(true)
     expect(rtdb.read('organisations:permissions/o2/users/organiser-1')).toBeNull()
   })
+
+  it('brings no organisations or registration in with its details', async () => {
+    const { rtdb, submit, competitions } = arrival()
+    rtdb.write({ 'organisations/o1/name': 'RSOBHD Calgary' })
+    await submit({
+      organisations: { o1: true },
+      entriesRegistration: { competitionId: 'c9', organisationId: 'o1', revision: 1 },
+      entriesRegistrationReleasedBinding: 'b1',
+    })
+    const [[, competition]] = competitions()
+    expect(competition).toEqual({ ...SUBMISSION.competition, submissionId: 's1' })
+  })
+
+  it('emails no one but Murray when its contact isn’t one address', async () => {
+    const { submit, read } = arrival()
+    await submit({}, { contact: { name: 'Morag Fraser', email: 'a@example.test, b@example.test' } })
+    expect(read().competitionId).toEqual(expect.any(String))
+    expect(postmark.sent.map((e) => [e.To, e.ReplyTo])).toEqual([['admin@scotdance.app', undefined]])
+  })
 })
 
 describe('from the v4 app', () => {

@@ -12,18 +12,20 @@ type Json = any
 
 const searched: Json[] = []
 let answer: (search: Json) => Json = () => ({ found: 0 })
+let failure: Json = null
 vi.mock('../../../../functions/src/utility/typesense', () => ({
   getTypesenseSearch: () => ({
     multiSearch: {
       perform: async ({ searches }: { searches: Json[] }) => {
         searched.push(...searches)
+        if (failure) throw failure
         return { results: searches.map((s) => answer(s)) }
       },
     },
   }),
 }))
 
-const { getOnSearch } = await import('../../../../functions/src/dancers')
+const { getOnSearch, searchDocs } = await import('../../../../functions/src/dancers')
 const { getOnSearchAll } = await import('../../../../functions/src/search')
 
 const data: Record<string, unknown> = {
@@ -38,6 +40,7 @@ const wildcards = ['*', ' * ', '**', '-isla', '*-isla', '.', '', '   ', 42, unde
 
 beforeEach(() => {
   searched.length = 0
+  failure = null
   answer = () => ({ found: 0 })
 })
 
@@ -145,5 +148,41 @@ describe('searchAll', () => {
     expect(upcoming.sort_by).toBe('_text_match:desc,day:asc')
     expect(past.filter_by).toMatch(/^id:\[`c1`,`c2`\] && day:<\d{8}$/)
     expect(past.sort_by).toBe('_text_match:desc,day:desc')
+  })
+})
+
+describe('what search holds for an entry', () => {
+  it('is always under its own id', () => {
+    const at = { dancerId: 'd1', competitionId: 'c1' }
+    expect(searchDocs({ id: 'd2', competitionId: 'c2', firstName: 'Isla', lastName: 'Ross' }, at)).toMatchObject([
+      { id: 'd1', competitionId: 'c1', name: 'Isla Ross' },
+    ])
+  })
+})
+
+describe('a search that fails', () => {
+  it('tells the caller so, and nothing about the request', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    failure = Object.assign(new Error('timeout of 10000ms exceeded'), {
+      code: 'ECONNABORTED',
+      config: { headers: { 'X-TYPESENSE-API-KEY': 'the-key' }, url: 'https://search.example.test' },
+    })
+    for (const call of [
+      getOnSearch(db)({ q: 'isla' }, signedIn),
+      getOnSearchAll(db)({ q: 'isla' }, {}),
+    ]) {
+      const error = await call.catch((e: Json) => e)
+      expect(error).toMatchObject({ code: 'unavailable' })
+      expect(error.details).toBeUndefined()
+      expect(JSON.stringify([error, error.message])).not.toMatch(/the-key|example\.test|10000ms/)
+    }
+    expect(JSON.stringify(logged.mock.calls)).not.toMatch(/the-key/)
+    logged.mockRestore()
+  })
+
+  it('looks for each type once, however often it’s asked for', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await getOnSearchAll(db)({ q: 'isla', types: Array(500).fill('dancers') as any }, {})
+    expect(searched).toHaveLength(1)
   })
 })
