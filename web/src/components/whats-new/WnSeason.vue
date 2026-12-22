@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import DateTile from '@/components/DateTile.vue'
 import Medal from '@/components/Medal.vue'
-import OrganisationMark from '@/components/OrganisationMark.vue'
-import Segmented from '@/components/ui/Segmented.vue'
+import NumberCard from '@/components/NumberCard.vue'
 import WnShot from './WnShot.vue'
 
-// The season around your dancers: judges' sheets, associations and series,
-// linked weekends, and the map and calendar.
+// The season around your dancers: judges' sheets, trophies across age groups
+// and teams, and the map and calendar.
 defineProps<{ shot: number }>()
 
 const sheet = [
@@ -16,14 +13,10 @@ const sheet = [
   { number: 203, marks: [3, 4, 2], place: 3 },
 ]
 
-const year = new Date().getFullYear()
-const series = [
-  { name: 'Spring Indoor', date: new Date(year, 2, 14) },
-  { name: 'Victoria Games', date: new Date(year, 4, 16) },
-  { name: 'Coastal Classic', date: new Date(year, 6, 11) },
+const trophyEvent = [
+  { place: 1, number: 142, name: 'Isla MacLeod', group: 'Premier 12 & Under' },
+  { place: 2, number: 211, name: 'Catriona Reid', group: 'Premier 16 & Over' },
 ]
-const weekend = [new Date(year, 8, 5), new Date(year, 8, 6)]
-const day = ref('sat')
 
 const pins = [
   { left: '18%', top: '22%', yours: true },
@@ -33,6 +26,7 @@ const pins = [
 ]
 // A month at a glance, drawn as Competitions' calendar is: the week starts
 // on Monday, competition days are tinted with a dot, today has a pink ring.
+const year = new Date().getFullYear()
 const month = new Date(year, 10, 1)
 const lead = (month.getDay() + 6) % 7
 const days = new Date(year, 11, 0).getDate()
@@ -69,51 +63,31 @@ const calendar = [
   </WnShot>
 
   <WnShot :index="1" :shot="shot">
-    <div class="relative w-[18rem] pt-6">
-      <span class="absolute inset-x-6 top-0 h-48 rotate-[5deg] rounded-3xl bg-white/30" aria-hidden="true" />
-      <span class="absolute inset-x-3 top-2.5 h-48 rotate-[2.5deg] rounded-3xl bg-white/55" aria-hidden="true" />
-      <div class="bg-card relative space-y-2 rounded-3xl p-4 shadow-2xl">
-        <div class="flex items-center gap-3">
-          <OrganisationMark :organisation="{ name: 'Pacific Series', shortName: 'PS', image: null }" size="lg" />
-          <div>
-            <p class="text-lg leading-tight font-bold">Pacific Series</p>
-            <p class="text-muted-foreground text-sm">Championship series · 6 competitions</p>
-          </div>
-        </div>
-        <div v-for="c in series" :key="c.name" class="flex items-center justify-between border-t pt-2 text-[0.9375rem]">
-          <span class="font-semibold">{{ c.name }}</span>
-          <span class="text-muted-foreground">{{ c.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) }}</span>
+    <div class="relative w-[19rem] pt-3">
+      <div class="bg-card -rotate-2 rounded-3xl px-4 pt-3 pb-1.5 shadow-2xl">
+        <p class="pb-1.5 text-lg leading-tight font-bold">Dancer of the Day</p>
+        <div v-for="d in trophyEvent" :key="d.number" class="flex items-center gap-2.5 border-t py-1.5">
+          <Medal :place="d.place" size="sm" />
+          <NumberCard :number="d.number" size="xs" />
+          <span class="min-w-0">
+            <span class="block text-base leading-tight font-semibold">{{ d.name }}</span>
+            <span class="text-muted-foreground block text-sm">{{ d.group }}</span>
+          </span>
         </div>
       </div>
+      <div class="bg-card relative mt-3 flex translate-x-2 rotate-[1.5deg] items-center gap-2.5 rounded-3xl px-4 py-2.5 shadow-2xl">
+        <Medal :place="1" size="sm" />
+        <NumberCard number="318" size="xs" />
+        <span class="min-w-0">
+          <span class="block text-base leading-tight font-semibold">Highland Hurricane</span>
+          <span class="text-muted-foreground block text-sm">Ruby, Hazel and Freya</span>
+        </span>
+      </div>
+      <span class="animate-float absolute -top-6 -right-3 flex rotate-[10deg] drop-shadow-xl"><Medal :place="1" trophy size="lg" /></span>
     </div>
   </WnShot>
 
   <WnShot :index="2" :shot="shot">
-    <div class="flex w-[19rem] flex-col items-center gap-5">
-      <Segmented
-        v-model="day"
-        label="Day"
-        :options="[
-          { value: 'sat', label: 'Saturday' },
-          { value: 'sun', label: 'Sunday' },
-        ]"
-        class="bg-card/90 shadow-xl"
-      />
-      <div class="flex gap-3">
-        <div
-          v-for="(d, i) in weekend"
-          :key="i"
-          :class="['bg-card w-[9.25rem] space-y-1.5 rounded-3xl p-3.5 shadow-2xl', i === 0 ? '-rotate-[4deg]' : 'translate-y-2.5 rotate-[4deg] opacity-90']"
-        >
-          <DateTile :date="d.getTime()" :today="false" />
-          <p class="text-[0.9375rem] leading-tight font-bold">{{ i === 0 ? 'Labour Day Games' : 'Labour Day Open' }}</p>
-          <p class="text-muted-foreground text-xs">Day {{ i + 1 }}</p>
-        </div>
-      </div>
-    </div>
-  </WnShot>
-
-  <WnShot :index="3" :shot="shot">
     <div class="relative h-56 w-[19.5rem]">
       <div
         class="absolute top-0 left-0 h-48 w-52 overflow-hidden rounded-3xl bg-[#dfe7d0] bg-[linear-gradient(rgb(255_255_255/0.65)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.65)_1px,transparent_1px)] bg-size-[1.5rem_1.5rem] shadow-2xl dark:bg-[#26302a]"

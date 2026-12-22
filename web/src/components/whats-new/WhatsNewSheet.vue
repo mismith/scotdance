@@ -5,8 +5,8 @@ import { Pause, Play, RotateCcw } from '@lucide/vue'
 import Dialog from '@/components/Dialog.vue'
 import Button from '@/components/ui/Button.vue'
 import { useWhatsNew } from '@/composables/useWhatsNew'
-import WnAlerts from './WnAlerts.vue'
 import WnDancers from './WnDancers.vue'
+import WnDay from './WnDay.vue'
 import WnOrganisers from './WnOrganisers.vue'
 import WnSeason from './WnSeason.vue'
 
@@ -36,19 +36,18 @@ const SLIDES: Slide[] = [
     shots: [
       ['Dancer profiles', 'Every placing, competition after competition, season after season.'],
       ['Colours and tartans', 'Pick a colour or tartan for each of your dancers. It follows them across the app.'],
-      ['Focus on yours', 'Turn on “Only my dancers” to see just yours in any competition’s dancers and results.'],
+      ['Stars on the schedule', 'A star in your dancer’s colour points you to the platform they’re on.'],
     ],
   },
   {
-    eyebrow: 'Alerts',
+    eyebrow: 'On the day',
     dark: true,
     stage: 'radial-gradient(130% 100% at 30% 0%, #4aa6ff 0%, #0065bd 45%, #031d3d 100%)',
     pattern: 'repeating-radial-gradient(circle at 50% 62%, rgb(255 255 255 / 0.35) 0 1px, transparent 1px 34px)',
-    visual: WnAlerts,
+    visual: WnDay,
     shots: [
-      ['Push notifications', 'A notification the moment your dancers place, even with the app closed.'],
-      ['Choose which ones', 'Results, a reminder the morning they dance, and when a dancer list goes up.'],
-      ['Tap the bell', 'Tap the bell on any dancer or competition to get its notifications.'],
+      ['Push notifications', 'Know when your dancers place. Choose which ones in Settings, or tap any bell.'],
+      ['On now', 'See which age group is dancing, when people at the competition say so.'],
     ],
   },
   {
@@ -59,8 +58,7 @@ const SLIDES: Slide[] = [
     visual: WnSeason,
     shots: [
       ['Judges’ sheets', 'See how each judge placed the dancers in Championships and Premierships.'],
-      ['Organisations', 'Every competition an association, games society or series runs, on one page.'],
-      ['Linked weekends', 'Competitions on the same weekend are linked, so you can switch days in a tap.'],
+      ['Trophies and teams', 'Trophies like Dancer of the Day are in the results, and so are duets, trios and groups.'],
       ['Map and calendar', 'Find competitions on a map or a calendar, near you or anywhere.'],
     ],
   },
@@ -73,8 +71,7 @@ const SLIDES: Slide[] = [
     shots: [
       ['Schedule builder', 'Drag dances onto platforms to build the day.'],
       ['Printed program', 'Print the program and platform sheets, ready for the day.'],
-      ['Splits', 'More tools in the ScotDance Toolkit: Splits makes age groups and numbers from entries.'],
-      ['Challenge', 'Also in the toolkit: a practice challenge for your dancers, all year.'],
+      ['ScotDance Toolkit', 'Splits makes age groups and numbers from entries. Challenge is for practising.'],
     ],
   },
 ]
@@ -153,7 +150,8 @@ function toggle() {
         <div class="absolute -inset-10 -rotate-12 opacity-20" :style="{ background: current.pattern }" aria-hidden="true" />
         <div class="absolute inset-x-[-20%] -bottom-[45%] h-4/5 bg-[radial-gradient(closest-side,rgb(255_255_255/0.28),transparent)]" aria-hidden="true" />
 
-        <div class="absolute inset-x-0 top-36 bottom-2.5">
+        <!-- Smaller on a short phone, so it clears the headline. -->
+        <div class="absolute inset-x-0 top-36 bottom-2.5 [@media(max-height:44rem)]:scale-75">
           <component :is="current.visual" :key="slide" :shot="shot" />
         </div>
 

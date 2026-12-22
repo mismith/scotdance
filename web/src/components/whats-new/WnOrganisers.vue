@@ -3,7 +3,8 @@ import { Printer } from '@lucide/vue'
 import WnShot from './WnShot.vue'
 
 // For organisers: the schedule builder, the printed program, and two of the
-// ScotDance Toolkit's other tools, each in its own look (toolkit.scotdance.app).
+// ScotDance Toolkit's other tools together, each in its own look
+// (toolkit.scotdance.app).
 defineProps<{ shot: number }>()
 
 const program = [
@@ -72,57 +73,57 @@ const podium = [
   </WnShot>
 
   <WnShot :index="2" :shot="shot">
-    <div class="w-[19rem] rounded-[1.375rem] bg-[#121212] p-3 text-[0.8125rem] text-[#f2f2f2] shadow-2xl">
-      <div class="flex items-center gap-2.5 pb-2.5">
-        <span class="flex items-center gap-2 rounded-full bg-[#1f1f1f] px-3 py-1.5 font-extrabold text-[#ffd323]"><i class="size-3 rounded-[3px] bg-[#ffd323]" />Splits</span>
-        <span class="flex-1 font-semibold opacity-70">Groups</span>
-        <span class="rounded-full bg-[#ffd323] px-3 py-1.5 text-[0.8125rem] font-extrabold text-[#121212]">Next</span>
+    <div class="relative h-64 w-[19.5rem]">
+      <div class="absolute top-0 left-0 w-[19rem] origin-top-left -rotate-2 scale-90 rounded-[1.375rem] bg-[#121212] p-3 text-[0.8125rem] text-[#f2f2f2] shadow-2xl">
+        <div class="flex items-center gap-2.5 pb-2.5">
+          <span class="flex items-center gap-2 rounded-full bg-[#1f1f1f] px-3 py-1.5 font-extrabold text-[#ffd323]"><i class="size-3 rounded-[3px] bg-[#ffd323]" />Splits</span>
+          <span class="flex-1 font-semibold opacity-70">Groups</span>
+          <span class="rounded-full bg-[#ffd323] px-3 py-1.5 text-[0.8125rem] font-extrabold text-[#121212]">Next</span>
+        </div>
+        <p class="pb-2 font-bold">Beginner <span class="ml-1 rounded-full bg-[#2a2a2a] px-2 py-0.5 text-xs tabular-nums">19</span></p>
+        <div class="relative grid grid-cols-[1fr_1.5rem_1fr] gap-x-0">
+          <ol class="space-y-1.5">
+            <li
+              v-for="(a, i) in ages"
+              :key="a.age"
+              :class="[
+                'flex h-7 items-center justify-between rounded-lg px-2.5 transition-colors delay-700 duration-500',
+                i >= 2 ? 'bg-[#2a2a2a] group-data-on:bg-[#3a3410]' : 'bg-[#2a2a2a]',
+              ]"
+            >
+              Age {{ a.age }} <span class="tabular-nums opacity-70">{{ a.count }}</span>
+            </li>
+          </ol>
+          <span />
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-[6] items-center justify-between rounded-lg bg-[#2a2a2a] px-2.5 font-semibold"><span>9 &amp; Under</span><span class="tabular-nums">6</span></div>
+            <div class="flex flex-[13] items-center justify-between rounded-lg bg-[#3a3410] px-2.5 font-semibold text-[#ffd323]"><span>10 &amp; Over</span><span class="tabular-nums">13</span></div>
+          </div>
+          <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 50 H42 C50 50 50 32.7 58 32.7 H100" fill="none" stroke="#ffd323" stroke-width="2" vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
       </div>
-      <p class="pb-2 font-bold">Beginner <span class="ml-1 rounded-full bg-[#2a2a2a] px-2 py-0.5 text-xs tabular-nums">19</span></p>
-      <div class="relative grid grid-cols-[1fr_1.5rem_1fr] gap-x-0">
-        <ol class="space-y-1.5">
-          <li
-            v-for="(a, i) in ages"
-            :key="a.age"
-            :class="[
-              'flex h-7 items-center justify-between rounded-lg px-2.5 transition-colors delay-700 duration-500',
-              i >= 2 ? 'bg-[#2a2a2a] group-data-on:bg-[#3a3410]' : 'bg-[#2a2a2a]',
-            ]"
-          >
-            Age {{ a.age }} <span class="tabular-nums opacity-70">{{ a.count }}</span>
+
+      <div class="absolute right-0 -bottom-4 h-60 w-44 origin-bottom-right rotate-[5deg] scale-75 overflow-hidden rounded-[2rem] border-[5px] border-[#1b1b1f] bg-[#0f0f12] p-3 text-white shadow-2xl">
+        <p class="pt-1 text-center text-[0.625rem] font-semibold opacity-60">CHALLENGE</p>
+        <p class="mt-0.5 text-center text-[0.9375rem] leading-tight font-extrabold">100 Flings in November</p>
+        <ol class="mt-4 grid grid-cols-3 items-end gap-1.5">
+          <li v-for="p in podium" :key="p.name" class="flex flex-col items-center gap-1">
+            <svg v-if="p.first" width="26" height="17" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 5 L12 12 L17 2 L22 12 L30 5 L32 20 Z" fill="#d4ff3a" /></svg>
+            <span
+              :class="['flex items-center justify-center rounded-full font-extrabold text-[#0f0f12]', p.first ? 'size-12 text-lg shadow-[0_0_1.5rem_#d4ff3a88]' : 'size-9']"
+              :style="{ background: p.color }"
+              >{{ p.name[0] }}</span
+            >
+            <span class="text-[0.625rem] font-bold">{{ p.name }}</span>
+            <span
+              :class="['w-full origin-bottom scale-y-0 rounded-t-lg transition-[scale] delay-500 duration-700 ease-(--ease-elastic) group-data-on:scale-y-100', p.step]"
+              :style="{ background: p.color }"
+            />
           </li>
         </ol>
-        <span />
-        <div class="flex flex-col gap-2">
-          <div class="flex flex-[6] items-center justify-between rounded-lg bg-[#2a2a2a] px-2.5 font-semibold"><span>9 &amp; Under</span><span class="tabular-nums">6</span></div>
-          <div class="flex flex-[13] items-center justify-between rounded-lg bg-[#3a3410] px-2.5 font-semibold text-[#ffd323]"><span>10 &amp; Over</span><span class="tabular-nums">13</span></div>
-        </div>
-        <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 50 H42 C50 50 50 32.7 58 32.7 H100" fill="none" stroke="#ffd323" stroke-width="2" vector-effect="non-scaling-stroke" />
-        </svg>
       </div>
-    </div>
-  </WnShot>
-
-  <WnShot :index="3" :shot="shot">
-    <div class="relative h-60 w-44 rotate-[-4deg] overflow-hidden rounded-[2rem] border-[5px] border-[#1b1b1f] bg-[#0f0f12] p-3 text-white shadow-2xl">
-      <p class="pt-1 text-center text-[0.625rem] font-semibold opacity-60">CHALLENGE</p>
-      <p class="mt-0.5 text-center text-[0.9375rem] leading-tight font-extrabold">100 Flings in November</p>
-      <ol class="mt-4 grid grid-cols-3 items-end gap-1.5">
-        <li v-for="p in podium" :key="p.name" class="flex flex-col items-center gap-1">
-          <svg v-if="p.first" width="26" height="17" viewBox="0 0 34 22" aria-hidden="true"><path d="M2 20 L4 5 L12 12 L17 2 L22 12 L30 5 L32 20 Z" fill="#d4ff3a" /></svg>
-          <span
-            :class="['flex items-center justify-center rounded-full font-extrabold text-[#0f0f12]', p.first ? 'size-12 text-lg shadow-[0_0_1.5rem_#d4ff3a88]' : 'size-9']"
-            :style="{ background: p.color }"
-            >{{ p.name[0] }}</span
-          >
-          <span class="text-[0.625rem] font-bold">{{ p.name }}</span>
-          <span
-            :class="['w-full origin-bottom scale-y-0 rounded-t-lg transition-[scale] delay-500 duration-700 ease-(--ease-elastic) group-data-on:scale-y-100', p.step]"
-            :style="{ background: p.color }"
-          />
-        </li>
-      </ol>
     </div>
   </WnShot>
 </template>
