@@ -27,6 +27,12 @@ platform :android do
   desc "Send the release: this checkout's version, already in open testing, to production for a fifth of people, with the store listing's text and images. They're reviewed together. Turn managed publishing on first (Play Console, Publishing overview), or it all goes public once it's approved. `check:true` only checks it, and sends nothing."
   lane :release do |options|
     version = JSON.parse(File.read("../../package.json"))["version"]
+    # The tablet slots still hold v3's pictures, and Play only replaces a slot it's sent images for
+    images = "metadata/android/en-CA/images"
+    %w[sevenInchScreenshots tenInchScreenshots].each do |slot|
+      FileUtils.rm_rf("#{images}/#{slot}")
+      FileUtils.cp_r("#{images}/phoneScreenshots", "#{images}/#{slot}")
+    end
     upload_to_play_store(
       json_key_data: keychain("scotdance-play"),
       track: "beta",

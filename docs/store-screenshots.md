@@ -70,6 +70,8 @@ npm run store:upload:android
   anything.
 - **Google Play:** they replace the listing's phone screenshots, and show once
   Google has reviewed the change.
+  A release sends them itself, with its text and the tablet slots
+  (`fastlane release` in `android`), so this is only for new art in between.
 
 ### Keys
 
