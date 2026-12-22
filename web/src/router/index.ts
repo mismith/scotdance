@@ -11,6 +11,7 @@ import {
 import { getCurrentUser } from 'vuefire'
 import { CalendarDays, Gavel, House, Info, Landmark, Music, School, Settings, Users } from '@lucide/vue'
 import { scrollAfterSwap, setNextMotion, visit } from '@/lib/pageTransition'
+import { focusPage, leavingPage } from '@/lib/pageFocus'
 import { byPath, fromTap, inverse, type Motion } from '@/lib/navMotion'
 import { trackCompetitionEntry } from '@/lib/competitionExit'
 import { useAuthStore } from '@/stores/auth'
@@ -514,6 +515,20 @@ router.beforeEach((to, from) => {
 
 router.beforeEach((to, from) => {
   if (to.path !== from.path) saveScrollPosition(from)
+})
+
+// Screen readers and keyboards start each page at its heading (lib/pageFocus).
+// Not picking from a list beside its detail (Manage, wide screens): that
+// stays in the list.
+let backTo = false
+router.beforeResolve((to, from) => {
+  backTo = Number(history.state?.position ?? lastPosition) < lastPosition
+  if (from.name && to.path !== from.path) leavingPage(from.path)
+})
+router.afterEach((to, from, failure) => {
+  if (failure || !from.name || to.path === from.path) return
+  if (to.meta.admin && to.name === from.name && matchMedia('(min-width: 768px)').matches) return
+  void focusPage(to.path, { hash: to.hash, back: backTo })
 })
 
 // iOS standalone PWAs get suspended without firing beforeEach. pagehide is

@@ -187,9 +187,11 @@
   /* Chrome: a 3.5rem app bar under the status bar, and the floating tab bar
      above the home indicator. At the sides, the sidebar on wide screens, and
      the notch or status bar of a phone on its side (or the iPhone Duo's inner
-     screen). Pages pad by these. */
-  --chrome-top: calc(3.5rem + var(--safe-top));
-  --chrome-bottom: calc(4.5rem + max(0.5rem, var(--safe-bottom)));
+     screen). Pages pad by these. The bars stop growing with big text at a
+     fifth over their usual size (below), as iOS's own do, so the page keeps
+     the room. */
+  --chrome-top: calc(min(3.5rem, 67px) + var(--safe-top));
+  --chrome-bottom: calc(min(4.5rem, 86px) + max(0.5rem, var(--safe-bottom)));
   --chrome-left: calc(var(--sidebar) + var(--safe-left));
   --chrome-right: var(--safe-right);
   /* Surfaces: a hairline, a lit top edge and a soft depth for cards; a soft
@@ -375,7 +377,8 @@ html:not([data-native])::before {
     font-variant-numeric: tabular-nums;
   }
   body {
-    @apply text-foreground font-sans;
+    /* (A word too long for the line breaks, rather than widening the page.) */
+    @apply text-foreground font-sans wrap-break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -387,6 +390,10 @@ html:not([data-native])::before {
   }
   :focus-visible {
     @apply outline-ring outline-3 outline-offset-2;
+  }
+  /* Focus put there for you, not by a keyboard (lib/pageFocus). */
+  [data-placed]:focus-visible {
+    @apply outline-none;
   }
   /* The parts the browser draws, in the palette too: placeholders readable
      (about 5:1) but plainly not typed text, the caret and selection blue. */
@@ -492,6 +499,20 @@ html:not([data-native])::before {
 }
 :root:has([data-offline-notice]) {
   --notice-offset: 2.75rem;
+}
+
+/* Everything in the bars is sized by these, so capping them caps the bars.
+   A menu opened from one is the page's size again. */
+[data-appbar],
+[data-tabbar] {
+  --spacing: min(0.25rem, 4.8px);
+  --text-xs: min(0.75rem, 14.4px);
+  --text-sm: min(0.875rem, 16.8px);
+}
+:is([data-appbar], [data-tabbar]) dialog {
+  --spacing: 0.25rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
 }
 
 /* Brand panels (Home's pitch, About's hero): saltire blue with a little
@@ -846,9 +867,10 @@ html:not([data-native])::before {
 /* Type scale (80% of the Front Row prototype, with body floored at 16px):
    display 30 / title 21 / heading 17 / list 16 / body 16 / secondary 14 /
    caption 12. All rem-based, so the phone's text size (in the app) and browser
-   zoom scale everything together. */
+   zoom scale everything together; the two biggest stop at 1.4 times, as
+   iOS's large titles do, so a long word still fits a phone. */
 @utility text-display {
-  @apply text-[1.875rem] leading-tight font-[760] tracking-[-0.024em];
+  @apply text-[min(1.875rem,42px)] leading-tight font-[760] tracking-[-0.024em];
   text-wrap: balance;
 }
 @utility text-title {
@@ -857,7 +879,7 @@ html:not([data-native])::before {
 }
 /* A page's own name at its most confident (a competition's Overview). */
 @utility text-hero {
-  @apply text-[1.9375rem] leading-[1.06] font-[800] tracking-[-0.032em];
+  @apply text-[min(1.9375rem,44px)] leading-[1.06] font-[800] tracking-[-0.032em];
   text-wrap: balance;
 }
 /* Section titles that read as chapters, not form labels. */

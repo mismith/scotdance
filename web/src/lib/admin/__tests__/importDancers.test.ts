@@ -654,7 +654,9 @@ describe('duets, trios and groups (ADR 0012)', () => {
   })
 
   it('makes rows with the same number in an age group one entry, a dancer on each', () => {
-    const { tree } = importTeams({})
+    const { tree, plan } = importTeams({})
+    // Counted, so the preview can say so: a number typed twice reads the same way.
+    expect(plan.dancers.map((d) => [d.source.number, d.source.sharedRows]).filter(([, n]) => n)).toEqual([['301', 3]])
     const group = Object.values(tree.dancers).find((d) => d.number === '301')!
     expect(names(group)).toEqual(['Ella Reid', 'Amy Chan', 'Lyndsey Chan'])
     expect(group).toMatchObject({ team: true, location: 'SK', studio: 'House of Glen' })

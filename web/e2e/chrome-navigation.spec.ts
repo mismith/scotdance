@@ -119,3 +119,15 @@ test('everything can be reached by keyboard, with a visible focus ring', async (
   }
   expect(seen).toEqual(expect.arrayContaining(expected))
 })
+
+test('a new page starts at its heading, and Back returns to the link you opened', async ({ page }) => {
+  await page.goto('/judges')
+  const link = page.locator('main a[href^="/judges/"]').nth(2)
+  const href = await link.getAttribute('href')
+  await link.click()
+  await expect(page).toHaveURL(href!)
+  await expect(page.locator('main h1:focus')).toHaveCount(1)
+  await page.goBack()
+  // (By now it's listed twice: under Recently viewed as well.)
+  await expect(page.locator(`main a[href="${href}"]:focus`)).toHaveCount(1)
+})

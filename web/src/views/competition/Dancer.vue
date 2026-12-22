@@ -127,7 +127,7 @@ const fresh = computed(() => {
               : [dancer.group?.fullName, entryLine(dancer, { location: false }), dancerPlace(dancer.location, dancer.group)].filter(Boolean).join(' · ')
           }}
         </p>
-        <FollowButton v-if="dancer.dancerId" :dancer="dancer" size="block" class="mt-4 w-auto! min-w-48" />
+        <FollowButton v-if="dancer.dancerId" :dancer="dancer" size="block" class="mt-4 w-auto! min-w-[min(12rem,100%)]" />
         <!-- Under Favourite and Alerts: their page across every competition ("Profile" read as
              another copy of this one). -->
         <RouterLink

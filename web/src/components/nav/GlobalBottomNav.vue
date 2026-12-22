@@ -76,7 +76,7 @@ function openMore(e: MouseEvent) {
         @click="openMore"
       >
         <span v-if="moreActive" class="bg-foreground/[0.07] absolute inset-1 rounded-full" aria-hidden="true" />
-        <CircleEllipsis class="relative size-[1.375rem]" :stroke-width="moreActive ? 2.4 : 2" />
+        <CircleEllipsis class="relative size-5.5" :stroke-width="moreActive ? 2.4 : 2" />
         <span class="relative">More</span>
         <span v-if="moreBadge" class="bg-primary ring-card absolute top-2.5 right-3.5 size-2 rounded-full ring-2" aria-hidden="true" />
       </button>

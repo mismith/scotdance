@@ -3,7 +3,7 @@ import { entryLine } from '@/lib/entries'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, watchEffect } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
-import { ChevronDown, ChevronRight, ChevronUp, CircleCheck, CloudOff, Diamond, ListOrdered, Search, Trophy, X } from '@lucide/vue'
+import { ChevronDown, ChevronRight, ChevronUp, CircleAlert, CircleCheck, CloudOff, Diamond, ListOrdered, Search, Trophy, X } from '@lucide/vue'
 import Dialog from '@/components/Dialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import Medal from '@/components/Medal.vue'
@@ -18,7 +18,7 @@ import Switch from '@/components/ui/Switch.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { useSplit } from '@/composables/admin/useWide'
 import { confirm, toast } from '@/lib/admin/feedback'
-import { canEdit, friendlyError } from '@/lib/admin/write'
+import { canEdit, friendlyError, saveState } from '@/lib/admin/write'
 import { competitionPhase } from '@/lib/dancerDay'
 import { selectionHaptic, tapHaptic } from '@/lib/haptics'
 import { getOrdinalSuffix } from '@/lib/results'
@@ -480,7 +480,7 @@ watch(() => props.danceId, showCurrent)
           <ChevronDown class="text-muted-foreground pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2" aria-hidden="true" />
         </label>
         <!-- Placings / Points -->
-        <div v-if="!isCallbacks && offersPoints" :class="['flex max-w-sm min-w-64 flex-1 items-center gap-2', pickers && 'ml-auto']">
+        <div v-if="!isCallbacks && offersPoints" :class="['flex max-w-sm min-w-[min(16rem,100%)] flex-1 items-center gap-2', pickers && 'ml-auto']">
           <Segmented v-model="tab" :options="TABS" label="Placings or points" class="flex-1" />
           <HelpTip label="About championship points">
             Championship points mark dancers who were placed by at least one judge, but whose combined score didn’t give them a place.
@@ -525,6 +525,11 @@ watch(() => props.danceId, showCurrent)
             <p v-if="!canEdit" class="bg-foreground text-background mx-3 mt-3 flex items-center gap-3 rounded-2xl px-4 py-3 shadow-(--shadow-raised)">
               <CloudOff class="size-5 shrink-0" aria-hidden="true" />
               <span><strong class="font-semibold">No signal.</strong> Results can’t be saved until it’s back.</span>
+            </p>
+            <!-- Signal, but nothing getting through: the ticks look saved and aren't. -->
+            <p v-else-if="saveState.stalled" class="bg-foreground text-background mx-3 mt-3 flex items-center gap-3 rounded-2xl px-4 py-3 shadow-(--shadow-raised)">
+              <CircleAlert class="size-5 shrink-0" aria-hidden="true" />
+              <span><strong class="font-semibold">Not saved yet.</strong> The signal has stalled. Keep this page open until it’s back.</span>
             </p>
           </div>
           <div
@@ -618,7 +623,7 @@ watch(() => props.danceId, showCurrent)
               Lowest place first
             </label>
             <HelpTip label="About lowest place first">
-              For placings announced from the lowest place up to 1st, as at a championship (e.g. 6th, 5th, …, 1st).
+              For placings announced from the lowest place up to 1st, as at a championship (e.g. 6th, 5th, …, 1st). In the old app, this switch was called Championship.
             </HelpTip>
             <Button
               v-if="placings.reverseFrom"

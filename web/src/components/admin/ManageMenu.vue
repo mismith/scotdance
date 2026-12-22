@@ -7,7 +7,7 @@ import { useMorph } from '@/lib/morph'
 // Manage's undo menu, top right beside View: Undo and Redo (saying what
 // they'd change; ⌘Z and ⇧⌘Z still work anywhere). Its button also says
 // whether your changes are safe, in words, when there's something to say:
-// "Saved" for a moment after each save, Saving…, Offline or Not saved;
+// "Saved" for a moment after each save, Saving…, Not saved yet, Offline or Not saved;
 // otherwise it's just the history icon (composables/admin/useSaveStatus).
 // Not ⋯: that's each section's own menu, often right below it.
 const props = defineProps<{
@@ -26,6 +26,7 @@ const save = useSaveStatus()
 const SAVE_NOTE = {
   saved: 'Changes save as you go.',
   saving: 'Saving your changes…',
+  stalled: 'The signal has stalled, so your last changes aren’t saved yet. Keep this page open until they are.',
   offline: 'You’re offline. Changes can’t be saved until you’re back online.',
   error: 'Your last change wasn’t saved. Try it again.',
 }
@@ -51,7 +52,7 @@ const row =
       'press flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-semibold whitespace-nowrap transition-colors',
       !save.shown.value
         ? ''
-        : save.state.value === 'offline' || save.state.value === 'error'
+        : save.unsaved.value
           ? 'bg-destructive/10 text-destructive'
           : save.state.value === 'saved'
             ? 'text-done-foreground'
@@ -63,7 +64,7 @@ const row =
       <History v-if="!save.shown.value" class="size-5" />
       <CloudOff v-else-if="save.state.value === 'offline'" class="size-4" />
       <LoaderCircle v-else-if="save.state.value === 'saving'" class="size-4 animate-spin" />
-      <CircleAlert v-else-if="save.state.value === 'error'" class="size-4" />
+      <CircleAlert v-else-if="save.unsaved.value" class="size-4" />
       <Check v-else class="size-4" stroke-width="2.75" />
     </span>
     <!-- The words open out beside it and fold away again. -->
@@ -85,7 +86,7 @@ const row =
         <p
           :class="[
             'text-callout flex items-start gap-2 px-3 pt-1.5 pb-2 font-medium',
-            save.state.value === 'offline' || save.state.value === 'error' ? 'text-destructive' : 'text-muted-foreground',
+            save.unsaved.value ? 'text-destructive' : 'text-muted-foreground',
           ]"
         >
           {{ SAVE_NOTE[save.state.value] }}

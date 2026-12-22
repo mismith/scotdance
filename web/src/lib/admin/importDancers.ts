@@ -40,6 +40,8 @@ export interface ImportedDancer {
   members?: string
   /** Its dancers, once rows with the same number are one entry (`entriesOf`). */
   names?: MemberName[]
+  /** How many rows became this one entry, when more than one did. */
+  sharedRows?: number
   /** Category and age range, as written in the file. */
   category: string
   group: string
@@ -407,6 +409,7 @@ export function entriesOf(rows: ImportedDancer[]): ImportedDancer[] {
       if (key) byKey.set(key, entry)
       continue
     }
+    into.sharedRows = (into.sharedRows ?? 1) + 1
     into.names = [...(into.names ?? []), ...names]
     for (const f of ['title', 'studio', 'location'] as const) if (!into[f] && r[f]) into[f] = r[f]
   }

@@ -86,7 +86,7 @@ function onTap(item: TabItem, e: MouseEvent) {
           v-tap-feedback
           v-bind="item.to ? { to: item.to, replace, 'aria-current': item.active ? 'page' : undefined } : { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': !!item.expanded, 'data-current': item.active ? '' : undefined }"
           :class="[
-            'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-full px-[clamp(1px,(100cqi-14rem)/4,0.75rem)] text-[min(0.6875rem,12px)] leading-none font-semibold transition-colors',
+            'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-full px-[clamp(1px,(100cqi---spacing(56))/4,--spacing(3))] text-[min(0.6875rem,12px)] leading-none font-semibold transition-colors',
             item.active || item.expanded ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
           ]"
           @click="onTap(item, $event)"
@@ -97,13 +97,13 @@ function onTap(item: TabItem, e: MouseEvent) {
             class="bg-foreground/[0.07] absolute inset-0 rounded-full"
             aria-hidden="true"
           />
-          <component :is="item.icon" class="relative size-[1.375rem]" :stroke-width="item.active ? 2.4 : 2" />
+          <component :is="item.icon" class="relative size-5.5" :stroke-width="item.active ? 2.4 : 2" />
           <!-- Labels stop growing at 12px, as iOS tab labels do, so big text
                keeps them; only a bar too narrow for them goes icons only. -->
           <span class="relative max-w-full truncate px-px @max-[200px]:sr-only">{{ item.label }}</span>
           <span
             v-if="item.badge"
-            class="bg-primary ring-card absolute top-2 right-[calc(50%-1.125rem)] size-2 rounded-full ring-2"
+            class="bg-primary ring-card absolute top-2 right-[calc(50%-(--spacing(4.5)))] size-2 rounded-full ring-2"
             aria-hidden="true"
           />
         </component>

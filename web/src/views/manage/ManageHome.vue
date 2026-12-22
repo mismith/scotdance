@@ -108,6 +108,11 @@ const results = computed(() => ({ name: 'manage.results', params: { competitionI
       <h2 class="text-heading">Step by step</h2>
       <SectionNav />
     </section>
+
+    <p class="text-muted-foreground text-sm">
+      Used the old app?
+      <RouterLink :to="{ name: 'about', hash: '#faq-organisers-moved' }" class="text-primary font-semibold">See where everything went</RouterLink>
+    </p>
     <SharedSheet />
   </div>
 </template>

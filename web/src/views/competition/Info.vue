@@ -333,7 +333,7 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
         :to="f.to"
         class="press-row focus-inset flex flex-col items-center py-2.5"
       >
-        <span class="text-[1.625rem] leading-none font-[800] tracking-[-0.02em] tabular-nums">{{ f.value }}</span>
+        <span class="text-[min(1.625rem,36px)] leading-none font-[800] tracking-[-0.02em] tabular-nums">{{ f.value }}</span>
         <span class="text-muted-foreground mt-1 text-[0.8125rem] font-semibold">{{ f.label }}</span>
       </RouterLink>
     </div>
@@ -510,12 +510,12 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
           <!-- Each opens the schedule at that session. -->
           <RouterLink
             :to="{ name: 'competition.schedule', params: { competitionId }, hash: `#block-${s.blockId}` }"
-            class="press-row focus-inset flex items-center gap-3 py-3 pr-3 pl-4"
+            class="press-row focus-inset flex flex-wrap items-center gap-3 py-3 pr-3 pl-4"
           >
             <span class="bg-muted text-callout flex min-w-16 shrink-0 justify-center rounded-lg px-2 py-1 font-semibold tabular-nums">
               {{ s.time ?? '—' }}
             </span>
-            <span class="min-w-0 flex-1">
+            <span class="min-w-16 flex-1">
               <!-- Over: quieter by colour (opacity would take it under AA). -->
               <span :class="['block text-base', s.done ? 'text-muted-foreground font-medium' : 'font-semibold']">{{ s.name }}</span>
               <span v-if="s.day || s.note" class="text-muted-foreground block text-sm">{{ [s.day, s.note].filter(Boolean).join(' · ') }}</span>

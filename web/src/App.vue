@@ -87,14 +87,14 @@ watch(() => me.email, (email) => crisp.setUserEmail(email), { immediate: true })
   <div
     v-if="!bare"
     :class="[
-      'paper pointer-events-none fixed inset-x-chrome-0 top-0 z-30 h-[calc(var(--safe-top)+4.5rem)] transition-[opacity,backdrop-filter] duration-(--dur-base) [mask-image:linear-gradient(to_bottom,black_calc(100%-1rem),rgb(0_0_0/0.5)_calc(100%-0.75rem),rgb(0_0_0/0.2)_calc(100%-0.5rem),rgb(0_0_0/0.05)_calc(100%-0.25rem),transparent)]',
+      'paper pointer-events-none fixed inset-x-chrome-0 top-0 z-30 h-[calc(var(--chrome-top)+1rem)] transition-[opacity,backdrop-filter] duration-(--dur-base) [mask-image:linear-gradient(to_bottom,black_calc(100%-1rem),rgb(0_0_0/0.5)_calc(100%-0.75rem),rgb(0_0_0/0.2)_calc(100%-0.5rem),rgb(0_0_0/0.05)_calc(100%-0.25rem),transparent)]',
       !topBarFrosted && 'opacity-0 [backdrop-filter:none]!',
     ]"
     aria-hidden="true"
   />
   <div
     v-if="!bare"
-    class="paper pointer-events-none fixed inset-x-chrome-0 -bottom-10 z-30 hidden h-[calc(2.75rem+max(0.5rem,var(--safe-bottom))+2.5rem)] [mask-image:linear-gradient(to_bottom,transparent,black_0.75rem)] lg:hidden! [:root:has(:is([data-tabbar],[data-bar-copy=tabbar]))_&]:block"
+    class="paper pointer-events-none fixed inset-x-chrome-0 -bottom-10 z-30 hidden h-[calc(var(--chrome-bottom)+0.75rem)] [mask-image:linear-gradient(to_bottom,transparent,black_0.75rem)] lg:hidden! [:root:has(:is([data-tabbar],[data-bar-copy=tabbar]))_&]:block"
     aria-hidden="true"
   />
   <SupportLauncher />

@@ -82,7 +82,7 @@ async function remove() {
         />
         <ImagePlus v-else class="text-muted-foreground size-7" />
       </div>
-      <div class="flex flex-wrap gap-2">
+      <div class="flex min-w-0 flex-wrap gap-2">
         <Button
           :disabled="!canEdit || disabled"
           :busy="busy"

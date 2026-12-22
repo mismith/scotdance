@@ -216,7 +216,7 @@ const showWhatsNew = computed(
          your competitions start right under it. -->
     <AppBar title="Home" :scrolled="scrolledPast" :back="false">
       <template #leading>
-        <span class="text-heading flex items-center gap-2 pl-1 lg:hidden"><LogoMark class="text-primary size-7" /><Wordmark /></span>
+        <span class="flex items-center gap-2 pl-1 text-[min(1.0625rem,20px)] leading-snug font-[650] lg:hidden"><LogoMark class="text-primary size-7" /><Wordmark /></span>
       </template>
     </AppBar>
 
@@ -359,7 +359,7 @@ const showWhatsNew = computed(
       <aside class="min-w-0 space-y-10">
         <!-- For organisers -->
         <section v-if="yours.length" class="space-y-2.5">
-          <h2 class="text-section flex min-h-6 items-baseline justify-between">
+          <h2 class="text-section flex min-h-6 flex-wrap items-baseline justify-between gap-x-3">
             Competitions you manage
             <RouterLink
               :to="{ name: 'manage.competitions' }"

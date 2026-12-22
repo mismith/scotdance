@@ -7,7 +7,8 @@ import { LoaderCircle } from '@lucide/vue'
 // One button, one shape: a capsule. One `primary` per view; the rest are
 // `tonal` (blue-tinted), `secondary` (paper), `plain` (text only) or
 // `destructive`. Busy keeps the label (so the width holds) and adds a
-// spinner; it stays at full strength rather than looking disabled. A `to`
+// spinner; it stays at full strength rather than looking disabled. At very big
+// text a long label wraps rather than running off the screen. A `to`
 // renders a RouterLink, an `href` a plain link, otherwise a <button>.
 const props = withDefaults(
   defineProps<{
@@ -29,9 +30,9 @@ const props = withDefaults(
 
 const SIZE = {
   // 36px to the eye, 44px to the finger.
-  sm: 'relative h-9 gap-1.5 px-3.5 text-callout [&_svg]:size-4 after:absolute after:-inset-1',
-  md: 'h-11 gap-1.5 px-4 text-callout [&_svg]:size-4',
-  lg: 'h-12 gap-2 px-6 text-base [&_svg]:size-5',
+  sm: 'relative min-h-9 gap-1.5 px-3.5 text-callout [&_svg]:size-4 after:absolute after:-inset-1',
+  md: 'min-h-11 gap-1.5 px-4 text-callout [&_svg]:size-4',
+  lg: 'min-h-12 gap-2 px-6 text-base [&_svg]:size-5',
 }
 const VARIANT = {
   primary: 'bg-primary-fill text-primary-foreground press-fill proximity shadow-[0_1px_2px_rgb(10_40_90/0.22)]',
@@ -45,7 +46,7 @@ const action = useButtonAction(props)
 const inactive = action.disabled
 const classes = computed(() => [
   // High contrast drops fills and shadows: an edge keeps it a button.
-  'inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap select-none forced-colors:border',
+  'inline-flex max-w-full shrink-0 items-center justify-center rounded-full font-semibold select-none forced-colors:border',
   'disabled:opacity-(--disabled-opacity) [&[aria-disabled]:not([aria-busy])]:opacity-(--disabled-opacity) aria-disabled:pointer-events-none',
   SIZE[props.size],
   VARIANT[props.variant],

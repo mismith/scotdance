@@ -331,7 +331,7 @@ async function deleteCompetition() {
       <section class="space-y-4">
         <h2 class="text-heading">Basics</h2>
         <TextField :model-value="c.name" label="Name" required placeholder="e.g. Canadian Championship 2026" :save="save('name')" />
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div class="grid gap-4 *:min-w-0 sm:grid-cols-2">
           <TextField :model-value="dateInput(c.date)" label="Date" type="date" required hint="The first day, if it runs over several." :save="save('date')" />
           <TextField
             :model-value="c.sobhd"

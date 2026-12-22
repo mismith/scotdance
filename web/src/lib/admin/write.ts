@@ -17,8 +17,13 @@ export class OfflineError extends Error {
   }
 }
 
+/** How long a save can go unanswered before it's called stalled: the signal's there, but nothing's getting through. */
+const STALL_MS = 10_000
+
 export const saveState = reactive({
   pending: 0,
+  /** How many of those have stalled. They still save if the signal comes back while the page is open. */
+  stalled: 0,
   lastSavedAt: null as number | null,
   error: null as string | null,
 })
@@ -64,6 +69,9 @@ function batches(paths: Record<string, unknown>): Array<Record<string, unknown>>
   return out
 }
 
+// Leaving the page loses a save that hasn't got through, so the browser asks first.
+const askBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault()
+
 /**
  * Apply a multi-path update, with paths relative to the data namespace
  * (e.g. `competitions:data/{id}/dancers/{dancerId}/firstName`). All paths in
@@ -80,10 +88,25 @@ export async function write(updates: Record<string, unknown>): Promise<void> {
   const prefixed: Record<string, unknown> = {}
   for (const [path, value] of Object.entries(updates)) prefixed[`${NAMESPACE}/${path}`] = clean(value)
   if (!Object.keys(prefixed).length) return
+  if (!saveState.pending) addEventListener('beforeunload', askBeforeLeaving)
   saveState.pending += 1
   saveState.error = null
+  let stalled = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const settle = () => {
+    clearTimeout(timer)
+    if (stalled) saveState.stalled -= 1
+    stalled = false
+  }
   try {
-    for (const batch of batches(prefixed)) await update(dbRef(database), batch)
+    for (const batch of batches(prefixed)) {
+      timer = setTimeout(() => {
+        stalled = true
+        saveState.stalled += 1
+      }, STALL_MS)
+      await update(dbRef(database), batch)
+      settle()
+    }
     saveState.lastSavedAt = Date.now()
   } catch (e) {
     console.warn('[admin] save failed', e, Object.keys(updates))
@@ -91,6 +114,8 @@ export async function write(updates: Record<string, unknown>): Promise<void> {
     saveState.error = friendlyError(e)
     throw e
   } finally {
+    settle()
     saveState.pending -= 1
+    if (!saveState.pending) removeEventListener('beforeunload', askBeforeLeaving)
   }
 }

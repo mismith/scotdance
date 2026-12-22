@@ -4,13 +4,14 @@ import { ref } from 'vue'
 // Keep Firebase out: record what would be sent instead.
 const sent: Array<Record<string, unknown>> = []
 let failWith: Error | null = null
+let answer: Promise<void> | null = null
 vi.mock('firebase/database', () => ({
   ref: (_db: unknown, path = '') => ({ path }),
   push: () => ({ key: '-NewKey' }),
   update: (_ref: unknown, updates: Record<string, unknown>) => {
     if (failWith) return Promise.reject(failWith)
     sent.push(updates)
-    return Promise.resolve()
+    return answer ?? Promise.resolve()
   },
 }))
 vi.mock('@/firebase', () => ({ database: {} }))
@@ -80,6 +81,26 @@ describe('write', () => {
     failWith = null
     await write({ a: 2 })
     expect(saveState.error).toBeNull()
+  })
+
+  it('says a save has stalled when it goes unanswered, and asks before leaving until it’s through', async () => {
+    vi.useFakeTimers()
+    let get = () => {}
+    answer = new Promise((resolve) => (get = resolve))
+    const leaving = () => !dispatchEvent(new Event('beforeunload', { cancelable: true }))
+    const save = write({ a: 1 })
+    expect(leaving()).toBe(true)
+    vi.advanceTimersByTime(9_000)
+    expect(saveState.stalled).toBe(0)
+    vi.advanceTimersByTime(2_000)
+    expect(saveState.stalled).toBe(1)
+    get()
+    await save
+    expect(saveState.stalled).toBe(0)
+    expect(saveState.pending).toBe(0)
+    expect(leaving()).toBe(false)
+    answer = null
+    vi.useRealTimers()
   })
 })
 

@@ -58,7 +58,7 @@ function onClick(event: MouseEvent) {
       // (the query is in rem, so it scales with the text): just the arrow.
       compact
         ? 'w-11 justify-center'
-        : 'text-callout max-w-[42vw] gap-0.5 pr-4 pl-2 font-semibold @max-[22rem]:w-11 @max-[22rem]:justify-center @max-[22rem]:px-0',
+        : 'max-w-[42vw] text-[min(0.9375rem,18px)] leading-snug gap-0.5 pr-4 pl-2 font-semibold @max-[22rem]:w-11 @max-[22rem]:justify-center @max-[22rem]:px-0',
     ]"
     :aria-label="`Back to ${label}`"
     @click="onClick"

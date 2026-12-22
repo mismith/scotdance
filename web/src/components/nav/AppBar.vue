@@ -7,7 +7,7 @@ import TopBackButton from '@/components/nav/TopBackButton.vue'
 import { useTopBarFrost } from '@/lib/topBar'
 import { usePageShowing } from '@/composables/usePageShowing'
 
-// The one top bar, 3.5rem, under the status bar. It's frosted glass (paper):
+// The one top bar, 3.5rem (a little more at big text, style.css), under the status bar. It's frosted glass (paper):
 // what scrolls under it blurs, and it fades into the page in a short band
 // just below, so there's no hard line. Left: a labelled
 // Back button (when there's somewhere to go back to), or whatever the page
@@ -93,7 +93,7 @@ const scrollTop = () => {
           <span
             :class="[
               'flex min-w-0 items-center gap-1 font-semibold transition-[font-size,line-height] duration-(--dur-base) ease-standard',
-              subtitle ? 'text-callout leading-tight' : 'text-[1.0625rem]',
+              subtitle ? 'text-[min(0.9375rem,18px)] leading-tight' : 'text-[min(1.0625rem,20px)]',
             ]"
           >
             <span class="truncate">{{ title }}</span>

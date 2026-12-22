@@ -142,13 +142,13 @@ const items = computed(() => m.groups.value)
             <h3 class="text-heading">Dances</h3>
             <p class="text-muted-foreground text-sm">What this age group dances. Results and the schedule use this.</p>
           </div>
-          <label v-if="m.groups.value.length > 1" class="flex items-center gap-2 text-sm font-medium">
+          <label v-if="m.groups.value.length > 1" class="flex max-w-full items-center gap-2 text-sm font-medium">
             <span class="sr-only">Same dances as another age group</span>
-            <span class="relative">
+            <span class="relative min-w-0">
               <select
                 v-model="copyFrom"
                 :disabled="!canEdit"
-                class="field text-callout h-11 max-w-56 appearance-none rounded-xl pr-9 pl-3"
+                class="field text-callout h-11 w-full max-w-56 appearance-none rounded-xl pr-9 pl-3"
                 @change="sameAs(item.id)"
               >
                 <option value="">Same dances as…</option>

@@ -76,7 +76,7 @@ const signIn = () => auth.openLogin()
           <p v-if="subtitle" class="text-muted-foreground text-callout mt-1.5">{{ subtitle }}</p>
         </div>
       </header>
-      <FollowButton :dancer="{ dancerId, fullName: name }" size="block" class="w-auto! min-w-48" />
+      <FollowButton :dancer="{ dancerId, fullName: name }" size="block" class="w-auto! min-w-[min(12rem,100%)]" />
     </div>
 
     <div class="space-y-5">

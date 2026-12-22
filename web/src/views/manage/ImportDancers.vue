@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { until, useEventListener, useIntervalFn, useNow } from '@vueuse/core'
 import { onValue } from 'firebase/database'
-import { CaseSensitive, ChevronDown, ClipboardPaste, Download, FileSpreadsheet, Inbox, RotateCcw } from '@lucide/vue'
+import { CaseSensitive, ChevronDown, CircleAlert, ClipboardPaste, Download, FileSpreadsheet, Inbox, RotateCcw } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import Checkbox from '@/components/ui/Checkbox.vue'
 import SectionHeader from '@/components/admin/SectionHeader.vue'
@@ -301,6 +301,10 @@ const summary = computed(() => {
 })
 const errors = computed(() => (plan.value?.dancers ?? []).filter((d) => d.status === 'error').length)
 
+// Rows with the same number in an age group became one entry: said on each, and counted.
+const shared = (d: PlannedDancer) => (d.source.sharedRows ?? 0) > 1 && (d.status === 'new' || d.status === 'changed')
+const sharedCount = computed(() => (plan.value?.dancers ?? []).filter(shared).length)
+
 const removeMissing = ref(false)
 const writes = computed(() => going.value.length + (removeMissing.value ? (plan.value?.missing.length ?? 0) : 0))
 const importLabel = computed(() => {
@@ -510,6 +514,11 @@ async function doImport() {
               <div class="min-w-0 flex-1">
                 <p class="text-base font-semibold break-words">{{ nameOf(d) }}</p>
                 <p v-if="lineOf(d)" class="text-muted-foreground text-sm break-words">{{ lineOf(d) }}</p>
+                <!-- Meant for a duet or group, but as likely a number typed twice. -->
+                <p v-if="shared(d)" class="text-next-foreground flex items-start gap-1.5 text-sm font-medium">
+                  <CircleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <span>{{ d.source.sharedRows }} rows share number {{ d.source.number }}, so they’re one entry. If that’s a mistake, fix the number in your list and import it again.</span>
+                </p>
                 <p v-for="e in d.errors" :key="e" class="text-destructive text-sm font-medium">{{ e }}: it’ll be left out.</p>
                 <p v-for="(change, field) in d.changes" :key="field" class="text-muted-foreground text-sm">
                   {{ field }}: <span class="line-through">{{ change[0] || 'empty' }}</span> → {{ change[1] || 'empty' }}
@@ -543,6 +552,7 @@ async function doImport() {
           <p class="min-w-0 flex-1 text-sm">
             <span class="font-semibold">{{ summary }}</span>
             <span v-if="errors" class="text-destructive"> · {{ errors }} left out</span>
+            <span v-if="sharedCount" class="text-next-foreground"> · {{ sharedCount }} shared {{ sharedCount === 1 ? 'number' : 'numbers' }}</span>
           </p>
           <Button variant="primary" size="lg" :disabled="!canEdit || !writes" :busy="importing" @click="doImport">
             {{ importLabel }}
