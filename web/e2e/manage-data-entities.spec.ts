@@ -57,6 +57,13 @@ test('categories: add common ones once, rename, reorder, delete (age groups keep
 
   const [premierId] = Object.entries(comp.categories).find(([, n]) => n === 'Premier')!
   await row(page, 'Premier').first().click()
+  // An age typed into the name: says where ages go, and still saves it as typed.
+  const agesHint = page.getByText('Ages go under Age groups.')
+  await expect(agesHint).toHaveCount(0)
+  await field(page, 'Name').fill('Premier 7 & U')
+  await expect(agesHint).toBeVisible()
+  await field(page, 'Name').press('Enter')
+  await expectDb(data(`categories/${premierId}/name`), 'Premier 7 & U')
   await field(page, 'Name').fill('Premier Open')
   await field(page, 'Name').press('Enter')
   await expectDb(data(`categories/${premierId}/name`), 'Premier Open')
@@ -99,7 +106,13 @@ test('age groups: add one, choose its dances, copy dances from another, delete w
   await select(page, 'Trophy sponsor').selectOption({ label: 'Calgary Highland Society' })
   await expectDb(data(`groups/${newId}/sponsor`), `${comp.id}-sponsor`)
 
-  // Dances: none yet; switch one on, then copy another group's set.
+  // Dances: none yet. Results says so, with the way back here to choose them.
+  await page.goto(manage('/results'))
+  await page.getByRole('button', { name: /^Novice 14 & Under 16 Years/ }).click()
+  await page.getByRole('link', { name: 'No dances yet. Choose dances' }).click()
+  await page.waitForURL(`**${manage(`/groups/${newId}`)}`)
+
+  // Switch one on, then copy another group's set.
   const fling = comp.dances[0]
   await page.getByRole('switch', { name: 'Highland Fling (4)' }).click()
   await expectDb(data(`dances/${fling.id}/groupIds/${newId}`), true)

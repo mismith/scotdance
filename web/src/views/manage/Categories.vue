@@ -4,6 +4,7 @@ import CollectionEditor from '@/components/admin/CollectionEditor.vue'
 import ImportTip from '@/components/admin/ImportTip.vue'
 import { useManagedCompetition, type MCategory } from '@/composables/admin/useManagedCompetition'
 import type { CollectionSpec } from '@/lib/admin/collection'
+import { hasAge } from '@/types/competition'
 
 const m = useManagedCompetition()
 
@@ -17,7 +18,17 @@ const spec: CollectionSpec<MCategory> = {
   singular: 'category',
   plural: 'categories',
   sortable: true,
-  fields: [{ key: 'name', label: 'Name', kind: 'text', required: true, placeholder: 'e.g. Premier', hint: 'Primary has no overall results; every other category does.' }],
+  fields: [
+    {
+      key: 'name',
+      label: 'Name',
+      kind: 'text',
+      required: true,
+      placeholder: 'e.g. Premier',
+      hint: 'Primary has no overall results; every other category does.',
+      note: (name) => (hasAge(name) ? 'Ages go under Age groups. This is just the category, like Beginner.' : null),
+    },
+  ],
   title: (c) => c.label,
   subtitle: (c) => {
     const n = groupsIn(c.id)

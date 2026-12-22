@@ -34,6 +34,8 @@ export interface FieldSpec {
   addLabel?: string
   /** Storage folder for images (Firebase Storage rules allow these). */
   storage?: 'staff' | 'info' | 'links'
+  /** A line about what's typed, in place of the hint while it says something. Never stops it saving. */
+  note?: (value: string) => string | null
   /** How it's saved ("3 & 1" as 3+1), said under the box while it differs from what's typed. */
   tidy?: (value: string) => string
   /** `values`: the rest of the form (or the saved item), e.g. to check a number within its age group. */

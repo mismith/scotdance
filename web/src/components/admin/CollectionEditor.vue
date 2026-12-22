@@ -296,7 +296,7 @@ const saverFor = (item: T, f: FieldSpec) => async (v: string | null) => {
 // once it's changed: what's saved already stays as it is until then.
 const tidied = (f: FieldSpec, v: string) => (f.tidy ? f.tidy(v) : v.trim())
 const noteFor = (f: FieldSpec, saved?: string | null) =>
-  f.tidy ? (v: string) => (v.trim() && v.trim() !== (saved ?? '').trim() && tidied(f, v) !== v.trim() ? `Saved as ${tidied(f, v)}` : null) : undefined
+  f.note ?? (f.tidy ? (v: string) => (v.trim() && v.trim() !== (saved ?? '').trim() && tidied(f, v) !== v.trim() ? `Saved as ${tidied(f, v)}` : null) : undefined)
 const validatorFor = (item: T, f: FieldSpec) => (f.validate ? (v: string) => f.validate!(v, item.id, item as unknown as Record<string, unknown>) : undefined)
 const stringValue = (item: T, key: string) => {
   const v = (item as unknown as Record<string, unknown>)[key]

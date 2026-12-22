@@ -55,6 +55,7 @@ function setup(data: RawData, danceId = 'dFling', groupId = 'gB8') {
       { path: '/', component: { render: () => null } },
       { path: '/manage/:competitionId/results/:groupId?/:danceId?', name: 'manage.results', component: { render: () => null } },
       { path: '/manage/:competitionId/dancers', name: 'manage.dancers', component: { render: () => null } },
+      { path: '/manage/:competitionId/groups/:itemId?', name: 'manage.groups', component: { render: () => null } },
       { path: '/manage/:competitionId/trophy-events/:itemId?', name: 'manage.trophyEvents', component: { render: () => null } },
     ],
   })
@@ -90,6 +91,20 @@ afterEach(() => {
   wrapper = null
   confirmRequest.value?.resolve(false)
   vi.restoreAllMocks()
+})
+
+describe('An age group whose dances aren’t chosen yet', () => {
+  it('says so while its callbacks are entered, with the way to choose them', () => {
+    const data = sample(null)
+    data.dances = { dFling: { name: 'Highland Fling', _order: 0 } }
+    const t = setup(data, 'callbacks')
+    expect(t.w.text()).toContain('This age group has no dances yet.')
+    expect(t.w.findAll('a').find((a) => a.text() === 'Choose dances')?.attributes('href')).toBe('/manage/c1/groups/gB8')
+  })
+
+  it('says nothing once it has one', () => {
+    expect(setup(sample(null), 'callbacks').w.text()).not.toContain('no dances yet')
+  })
 })
 
 describe('a second tap on the same dancer', () => {

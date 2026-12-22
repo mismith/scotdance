@@ -266,7 +266,8 @@ function exportCsv() {
             </button>
             <Transition v-bind="rowsOpen">
               <ul v-if="isExpanded(g.id)" class="rows-engraved [--inset:3.5rem]">
-              <li v-for="d in danceRows(g)" :key="d.id">
+              <template v-for="d in danceRows(g)" :key="d.id">
+              <li>
                 <RouterLink
                   :to="{ name: 'manage.results', params: { competitionId: m.competitionId.value, groupId: g.id, danceId: d.id } }"
                   :replace="split"
@@ -285,6 +286,17 @@ function exportCsv() {
                   <ChevronRight class="text-muted-foreground size-5 shrink-0 md:hidden" />
                 </RouterLink>
               </li>
+              <!-- Where its dances would be, until they're chosen. -->
+              <li v-if="d.id === CALLBACKS && !m.groupDances(g.id).length">
+                <RouterLink
+                  :to="{ name: 'manage.groups', params: { competitionId: m.competitionId.value, itemId: g.id } }"
+                  class="press-row focus-inset text-muted-foreground flex min-h-13 items-center gap-3 py-1.5 pr-3 pl-14 text-base"
+                >
+                  <span class="min-w-0 flex-1">No dances yet. <span class="text-primary font-semibold">Choose dances</span></span>
+                  <ChevronRight class="size-5 shrink-0" />
+                </RouterLink>
+              </li>
+              </template>
               </ul>
             </Transition>
           </li>

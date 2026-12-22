@@ -541,6 +541,11 @@ watch(() => props.danceId, showCurrent)
             <p v-if="noCallbackRound && !isCallbacks && tab === 'placings' && (!trophyEvent || isDanced(trophyEvent))" class="text-muted-foreground px-4 pb-2 text-sm">
               {{ isTrophyEvent ? 'No callbacks: everyone it’s open to can place.' : 'No callbacks: everyone in the age group can place.' }}
             </p>
+            <!-- Said here too: Next would skip straight past them. -->
+            <p v-if="group && !m.groupDances(groupId).length" class="text-muted-foreground px-4 pb-2 text-sm">
+              This age group has no dances yet.
+              <RouterLink :to="{ name: 'manage.groups', params: { competitionId: m.competitionId.value, itemId: groupId } }" class="text-primary font-semibold">Choose dances</RouterLink>
+            </p>
             <p v-if="placings.reverseFrom && tab === 'placings'" class="bg-blue-paper text-primary px-4 py-2.5 text-sm font-semibold">
               Entering from {{ placings.reverseFrom }}{{ getOrdinalSuffix(placings.reverseFrom) }} place
             </p>

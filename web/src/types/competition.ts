@@ -209,6 +209,14 @@ export const overallDance: EnrichedDance = {
 export const isPrimaryCategory = (name?: string | null) =>
   !!name?.trim().toLowerCase().startsWith('primary')
 
+/**
+ * An age typed into a category's name ("Beginner 7 & U", "Novice 12yrs",
+ * "Premier 14"). A small number on its own isn't one: "Premier 2" is a
+ * second Premier.
+ */
+export const hasAge = (name: string) =>
+  /\d\s*(\+(?!\s*\d)|y(ea)?rs?\b|(&|and|to|-|–)\s*(\d|(u|under|up|o|over)\b))|\b(u|under|over)\s*\d|\b([4-9]|\d\d)$/i.test(name.trim())
+
 /** Its category has overall results (not Primary, nor unknown). */
 export const groupHasOverall = (group?: { category?: { name?: string } | null } | null) =>
   Boolean(group?.category?.name && !isPrimaryCategory(group.category.name))
