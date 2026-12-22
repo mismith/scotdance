@@ -3,7 +3,7 @@ ScotDance.app is all new!
 - Favourite a dancer once, and they carry over to every competition
 - Get an alert when they place, and a reminder the morning they dance
 - Every dancer has a profile, with all their results in one place
-- See when and where your dancers are on, right on Home
+- Home shows where your dancers are on next, with their times a tap away
 - Organisers can run their competition right in the app
 
 Your account, favourites and competitions are all still here. Questions? Help & feedback is in the More menu.
