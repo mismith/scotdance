@@ -10,7 +10,7 @@ ADR 0003 for the aggregates.
   both betas; next.scotdance.app has 4.0.12.
 - Next is [Phase 3: launch](#phase-3-launch), over the Christmas break: the web first, then the apps. No competition
   is listed between December 18 and January 16.
-- The web is live on scotdance.app since 2026-12-22, and 4.0.13 is with both stores for review.
+- The web is live on scotdance.app since 2026-12-22, and so is 4.0.13 on Google Play. The App Store is reviewing it.
 
 ## Phase 0: code onto `next`
 
@@ -129,7 +129,7 @@ until each store's update arrives. It's also the safer half: a web launch is und
 ### 1. Before (nothing here is public)
 
 - [ ] Organiser dry run on next.scotdance.app: submit, approve (sends a real email), invite a second admin, import an Excel sheet, enter results on a phone
-- [ ] Google Cloud: a daily quota cap on the Places API for the Maps key. The key ships in the app, so referrer limits alone can't stop someone reusing it. (It already answers for scotdance.app and refuses other sites: checked 2026-12-22)
+- [x] Google Cloud: daily quota caps on the Places API (1,000 autocompletes, 300 place lookups, 100 text searches; everything the app doesn't use is 0). The key ships in the app, so referrer limits alone can't stop someone reusing it. Look again for new request types now and then: Google adds them uncapped
 - [x] Privacy page mentions the private dancer colours
 - [x] `SENTRY_AUTH_TOKEN` in GitHub's secrets and the main checkout's `web/.env.local`
 - [x] scotdance.app's `/.well-known/` is live, so the apps can offer saved passwords and open its links. `assetlinks.json` has the Play app-signing SHA-256
@@ -154,7 +154,7 @@ From a clean checkout, in this order. Everything after step 2 loads `embed.js` f
 
 ### 3. The apps: build and submit
 
-4.0.13 was sent to both stores on 2026-12-22.
+4.0.13 was sent to both stores on 2026-12-22. Google Play released it the same day; its steps below are done.
 
 Can start before the web launches, as the reviews are the slow part. Both stores release it as soon as it's approved (Murray, 2026-12-22).
 
