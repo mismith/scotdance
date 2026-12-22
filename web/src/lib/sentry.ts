@@ -32,6 +32,14 @@ const NOT_BUGS = [
   /ResizeObserver loop/,
 ]
 
+const TOO_OLD = 'Browser too old for v4'
+
+/** v4's menus and styles need about Chrome 114 or Safari 17; popovers arrived in both. */
+const browserTooOld = () => !('popover' in HTMLElement.prototype)
+
+/** In a browser v4 can't run in, everything breaks and none of it is a bug: only the note that someone's there goes. */
+const onlyTooOld = <T extends Sentry.Event>(event: T) => (event.message === TOO_OLD ? scrubEvent(event) : null)
+
 /** An address or path without its query or hash. */
 export const withoutQuery = (url: string) => url.replace(/[?#].*$/, '')
 
@@ -56,6 +64,7 @@ export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | n
 
 export function startSentry() {
   if (!DSN || (!isNative && !SITES.includes(window.location.hostname))) return
+  const tooOld = browserTooOld()
   Sentry.init({
     dsn: DSN,
     release: `scotdance@${version}`,
@@ -63,7 +72,7 @@ export function startSentry() {
     initialScope: { tags: { platform } },
     sendDefaultPii: false,
     ignoreErrors: NOT_BUGS,
-    beforeSend: scrubEvent,
+    beforeSend: tooOld ? onlyTooOld : scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
     // The apps' native half would add its own trail (requests, taps) without asking scrubBreadcrumb, so there's none there.
     ...(isNative && { maxBreadcrumbs: 0 }),
@@ -74,4 +83,6 @@ export function startSentry() {
   })
   onAuthStateChanged(auth, (user) => Sentry.setUser(user ? { id: user.uid } : null))
   sendErrorsTo((error, details) => void Sentry.captureException(error, details && { extra: details }))
+  // Info, not an error, so it's counted without setting off an alert.
+  if (tooOld) Sentry.captureMessage(TOO_OLD, 'info')
 }

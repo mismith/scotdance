@@ -18,6 +18,12 @@ Two settings are in Sentry itself (project settings › Security & Privacy), not
 
 If this changes, so do the privacy page (`Policies.vue`), App Store Connect's privacy answers and Google Play's Data safety form.
 
+## Browsers too old for v4
+
+v4 needs about Chrome 114 or Safari 17. Anything older throws on every screen, so its errors aren't sent (`browserTooOld()` in `sentry.ts`). Each start sends one info-level message instead, "Browser too old for v4". Native crashes still arrive.
+
+Most of those are Google Play's automatic test phones, minutes after each Android upload: a "OnePlus8Pro" on Android 11 with an x86_64 processor and a tiny screen. Anything else there is probably a real person.
+
 ## Readable errors
 
 Builds are minified, so each build's source maps go to Sentry (then come off disk) when `SENTRY_AUTH_TOKEN` is set: a GitHub Actions secret for next.scotdance.app, and `web/.env.local` for store builds and production deploys. Without it the build works and errors still arrive, only harder to read.

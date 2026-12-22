@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/firebase', () => ({ auth: {} }))
 
@@ -50,5 +50,43 @@ describe('what a report leaves out', () => {
     expect(scrubBreadcrumb({ category: 'console', message: 'Jane Doe' })).toBeNull()
     expect(scrubBreadcrumb({ category: 'fetch', data: { url: 'https://x/?q=Jane' } })).toBeNull()
     expect(scrubBreadcrumb({ category: 'navigation', data: { from: '/search?q=Jane', to: '/dancers/1/info' } })?.data).toEqual({ from: '/search', to: '/dancers/1/info' })
+  })
+})
+
+describe('a browser too old for v4', () => {
+  const init = vi.fn()
+  const captureMessage = vi.fn()
+
+  /** Start Sentry in a browser with or without popovers, and give back its filter. */
+  async function start(proto: object) {
+    vi.resetModules()
+    vi.clearAllMocks()
+    vi.doMock('@sentry/capacitor', () => ({ init, captureMessage, captureException: vi.fn(), setUser: vi.fn() }))
+    vi.doMock('firebase/auth', () => ({ onAuthStateChanged: vi.fn() }))
+    vi.doMock('@/lib/native', () => ({ isNative: true, platform: 'android' }))
+    vi.stubGlobal('HTMLElement', { prototype: proto })
+    const { startSentry } = await import('@/lib/sentry')
+    startSentry()
+    return init.mock.calls[0]![0].beforeSend as (event: object) => object | null
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.doUnmock('@sentry/capacitor')
+    vi.doUnmock('firebase/auth')
+    vi.doUnmock('@/lib/native')
+  })
+
+  it('is noted once, quietly, and none of its errors go', async () => {
+    const beforeSend = await start({})
+    expect(captureMessage.mock.calls).toEqual([['Browser too old for v4', 'info']])
+    expect(beforeSend({ message: 'Browser too old for v4' })).not.toBeNull()
+    expect(beforeSend({ exception: { values: [{ value: 'x.at is not a function' }] } })).toBeNull()
+  })
+
+  it('and a new enough one sends its errors as ever', async () => {
+    const beforeSend = await start({ popover: null })
+    expect(captureMessage).not.toHaveBeenCalled()
+    expect(beforeSend({ exception: { values: [{ value: 'a real bug' }] } })).not.toBeNull()
   })
 })
