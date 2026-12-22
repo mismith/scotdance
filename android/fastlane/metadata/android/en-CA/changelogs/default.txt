@@ -1,6 +1,6 @@
 What's new
-- Simpler Home, schedules and results, easier to take in at a glance
-- See what's on now, shared by people at the competition
+- Text follows your phone's text size
+- Two dancers with the same name can have their own profiles: use "Not my..." at the bottom of a profile
 - Fixes and improvements
 
 Share your ideas from the More menu.
