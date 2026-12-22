@@ -31,7 +31,9 @@ export function leavingPage(path: string) {
   tapped = null
 }
 
-const firstShown = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find((el) => el.checkVisibility())
+// (Not checkVisibility(): iOS 17.0 to 17.3 don't have it.)
+const isShown = (el: HTMLElement) => el.getClientRects().length > 0
+const firstShown = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)].find(isShown)
 
 function place(el: HTMLElement, ring: boolean) {
   const added = !el.matches('a, button, [tabindex]')
@@ -65,7 +67,7 @@ export async function focusPage(path: string, { hash = '', back = false } = {}) 
     // (Behind a sheet that's still closing, nothing can take focus.)
     if (!document.querySelector('dialog:modal')) {
       const link = back ? opened.get(path)?.deref() : null
-      if (link?.isConnected && link.checkVisibility()) return place(link, keyboard)
+      if (link?.isConnected && isShown(link)) return place(link, keyboard)
       const waited = Date.now() - start > 500 && !firstShown('main [aria-busy=true]')
       const spot = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null
       const heading = spot?.querySelector<HTMLElement>('h2, h3, button') ?? spot ?? firstShown('main h1') ?? (waited ? firstShown('main h2') : null)

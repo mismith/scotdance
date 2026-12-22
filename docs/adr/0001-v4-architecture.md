@@ -72,7 +72,7 @@ At cutover, update `capacitor.config.json`: `webDir: "web/dist"` (currently `"ww
 
 **Toolchain requirements introduced by the v3.x Capacitor 8 bump** (apply now, before v4):
 - Node.js 22+
-- Xcode 26.0+ for iOS builds (deployment target raised to iOS 15)
+- Xcode 26.0+ for iOS builds (deployment target iOS 17: the web app needs Safari 17, for popovers)
 - Android Studio Otter 2025.2.1+ (minSdk 24, compileSdk 36, AGP 8.13, Gradle 8.14.3)
 
 ### 8. Consumer-side write surface for v4
