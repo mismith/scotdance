@@ -3,6 +3,7 @@ import { push, ref as dbRef, update } from 'firebase/database'
 import { database } from '@/firebase'
 import { pathShape, reportError } from '@/lib/errors'
 import { connected } from '@/lib/offline'
+import { demoOpen, isDemoPath, writeDemo } from '@/lib/demo/store'
 
 // Every admin change goes through `write`. Changes need a connection: there
 // is deliberately no offline queue for admin edits (reconciling edits made
@@ -28,8 +29,8 @@ export const saveState = reactive({
   error: null as string | null,
 })
 
-/** Editing is possible right now (connected to the database). */
-export const canEdit = computed(() => connected.value)
+/** Editing is possible right now (connected to the database, or in the demo, which doesn't need it). */
+export const canEdit = computed(() => connected.value || demoOpen.value)
 
 export function friendlyError(e: unknown): string {
   if (e instanceof OfflineError) return e.message
@@ -80,6 +81,15 @@ const askBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault()
  * leaves the batches before it saved.
  */
 export async function write(updates: Record<string, unknown>): Promise<void> {
+  // The demo competition's never leave this browser (lib/demo/store).
+  const paths = Object.keys(updates)
+  if (paths.some(isDemoPath)) {
+    if (!paths.every(isDemoPath)) throw new Error('A change can’t be part demo, part real.')
+    writeDemo(Object.fromEntries(Object.entries(updates).map(([path, value]) => [path, clean(value)])))
+    saveState.error = null
+    saveState.lastSavedAt = Date.now()
+    return
+  }
   if (!connected.value) {
     const err = new OfflineError()
     saveState.error = err.message

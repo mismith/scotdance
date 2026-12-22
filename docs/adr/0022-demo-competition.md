@@ -1,0 +1,55 @@
+# ADR-0022: A demo competition, kept in the browser
+
+Status: Built on `claude/manage-demo-7d2df4` (not merged, not live) (2026-12-22)
+Date: 2026-12-22
+
+## Context
+
+Every screen in Manage is new in v4, and organisers want to look around before their next competition without
+touching a real one. A demo must never show up in search, lists, profiles, alerts, emails, known competitions,
+on now, v3 or the classic site, which all read the same database.
+
+## Decisions
+
+### 1. It never leaves the browser
+
+- "Sandra's Demo Championship" lives at `/demo`, under an id of its own (`sandras-demo`). Everything under that id is
+  read and written in the browser's own storage (`web/src/lib/demo/store.ts`), not the database.
+- The switch is made where the app already funnels its reads and writes: `lib/offline`, `lib/admin/write`,
+  `lib/admin/upload`, `useManagedCompetition` and `useOnNow`. The screens are the real ones.
+- So there's nothing on the server to leak, clean up or filter out, and no rules or functions change. Listing and
+  publishing it work as they really do, and only that person sees it.
+- One change can't hold both demo and real paths: `write` refuses it.
+
+### 2. Anyone can use it, signed in or not
+
+- It's found where organisers already are: Add a competition, About (For organisers and its questions), and the
+  Manage page. No new menu links.
+- A dark strip on every page of it says it's a demo and that only they can see it. Its pages are `noindex`.
+
+### 3. It starts afresh each day
+
+- So it's always dancing today, with the morning's results in and a few things left to do. "Start again" does the
+  same at any time.
+
+### 4. What needs the server says so
+
+- Inviting admins, linking competitions, organisations, venue search and files on links aren't in the demo. Where
+  one would be, a line says what a real competition does.
+
+## Considered
+
+- **A hidden competition on the real database, one per person.** Every list, function, export and old app would need
+  to leave it out, for good. One miss puts made-up results in a real search.
+- **One shared demo on a separate database.** Safe, but people would see each other's edits, and it needs hosting,
+  resetting and a second copy of the rules.
+
+## Costs
+
+- The data (`web/src/lib/demo/data.ts`) is written as the database stores it, so a change to what a competition holds
+  may need a change there. `web/e2e/demo.spec.ts` opens the main pages, and fails if the demo sends anything to the
+  server.
+- A new feature in Manage that talks to the server without going through those files has to handle the demo too.
+- It doesn't follow someone to another device.
+- The apps get it with their next build. Links to `scotdance.app` open in the app, so on a phone with an older app
+  `/demo` isn't found.

@@ -14,6 +14,7 @@ import { goUp } from '@/lib/back'
 import { canEdit, friendlyError, write } from '@/lib/admin/write'
 import { inboxFor, sentAgo, type InboxItem } from '@/lib/admin/inbox'
 import { dataRef } from '@/firebase'
+import { DEMO_ID } from '@/lib/demo/store'
 import { useAuthStore } from '@/stores/auth'
 import {
   decodeText,
@@ -117,7 +118,8 @@ watch(
   (uid, _, onCleanup) => {
     inboxTree.value = null
     inboxLoaded.value = false
-    if (!uid) return
+    // (The demo leaves it alone: importing there would use up what was sent for a real one.)
+    if (!uid || m.competitionId.value === DEMO_ID) return
     const done = (val: unknown) => ((inboxTree.value = val), (inboxLoaded.value = true))
     onCleanup(onValue(dataRef(`users:inbox/${uid}`), (snap) => done(snap.val()), () => done(null)))
   },

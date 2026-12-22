@@ -6,6 +6,7 @@ import { useMeStore } from '@/stores/me'
 import AppBar from '@/components/nav/AppBar.vue'
 import PageStack from '@/components/nav/PageStack.vue'
 import ShareButton from '@/components/ShareButton.vue'
+import DemoNote from '@/components/admin/DemoNote.vue'
 import AdminMark from '@/components/AdminMark.vue'
 import CompetitionBottomNav from '@/components/nav/CompetitionBottomNav.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -21,6 +22,7 @@ import { useRecentEntities } from '@/composables/useRecentEntities'
 import { competitionEntry, historyPosition } from '@/lib/competitionExit'
 import { backLabelFor } from '@/lib/backLabels'
 import { competitionPhase } from '@/lib/dancerDay'
+import { DEMO_ID } from '@/lib/demo/store'
 import { formatShortDate } from '@/lib/format'
 import { manageTarget } from '@/lib/manageTarget'
 import { OfflineUnavailableError } from '@/lib/offline'
@@ -68,7 +70,7 @@ watch(
 const recentCompetitions = useRecentEntities('competitions')
 watch(
   () => [competitionId.value, competition.value?.name, competition.value?.date] as const,
-  ([id, name, date]) => name && recentCompetitions.record(id, name, date, competition.value?.organisations),
+  ([id, name, date]) => name && id !== DEMO_ID && recentCompetitions.record(id, name, date, competition.value?.organisations),
   { immediate: true },
 )
 
@@ -203,8 +205,9 @@ usePageTitle(() => [
     </AppBar>
 
     <main ref="mainEl" class="mx-auto w-full max-w-3xl flex-1 px-4 pt-[calc(var(--chrome-top)+0.5rem)]">
+      <DemoNote v-if="competitionId === DEMO_ID" class="mb-4" />
       <RouterLink
-        v-if="hidden && !loading"
+        v-else-if="hidden && !loading"
         :to="{ name: 'manage', params: { competitionId } }"
         :class="[
           'press-row focus-inset mb-4 flex min-h-12 items-center gap-3 rounded-2xl px-4 py-2.5 text-sm',

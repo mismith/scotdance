@@ -8,6 +8,7 @@ import {
 } from 'firebase/database'
 import { database } from '@/firebase'
 import { reading } from '@/lib/pageLoaded'
+import { isDemoPath, readDemo, watchDemo } from '@/lib/demo/store'
 
 // Keeps a copy of what's been read on the device, so the app still opens
 // with the last-known competitions, schedules, dancers and results when
@@ -147,6 +148,13 @@ function usingSaved(saved: Saved) {
 }
 
 const keyFor = (q: Query) => q.toString()
+/** Where `q` reads, when that's the demo competition: kept in this browser, never on the server (lib/demo/store). */
+function demoPath(q: Query) {
+  // Its address is https://host/namespace/path?query.
+  const [, path] = /^\w+:\/\/[^/]+\/[^/]+\/([^?]+)/.exec(q.toString()) ?? []
+  const decoded = path && decodeURIComponent(path)
+  return decoded && isDemoPath(decoded) ? decoded : null
+}
 
 type Snapshot = Pick<DataSnapshot, 'val' | 'exists'>
 const snapshot = (value: unknown): Snapshot => ({
@@ -159,6 +167,8 @@ const snapshot = (value: unknown): Snapshot => ({
  * Pass `key` when the query's own location isn't a stable name for it.
  */
 export function getSaved(q: Query, key = keyFor(q), version?: number): Promise<Snapshot> {
+  const demo = demoPath(q)
+  if (demo) return Promise.resolve(snapshot(readDemo(demo)))
   let answered = false
   const done = reading()
   const network = get(q).then((snap) => {
@@ -206,6 +216,7 @@ export async function getSavedAt(
  * reads as usual.
  */
 export function getStamp<T>(q: Query): Promise<T | null> {
+  if (demoPath(q)) return Promise.resolve(null)
   const done = reading()
   const network = get(q).then(
     (snap) => (snap.val() as T | null) ?? null,
@@ -235,6 +246,8 @@ export function onValueSaved(
   onError?: (e: Error) => void,
   key = keyFor(q),
 ): () => void {
+  const demo = demoPath(q)
+  if (demo) return watchDemo(demo, (v) => cb(snapshot(v)))
   let live = false
   let stopped = false
   const done = reading()

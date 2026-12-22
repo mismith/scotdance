@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { saveState } from '@/lib/admin/write'
+import { demoOpen } from '@/lib/demo/store'
 import { connected } from '@/lib/offline'
 
 export type SaveState = 'offline' | 'stalled' | 'saving' | 'error' | 'saved'
@@ -41,7 +42,7 @@ export function useSaveStatus() {
     clearTimeout(savedTimer)
   })
   const state = computed<SaveState>(() => {
-    if (!connected.value) return 'offline'
+    if (!connected.value && !demoOpen.value) return 'offline'
     if (saveState.stalled > 0) return 'stalled'
     if (saveState.pending > 0 && slow.value) return 'saving'
     if (saveState.error) return 'error'

@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { onValue, ref as dbRef, update } from 'firebase/database'
 import { database } from '@/firebase'
+import { DEMO_ID } from '@/lib/demo/store'
 import { onValueSaved } from '@/lib/offline'
 import { useAuthStore } from './auth'
 
@@ -34,8 +35,9 @@ export const useMeStore = defineStore('me', () => {
   const photoURL = computed(() => record.value?.photoURL ?? auth.user?.photoURL ?? null)
 
   const isAdmin = computed(() => permissions.value?.admin === true)
+  /** (Anyone can manage the demo, signed in or not.) */
   function hasCompetitionPerm(id: string) {
-    return isAdmin.value || permissions.value?.competitions?.[id] === true
+    return id === DEMO_ID || isAdmin.value || permissions.value?.competitions?.[id] === true
   }
   /** Competitions this person was made an admin of (not every one a system admin can manage). */
   const managedCompetitionIds = computed(() =>

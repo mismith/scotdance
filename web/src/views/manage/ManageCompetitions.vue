@@ -2,7 +2,7 @@
 import { computed, onActivated, onDeactivated, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { getCurrentUser } from 'vuefire'
-import { ChevronRight, Landmark, LogIn, Plus, ShieldCheck } from '@lucide/vue'
+import { ChevronRight, FlaskConical, Landmark, LogIn, Plus, ShieldCheck } from '@lucide/vue'
 import AppBar from '@/components/nav/AppBar.vue'
 import AdminMark from '@/components/AdminMark.vue'
 import Button from '@/components/ui/Button.vue'
@@ -137,8 +137,10 @@ async function create() {
 
       <template v-else-if="!auth.isSignedIn">
         <EmptyState :icon="LogIn" title="Sign in to manage your competitions" description="Organisers and their admins sign in to change competitions." />
-        <div class="flex justify-center">
+        <div class="flex flex-col items-center gap-3">
           <Button variant="primary" size="lg" @click="auth.openLogin()">Sign in</Button>
+          <Button size="lg" to="/demo"><FlaskConical /> Try the demo</Button>
+          <p class="text-muted-foreground max-w-xs text-center text-sm">A made-up competition to look around in. No account needed, and only you can see it.</p>
         </div>
       </template>
 
@@ -152,6 +154,9 @@ async function create() {
           </Button>
           <Button v-if="!me.isAdmin && mine.length && !myOrgs.length" :disabled="!canEdit" @click="startingOrg.show($event)">
             <Landmark /> Start an organisation
+          </Button>
+          <Button to="/demo">
+            <FlaskConical /> Try the demo
           </Button>
         </div>
 

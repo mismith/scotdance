@@ -11,6 +11,7 @@ import {
 } from 'vue'
 import { onValue } from 'firebase/database'
 import { dataRef } from '@/firebase'
+import { DEMO_ID, watchDemo } from '@/lib/demo/store'
 import { compareKeys, forgetCompetition } from '@/lib/competitionData'
 import { forgetCompetitionMeta } from '@/lib/competitionMeta'
 import { forgetCompetitionsList } from '@/composables/useCompetitions'
@@ -141,6 +142,17 @@ export function createManagedCompetition(competitionId: Ref<string>) {
     dataLoaded.value = false
     loadError.value = null
     if (!id) return
+    if (id === DEMO_ID) {
+      offMeta = watchDemo(`competitions/${id}`, (v) => {
+        competition.value = v as Competition | null
+        metaLoaded.value = true
+      })
+      offData = watchDemo(`competitions:data/${id}`, (v) => {
+        raw.value = (v as RawData | null) ?? {}
+        dataLoaded.value = true
+      })
+      return
+    }
     offMeta = onValue(
       dataRef(`competitions/${id}`),
       (snap) => {

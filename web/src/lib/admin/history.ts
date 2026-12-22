@@ -112,6 +112,9 @@ async function step(scope: string, from: 'undo' | 'redo', id?: number): Promise<
   return true
 }
 
+/** Forget a competition's history: what it would put back is gone. */
+export const forgetHistory = (scope: string) => void histories.delete(scope)
+
 export const undo = (scope: string, id?: number) => step(scope, 'undo', id)
 export const redo = (scope: string) => step(scope, 'redo')
 

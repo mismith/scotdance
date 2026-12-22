@@ -19,6 +19,7 @@ import WhatsNewSheet from '@/components/whats-new/WhatsNewSheet.vue'
 import SplashOverlay from '@/components/SplashOverlay.vue'
 import { buildTitle } from '@/composables/usePageTitle'
 import { useCrisp } from '@/composables/useCrisp'
+import { demoOpen } from '@/lib/demo/store'
 import { useMeStore } from '@/stores/me'
 import { useDisplayPrefs } from '@/composables/useDisplayPrefs'
 
@@ -37,10 +38,11 @@ watch([() => toasts.length, confirmRequest], ([n, req]) => {
 })
 useHead({
   title: () => buildTitle([route.meta.title]),
-  // Pages with dancers' names (mostly minors) stay out of search results.
+  // Pages with dancers' names (mostly minors) stay out of search results, as
+  // does the demo competition.
   // robots.txt lets the big search engines in to see this (a blocked page's
   // noindex is never seen) and asks every other crawler to stay away.
-  meta: () => (route.meta.noindex ? [{ name: 'robots', content: 'noindex' }] : []),
+  meta: () => (route.meta.noindex || demoOpen.value ? [{ name: 'robots', content: 'noindex' }] : []),
 })
 
 // Routes that own their own bottom nav (entity layouts, competition layout)

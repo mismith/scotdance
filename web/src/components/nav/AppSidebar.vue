@@ -8,6 +8,7 @@ import AccountButton from '@/components/nav/AccountButton.vue'
 import SidebarLink from '@/components/nav/SidebarLink.vue'
 import { useCrisp } from '@/composables/useCrisp'
 import { useUpdate } from '@/composables/useUpdate'
+import { demoOpen } from '@/lib/demo/store'
 import { useMeStore } from '@/stores/me'
 
 // Wide screens (lg up): the whole app's navigation in one sidebar, on every
@@ -88,7 +89,8 @@ const browse = [
         <li v-if="!inManage">
           <SidebarLink :to="{ name: 'competitions.add' }" :icon="SquarePlus" label="Add a competition" :state="state(name === 'competitions.add')" />
         </li>
-        <li v-if="me.canManageAny">
+        <!-- (The demo is open to anyone, and its sections go here.) -->
+        <li v-if="me.canManageAny || demoOpen">
           <SidebarLink
             :to="{ name: 'manage.competitions' }"
             :icon="ClipboardList"

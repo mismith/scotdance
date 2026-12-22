@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { get } from 'firebase/database'
 import { dataRef } from '@/firebase'
+import { DEMO_ID } from '@/lib/demo/store'
 import { RouterLink, useRouter } from 'vue-router'
 import { ChevronRight, ExternalLink, FileUp, Landmark, Lock, Plus, Trash2 } from '@lucide/vue'
 import AdminMark from '@/components/AdminMark.vue'
@@ -76,6 +77,9 @@ const FIELD_NAMES: Record<string, string> = {
   registrationStart: 'Registration opens',
   registrationEnd: 'Registration closes',
 }
+// The demo is only in this browser: no venue search (Google charges for it),
+// and nothing that needs the server.
+const demo = computed(() => m.competitionId.value === DEMO_ID)
 const save = (key: string) => (v: string | null) => m.writePlan(planSetDetail(key, v, FIELD_NAMES[key] ?? key))
 
 // The registration number is saved as shown under it while it's typed: in its
@@ -378,7 +382,7 @@ async function deleteCompetition() {
           <MapPreview v-if="Number.isFinite(c.lat) && Number.isFinite(c.lng)" :lat="c.lat!" :lng="c.lng!" class="h-40 rounded-xl" />
         </template>
         <template v-else>
-          <VenueField v-if="placesAvailable" :model-value="c.venue" :save="save('venue')" @pick="pickVenue" />
+          <VenueField v-if="placesAvailable && !demo" :model-value="c.venue" :save="save('venue')" @pick="pickVenue" />
           <TextField v-else :model-value="c.venue" label="Venue name" placeholder="e.g. Telus Convention Centre" :save="save('venue')" />
           <TextField
             :model-value="c.space"
@@ -401,7 +405,7 @@ async function deleteCompetition() {
             :lng="c.lng!"
             class="h-40 rounded-xl"
           />
-          <p v-else-if="placesAvailable" class="text-muted-foreground text-sm">Choose the venue from the suggestions to put it on the map.</p>
+          <p v-else-if="placesAvailable && !demo" class="text-muted-foreground text-sm">Choose the venue from the suggestions to put it on the map.</p>
           <Button v-if="offerVenue" variant="plain" class="-ml-4" :disabled="!canEdit" :busy="takingVenue" @click="useItsVenue">
             Use {{ mainName }}’s venue
           </Button>
@@ -552,7 +556,10 @@ async function deleteCompetition() {
         </div>
       </section>
 
-      <LinkedCompetitions />
+      <p v-if="demo" class="text-muted-foreground text-sm">
+        On a real competition, this page also finds your venue on the map, links competitions held together, and lists its organisations.
+      </p>
+      <LinkedCompetitions v-if="!demo" />
 
       <!-- Organisations go last, above only Delete. -->
       <section v-if="shared('organisations')" class="space-y-3">
@@ -567,7 +574,7 @@ async function deleteCompetition() {
           <span v-else class="text-muted-foreground">Nothing yet</span>
         </SharedValue>
       </section>
-      <section v-else class="space-y-3">
+      <section v-else-if="!demo" class="space-y-3">
         <div>
           <h2 class="text-heading">Organisations</h2>
           <p class="text-muted-foreground text-sm">The association, games society or series it’s run by or part of. Each has a page listing its competitions.</p>
@@ -613,7 +620,7 @@ async function deleteCompetition() {
         </OrganisationPicker>
       </section>
 
-      <section class="engraved-line space-y-3 pt-8">
+      <section v-if="!demo" class="engraved-line space-y-3 pt-8">
         <h2 class="text-heading">Delete this competition</h2>
         <p class="text-muted-foreground text-sm">Removes it and everything in it for everyone. There’s no undo.</p>
         <Button class="text-destructive!" :disabled="!canEdit" @click="deleteCompetition">

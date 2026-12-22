@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import {
   CalendarClock,
   ChevronRight,
@@ -151,6 +152,9 @@ defineExpose({ title })
       >
         What you’ll need <ChevronRight class="size-4" stroke-width="2.4" />
       </button>
+      <RouterLink to="/demo" class="press-row text-primary text-callout flex min-h-11 w-fit items-center gap-1 rounded-full px-4 font-semibold">
+        Look around a demo first <ChevronRight class="size-4" stroke-width="2.4" />
+      </RouterLink>
     </div>
 
     <Dialog

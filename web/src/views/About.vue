@@ -3,7 +3,7 @@ import { whenLanded } from '@/lib/pageTransition'
 import LogoMark from '@/components/LogoMark.vue'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ChevronDown, Sparkles, SquarePlus, Star, Users } from '@lucide/vue'
+import { ChevronDown, FlaskConical, Sparkles, SquarePlus, Star, Users } from '@lucide/vue'
 import Medal from '@/components/Medal.vue'
 import NumberCard from '@/components/NumberCard.vue'
 import AppBar from '@/components/nav/AppBar.vue'
@@ -71,7 +71,7 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'add',
     q: 'My competition isn’t here. Can it be added?',
-    a: '<p>Yes, for free. Its organisers, or someone helping them, can add it from <a href="/competitions/add" class="text-primary underline">Add a competition</a>: a few questions about when and where it is, and who runs it. Many go live straight away; others just need a quick look first, and you’ll hear by email once it’s live.</p><p>From there it’s theirs to run. They can invite other admins, import the entry list from a spreadsheet (which sets up the categories and age groups too), build the schedule platform by platform, and post results on the day. It can stay private until it’s ready.</p><p>If you’re a parent, dancer or teacher, pass the link along to your organisers.</p>',
+    a: '<p>Yes, for free. Its organisers, or someone helping them, can add it from <a href="/competitions/add" class="text-primary underline">Add a competition</a>: a few questions about when and where it is, and who runs it. Many go live straight away; others just need a quick look first, and you’ll hear by email once it’s live.</p><p>From there it’s theirs to run. They can invite other admins, import the entry list from a spreadsheet (which sets up the categories and age groups too), build the schedule platform by platform, and post results on the day. It can stay private until it’s ready.</p><p>To see how it works first, <a href="/demo" class="text-primary underline">try the demo</a>: a made-up competition you can change however you like. Only you can see it, and you don’t need an account.</p><p>If you’re a parent, dancer or teacher, pass the link along to your organisers.</p>',
   },
   {
     id: 'old-app',
@@ -86,7 +86,7 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'organisers-moved',
     q: 'I run competitions. Where did everything go?',
-    a: '<p>The pencil at the top of your competition still opens its admin side, now called Manage. There’s also a list of everything you run under <a href="/manage" class="text-primary underline">Manage</a>, in the More menu. Most things kept their name; these ones moved:</p><ul class="ml-6 list-disc space-y-1"><li><strong>Info</strong> is now Details.</li><li><strong>Permissions</strong> is now Admins, where you invite people to help.</li><li><strong>Attribution</strong> is now Staff: judges, pipers, helpers and sponsors.</li><li><strong>Dance Groups</strong> is now part of Age groups: tap one to choose its dances and set its draws.</li><li><strong>Import</strong> is in Dancers.</li><li><strong>Export</strong> is in Results, as Download all results.</li><li>The <strong>Championship</strong> switch for placings is now Lowest place first.</li></ul><p>Everything still saves as you go. If something isn’t where you’d expect, use Help &amp; feedback in the More menu and you’ll get a real person.</p>',
+    a: '<p>The pencil at the top of your competition still opens its admin side, now called Manage. There’s also a list of everything you run under <a href="/manage" class="text-primary underline">Manage</a>, in the More menu. Most things kept their name; these ones moved:</p><ul class="ml-6 list-disc space-y-1"><li><strong>Info</strong> is now Details.</li><li><strong>Permissions</strong> is now Admins, where you invite people to help.</li><li><strong>Attribution</strong> is now Staff: judges, pipers, helpers and sponsors.</li><li><strong>Dance Groups</strong> is now part of Age groups: tap one to choose its dances and set its draws.</li><li><strong>Import</strong> is in Dancers.</li><li><strong>Export</strong> is in Results, as Download all results.</li><li>The <strong>Championship</strong> switch for placings is now Lowest place first.</li></ul><p>To look around without touching your own competition, <a href="/demo" class="text-primary underline">try the demo</a>.</p><p>Everything still saves as you go. If something isn’t where you’d expect, use Help &amp; feedback in the More menu and you’ll get a real person.</p>',
   },
   {
     id: 'independence',
@@ -191,12 +191,17 @@ watch(() => route.hash, applyHash)
             <span class="font-semibold">Run the day without the paper.</span>
             Build the schedule, import your dancers and post results as they’re announced. It keeps every result on record for later. Free, for any competition.
           </p>
-          <RouterLink
-            :to="{ name: 'competitions.add' }"
-            class="bg-blue-paper text-primary press inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-semibold"
-          >
-            <SquarePlus class="size-5" /> Add a competition
-          </RouterLink>
+          <div class="flex flex-wrap gap-2">
+            <RouterLink
+              :to="{ name: 'competitions.add' }"
+              class="bg-blue-paper text-primary press inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-semibold"
+            >
+              <SquarePlus class="size-5" /> Add a competition
+            </RouterLink>
+            <RouterLink to="/demo" class="bg-blue-paper text-primary press inline-flex h-11 items-center gap-2 rounded-full px-4 text-base font-semibold">
+              <FlaskConical class="size-5" /> Try the demo
+            </RouterLink>
+          </div>
         </div>
       </section>
 

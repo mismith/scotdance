@@ -27,6 +27,7 @@ import OrganisationMark from '@/components/OrganisationMark.vue'
 import { useOrganisations } from '@/composables/useOrganisations'
 import Button from '@/components/ui/Button.vue'
 import { staffEntityRef, staffMemberName, type StaffMember } from '@/types/competition'
+import { DEMO_ID } from '@/lib/demo/store'
 import { resultsCount } from '@/lib/resultsCount'
 import { useFavoritesStore } from '@/stores/favorites'
 import { useMeStore } from '@/stores/me'
@@ -181,7 +182,9 @@ const actionLinks = computed(() => {
     : []
   return [...register, ...links.value.map((l) => ({ key: l.id, label: linkLabel(l), href: formatExternalURL(l.url), primary: false }))]
 })
-const actionColumns = computed(() => Math.min(3, 1 + actionLinks.value.length))
+// (Nothing on the server to send the demo's alerts.)
+const demo = computed(() => competitionId.value === DEMO_ID)
+const actionColumns = computed(() => Math.min(3, (demo.value ? 0 : 1) + actionLinks.value.length))
 
 // Sessions: the schedule's blocks, with the time organisers put in their
 // description ("8:00 am"), and how many of their results are in.
@@ -296,8 +299,8 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
         </div>
       </div>
       <!-- What you can do here, in one row of equal buttons. -->
-      <div class="grid gap-2 pt-2" :style="{ gridTemplateColumns: `repeat(${actionColumns}, minmax(0, 1fr))` }">
-        <FavoriteButton :id="competitionId" type="competitions" :name="competition.name" labelled variant="tile" />
+      <div v-if="actionColumns" class="grid gap-2 pt-2" :style="{ gridTemplateColumns: `repeat(${actionColumns}, minmax(0, 1fr))` }">
+        <FavoriteButton v-if="!demo" :id="competitionId" type="competitions" :name="competition.name" labelled variant="tile" />
         <a
           v-for="a in actionLinks"
           :key="a.key"

@@ -16,6 +16,7 @@ import { byPath, fromTap, inverse, type Motion } from '@/lib/navMotion'
 import { trackCompetitionEntry } from '@/lib/competitionExit'
 import { useAuthStore } from '@/stores/auth'
 import { recordBackLabel } from '@/lib/backLabels'
+import { DEMO_ID, demoOpen } from '@/lib/demo/store'
 import { isNative } from '@/lib/native'
 import { pageLoaded } from '@/lib/pageLoaded'
 import { ROUTE_INFO_KEY, SCROLL_POSITIONS_KEY } from '@/lib/deviceHistory'
@@ -243,6 +244,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/competition/AcceptInvite.vue'),
     meta: { title: 'Invitation' },
   },
+  // The demo competition (lib/demo/store), straight into Manage.
+  { path: '/demo', redirect: { name: 'manage', params: { competitionId: DEMO_ID } } },
   // An assistant (Claude, ChatGPT) asks to manage the signed-in person's competitions (ADR 0018). The server's
   // /oauth/authorize sends the browser here; the page asks for sign-in itself, so the address survives it.
   {
@@ -547,6 +550,10 @@ router.beforeEach(async (to) => {
 })
 
 trackCompetitionEntry(router)
+
+router.beforeResolve((to) => {
+  demoOpen.value = to.params.competitionId === DEMO_ID
+})
 
 router.afterEach((to) => {
   // Never resume onto a dead link.

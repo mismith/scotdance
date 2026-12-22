@@ -2,6 +2,7 @@ import { ref, watch, type Ref } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { onValue, serverTimestamp, set } from 'firebase/database'
 import { dataRef } from '@/firebase'
+import { DEMO_ID } from '@/lib/demo/store'
 import { nowMs } from '@/lib/now'
 import { useAuthStore } from '@/stores/auth'
 import type { Line } from '@/lib/onNow'
@@ -24,7 +25,7 @@ export function useOnNow(competitionId: Ref<string>, on: Ref<boolean>) {
     ([id, isOn], _, onCleanup) => {
       lines.value = {}
       mine.value = {}
-      if (!id || !isOn) return
+      if (!id || !isOn || id === DEMO_ID) return
       const off = onValue(
         dataRef(`competitions:onNow/${id}`),
         (snap) => {
@@ -53,6 +54,8 @@ export function useOnNow(competitionId: Ref<string>, on: Ref<boolean>) {
     const before = lineFor(platformId)
     if (vote === 'yes') mine.value = { ...mine.value, [platformId]: { turn, at: nowMs() } }
     if (vote === 'undo' || (vote === 'no' && before?.turn === turn)) forget(platformId)
+    // In the demo it's only yours.
+    if (competitionId.value === DEMO_ID) return
     try {
       await set(dataRef(`competitions:onNow:votes/${competitionId.value}/${platformId}/${auth.uid}`), {
         turn,

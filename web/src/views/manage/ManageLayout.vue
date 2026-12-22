@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import ManageMenu from '@/components/admin/ManageMenu.vue'
+import DemoNote from '@/components/admin/DemoNote.vue'
 import SectionNav from '@/components/admin/SectionNav.vue'
 import SidebarBranch from '@/components/nav/SidebarBranch.vue'
 import { provideManagedCompetition } from '@/composables/admin/useManagedCompetition'
@@ -17,6 +18,7 @@ import { provideManageBack, viaHistory, type ManageBack } from '@/composables/ad
 import { provideSectionTitle } from '@/composables/admin/useSectionTitle'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { ALL_SECTIONS } from '@/lib/admin/sections'
+import { DEMO_ID } from '@/lib/demo/store'
 import { historyState, redo, undo } from '@/lib/admin/history'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
@@ -40,6 +42,7 @@ onMounted(async () => {
 
 type Access = 'checking' | 'signed-out' | 'denied' | 'missing' | 'ok'
 const access = computed<Access>(() => {
+  if (competitionId.value === DEMO_ID) return m.loaded.value ? 'ok' : 'checking'
   if (!authReady.value) return 'checking'
   if (!auth.isSignedIn) return 'signed-out'
   if (!me.permissionsLoaded) return 'checking'
@@ -168,42 +171,44 @@ const sectionTitle = provideSectionTitle()
     </AppBar>
 
     <div class="flex flex-1 pt-(--chrome-top) md:min-h-0 md:overflow-hidden">
-
-      <main class="min-w-0 flex-1 md:overflow-y-auto">
-        <div v-if="access === 'checking'" class="mx-auto max-w-3xl space-y-4 p-4" aria-busy="true">
-          <span class="sr-only">Loading…</span>
-          <Skeleton class="h-8 w-1/2" />
-          <Skeleton class="h-40 w-full rounded-2xl!" />
-          <Skeleton class="h-40 w-full rounded-2xl!" />
-        </div>
-        <template v-else-if="access === 'signed-out'">
-          <EmptyState
-            :icon="LogIn"
-            title="Sign in to manage this competition"
-            description="Organisers and the admins they invite can edit a competition after signing in."
-          />
-          <div class="flex justify-center">
-            <Button variant="primary" size="lg" @click="auth.openLogin()">Sign in</Button>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <DemoNote v-if="competitionId === DEMO_ID" class="mx-4 mt-3 shrink-0" />
+        <main class="min-h-0 min-w-0 flex-1 md:overflow-y-auto">
+          <div v-if="access === 'checking'" class="mx-auto max-w-3xl space-y-4 p-4" aria-busy="true">
+            <span class="sr-only">Loading…</span>
+            <Skeleton class="h-8 w-1/2" />
+            <Skeleton class="h-40 w-full rounded-2xl!" />
+            <Skeleton class="h-40 w-full rounded-2xl!" />
           </div>
-        </template>
-        <template v-else-if="access === 'denied'">
+          <template v-else-if="access === 'signed-out'">
+            <EmptyState
+              :icon="LogIn"
+              title="Sign in to manage this competition"
+              description="Organisers and the admins they invite can edit a competition after signing in."
+            />
+            <div class="flex justify-center">
+              <Button variant="primary" size="lg" @click="auth.openLogin()">Sign in</Button>
+            </div>
+          </template>
+          <template v-else-if="access === 'denied'">
+            <EmptyState
+              :icon="Lock"
+              title="You can’t manage this competition"
+              description="Ask one of its organisers to invite you. They can do it under Manage › Admins."
+            />
+            <div class="flex justify-center">
+              <Button size="lg" :to="{ name: 'competition.info', params: { competitionId } }">Back to the competition</Button>
+            </div>
+          </template>
           <EmptyState
-            :icon="Lock"
-            title="You can’t manage this competition"
-            description="Ask one of its organisers to invite you. They can do it under Manage › Admins."
+            v-else-if="access === 'missing'"
+            :icon="CalendarX"
+            title="Competition not found"
+            description="It may have been deleted, or the link is wrong."
           />
-          <div class="flex justify-center">
-            <Button size="lg" :to="{ name: 'competition.info', params: { competitionId } }">Back to the competition</Button>
-          </div>
-        </template>
-        <EmptyState
-          v-else-if="access === 'missing'"
-          :icon="CalendarX"
-          title="Competition not found"
-          description="It may have been deleted, or the link is wrong."
-        />
-        <RouterView v-else-if="access === 'ok'" />
-      </main>
+          <RouterView v-else-if="access === 'ok'" />
+        </main>
+      </div>
     </div>
     <!-- Wide screens: the sections, nested under Manage › this competition in the sidebar. -->
     <SidebarBranch v-if="sidebar && access === 'ok'" under="manage" :label="name">

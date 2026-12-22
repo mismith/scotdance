@@ -1,4 +1,5 @@
 import { connectStorageEmulator, getDownloadURL, getStorage, ref as storageRef, uploadBytes } from 'firebase/storage'
+import { DEMO_ID } from '@/lib/demo/store'
 import { emulatorPort, firebaseApp, NAMESPACE, useEmulators } from '@/firebase'
 
 // Storage is only used here, so it loads with Manage rather than for everyone.
@@ -76,7 +77,17 @@ export type UploadOwner = 'competitions' | 'organisations'
 
 const extension = (blob: Blob) => (blob.type === 'application/pdf' ? 'pdf' : (blob.type.split('/')[1] ?? 'bin').replace('jpeg', 'jpg'))
 
+/** The demo competition's pictures stay in this browser with the rest of it, as part of their own address. */
+const inline = (blob: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(new Error('That file couldn’t be read. Try another.'))
+    reader.readAsDataURL(blob)
+  })
+
 async function put(folder: UploadFolder, ownerId: string, name: string, blob: Blob, owner: UploadOwner = 'competitions'): Promise<string> {
+  if (ownerId === DEMO_ID) return inline(blob)
   return send(`${owner}/${folder}/${ownerId}-${Date.now()}-${slug(name)}.${extension(blob)}`, blob)
 }
 
@@ -103,6 +114,8 @@ export async function uploadImage(file: File, folder: UploadFolder, ownerId: str
 
 /** Upload a PDF or image for a competition link and return its URL. */
 export async function uploadLinkFile(file: File, ownerId: string, owner: UploadOwner = 'competitions'): Promise<string> {
+  // (Browsers won't open a file kept as an address, so there'd be nothing to see.)
+  if (ownerId === DEMO_ID) throw new Error('The demo can’t keep files, but a real competition can. Add a link here instead.')
   if (file.type.startsWith('image/')) {
     const blob = await shrinkImage(file, LINK_LIMIT)
     return put('links', ownerId, file.name, blob, owner)
@@ -119,5 +132,5 @@ export async function uploadLinkFile(file: File, ownerId: string, owner: UploadO
  */
 export async function uploadSheetPage(blob: Blob, competitionId: string): Promise<{ url: string; path: string }> {
   const path = `competitions/sheets/${competitionId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension(blob)}`
-  return { url: await send(path, blob), path }
+  return { url: competitionId === DEMO_ID ? await inline(blob) : await send(path, blob), path }
 }

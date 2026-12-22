@@ -10,6 +10,7 @@ import SharedSheet from '@/components/admin/SharedSheet.vue'
 import { provideSharedSheet } from '@/composables/admin/useSharedParts'
 import { useSetup } from '@/composables/admin/useSetup'
 import { useSidebar } from '@/composables/admin/useWide'
+import { DEMO_ID } from '@/lib/demo/store'
 import { formatLongDate } from '@/lib/format'
 import { VISIBILITY, visibilityOf } from '@/lib/visibility'
 import { planListed, planPublished } from '@shared/plans/details'
@@ -21,7 +22,11 @@ const sidebar = useSidebar()
 const { status, next, action, problems, today, carryOn } = useSetup()
 const c = computed(() => m.competition.value)
 
-const visibility = computed(() => VISIBILITY[visibilityOf(c.value ?? {})])
+const visibility = computed(() => {
+  const v = VISIBILITY[visibilityOf(c.value ?? {})]
+  // Nobody else ever sees the demo, whatever its switches say.
+  return m.competitionId.value === DEMO_ID && c.value?.listed ? { ...v, line: `on a real competition, ${v.line}` } : v
+})
 const results = computed(() => ({ name: 'manage.results', params: { competitionId: m.competitionId.value } }))
 </script>
 

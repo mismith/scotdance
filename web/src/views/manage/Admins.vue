@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { get, onValue } from 'firebase/database'
+import { MailX } from '@lucide/vue'
+import EmptyState from '@/components/EmptyState.vue'
 import AdminsPanel from '@/components/admin/AdminsPanel.vue'
 import SectionHeader from '@/components/admin/SectionHeader.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { dataRef } from '@/firebase'
+import { DEMO_ID } from '@/lib/demo/store'
 import { useAuthStore } from '@/stores/auth'
 import { useMeStore } from '@/stores/me'
 
@@ -21,6 +24,7 @@ watch(
   () => m.competitionId.value,
   (id, _, onCleanup) => {
     holders.value = []
+    if (id === DEMO_ID) return
     const off = onValue(
       dataRef(`competitions:permissions/${id}/users`),
       (snap) => (holders.value = Object.entries(snap.val() ?? {}).filter(([, on]) => on === true).map(([uid]) => uid)),
@@ -65,7 +69,15 @@ const panel = ref<{ count: number } | null>(null)
       :count="panel?.count || null"
       description="People who can change this competition: its details, dancers, schedule and results."
     />
+    <!-- Inviting sends a real email, so the demo doesn't. -->
+    <EmptyState
+      v-if="m.competitionId.value === DEMO_ID"
+      :icon="MailX"
+      title="The demo doesn’t send invites"
+      description="On a real competition, invite people here by email to help you manage it."
+    />
     <AdminsPanel
+      v-else
       ref="panel"
       :invites="m.invites.value"
       :holders="others"
