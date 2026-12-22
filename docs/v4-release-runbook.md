@@ -10,7 +10,7 @@ ADR 0003 for the aggregates.
   both betas; next.scotdance.app has 4.0.12.
 - Next is [Phase 3: launch](#phase-3-launch), over the Christmas break: the web first, then the apps. No competition
   is listed between December 18 and January 16.
-- The switch is ready on the local branch `claude/v4-launch`. Nothing on it is pushed or deployed until launch day.
+- The web is live on scotdance.app since 2026-12-22, and 4.0.13 is with both stores for review.
 
 ## Phase 0: code onto `next`
 
@@ -137,34 +137,38 @@ until each store's update arrives. It's also the safer half: a web launch is und
 
 ### 2. The web
 
+Live since 2026-12-22, about 22:00 UTC (4.0.13, `99f22e55`).
+
 From a clean checkout, in this order. Everything after step 2 loads `embed.js` from scotdance.app or links there, so it breaks if it goes first.
 
-1. [ ] Bump the version, rebase `claude/v4-launch` on `next`, merge it and push. next.scotdance.app deploys; wait for the full E2E run
-2. [ ] `npm run build` at the root (with `web/.env.local`), then `firebase deploy --only hosting:production`. It sets `versions/web` itself, and open v3 tabs offer to reload. Browsers may keep the old page for up to an hour
-3. [ ] Check scotdance.app: signed out and in (a v3 sign-in should carry over), a competition, a dancer, an old `/#/competitions/…` link, `/embed.js` is a script and not a page, `/robots.txt`, and that About's store buttons still open the betas
-4. [ ] `firebase deploy --only functions`: emails from the store apps and to admin@ link to scotdance.app (`V4_SITE`)
-5. [ ] `npm run deploy:connect`
-6. [ ] The other tools: merge `claude/scotdance-app-links` in scotdance-splits, -toolkit, -binder, -entries, -challenge and -connect, and deploy each. Sign in through one of them
-7. [ ] Hide the old site's "Nearly here" banner: delete `production/featureFlags/next-banner/web`. Leave `ios` and `android`: the v3 apps still point at the betas
+1. [x] Bump the version, rebase `claude/v4-launch` on `next`, merge it and push. next.scotdance.app deploys; wait for the full E2E run
+2. [x] `npm run build` at the root (with `web/.env.local`), then `firebase deploy --only hosting:production`. It sets `versions/web` itself, and open v3 tabs offer to reload. Browsers may keep the old page for up to an hour
+3. [x] Check scotdance.app: signed out and in (a v3 sign-in should carry over), a competition, a dancer, an old `/#/competitions/…` link, `/embed.js` is a script and not a page, `/robots.txt`, and that About's store buttons still open the betas
+4. [x] `firebase deploy --only functions`: emails from the store apps and to admin@ link to scotdance.app (`V4_SITE`)
+5. [x] `npm run deploy:connect`
+6. [x] The other tools: merge `claude/scotdance-app-links` in scotdance-splits, -toolkit, -binder, -entries, -challenge and -connect, and deploy each. Sign in through one of them
+7. [x] Hide the old site's "Nearly here" banner: delete `production/featureFlags/next-banner/web`. Leave `ios` and `android`: the v3 apps still point at the betas
 8. [ ] Cloudflare: look at the crawler rule's events ([below](#crawlers)), and open a dancer page through a VPN outside its countries: it should check, then load
 
 **To undo it:** Firebase console › Hosting › the `scotdance` site › Release history › roll back to the last v3 release. Then set `versions/web` to `3.15.0` in System admin › Tools (or v3 asks everyone to update), and roll back steps 5 and 6 (they need `embed.js`). The functions can stay.
 
 ### 3. The apps: build and submit
 
+4.0.13 was sent to both stores on 2026-12-22.
+
 Can start before the web launches, as the reviews are the slow part. Both stores release it as soon as it's approved (Murray, 2026-12-22).
 
-1. [ ] Build the launch version from the branch and send it to both betas ([New beta builds](#new-beta-builds)). The store release is this same build, so it has to include the launch branch
+1. [x] Build the launch version from the branch and send it to both betas ([New beta builds](#new-beta-builds)). The store release is this same build, so it has to include the launch branch
 2. [ ] On a real iPhone and Android phone, updating over v3: still signed in, favourites there, splash hides, status bar follows dark mode, Android Back closes sheets, airplane mode opens the last saved data, a saved password is offered
-3. [ ] App Store: from `ios/App`, `fastlane prepare` fills in the version (text from `fastlane/metadata`, its TestFlight build, released to everyone once approved). It never submits. Safe to run again
+3. [x] App Store: from `ios/App`, `fastlane prepare` fills in the version (text from `fastlane/metadata`, its TestFlight build, released to everyone once approved). It never submits. Safe to run again
    - Screenshots and header: `npm run store:upload:ios` from `web/` ([store-screenshots.md](store-screenshots.md)). Check Header and Search Results › Preview, iPhone and iPad
    - [x] Age rating questions (due 2027-01-15): no social media, shared location or dating
-4. [ ] Google Play: from `android`, `fastlane release check:true` checks the release with Google and sends nothing
+4. [x] Google Play: from `android`, `fastlane release check:true` checks the release with Google and sends nothing
 
 Submit only once scotdance.app is v4: reviewers open its privacy and support pages.
 
-5. [ ] App Store Connect › the version › Add for Review, then submit
-6. [ ] `fastlane release` from `android` sends the beta's build to production for everyone, with the listing's text and pictures. Managed publishing stays off
+5. [x] App Store Connect › the version › Add for Review, then submit
+6. [x] `fastlane release` from `android` sends the beta's build to production for everyone, with the listing's text and pictures. Managed publishing stays off
    - The listing is shared by every track, so v3 people see the new pictures as soon as it's published
 
 ### 4. The apps: release day
