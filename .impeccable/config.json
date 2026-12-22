@@ -1,0 +1,12 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "web/dist/**",
+      "web/dist-connect/**",
+      "ios/App/App/public/**",
+      "android/app/src/main/assets/public/**"
+    ],
+    "ignoreValues": []
+  }
+}
