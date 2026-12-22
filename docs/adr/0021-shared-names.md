@@ -15,7 +15,7 @@ What does tell them apart is who else was there. A dancer meets the same rivals 
 
 ### 1. People say so, a system admin decides
 
-- "Not my Isla" at the foot of a profile: tick a competition that was the other one. One is enough.
+- "Not my Isla" at the foot of a profile asks "Which weren’t your Isla?": tick one that was the other. One is enough.
 - It changes nothing. It's kept at `dancers:mixups/{dancerId}/{uid}/{competitionId}` (the account's own) and emailed.
 - System admin › Shared names lists it. The page sorts every entry into two lists from the ones ticked, the admin
   moves any that are wrong, picks who keeps the profile and its followers, and approves.

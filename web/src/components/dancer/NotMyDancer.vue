@@ -83,10 +83,10 @@ async function send() {
 
   <Dialog :open="sheet.open" :morph="sheet" variant="sheet" size="md" @close="sheet.hide()">
     <template #header>
-      <h2 class="text-title">Not my {{ first }}</h2>
+      <h2 class="text-title">Which weren’t your {{ first }}?</h2>
     </template>
     <form class="space-y-4 px-4 pt-4" @submit.prevent="send">
-      <p class="text-muted-foreground text-base">Tick a competition that was a different {{ name }}. One is enough to tell them apart.</p>
+      <p class="text-muted-foreground text-base">Tick one that was a different {{ name }}. One is enough to tell them apart.</p>
       <div v-if="loading" class="space-y-2" aria-busy="true"><Skeleton v-for="i in 4" :key="i" class="h-16 w-full rounded-xl!" /></div>
       <ul v-else class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
         <li v-for="r in rows" :key="r.competitionId">
@@ -100,7 +100,9 @@ async function send() {
             <DateTile :date="r.competition.date" below="year" />
             <span class="min-w-0 flex-1">
               <span class="line-clamp-2 text-base leading-snug font-semibold">{{ r.competition.name }}</span>
-              <span v-if="from(r.competitionId)" class="text-muted-foreground block truncate text-sm">From {{ from(r.competitionId) }}</span>
+              <!-- A tick on its own could mean "mine". -->
+              <span v-if="ticked.has(r.competitionId)" class="text-primary block text-sm font-semibold">Not my {{ first }}</span>
+              <span v-else-if="from(r.competitionId)" class="text-muted-foreground block truncate text-sm">From {{ from(r.competitionId) }}</span>
             </span>
             <Checkbox :checked="ticked.has(r.competitionId)" />
           </button>
