@@ -156,7 +156,7 @@ Can start before the web launches, as the reviews are the slow part. Both stores
 
 1. [ ] Build the launch version from the branch and send it to both betas ([New beta builds](#new-beta-builds)). The store release is this same build, so it has to include the launch branch
 2. [ ] On a real iPhone and Android phone, updating over v3: still signed in, favourites there, splash hides, status bar follows dark mode, Android Back closes sheets, airplane mode opens the last saved data, a saved password is offered
-3. [ ] App Store: from `ios/App`, `fastlane prepare` fills in the version (text from `fastlane/metadata`, its TestFlight build, released once approved, gradually over a week). It never submits. Safe to run again
+3. [ ] App Store: from `ios/App`, `fastlane prepare` fills in the version (text from `fastlane/metadata`, its TestFlight build, released to everyone once approved). It never submits. Safe to run again
    - Screenshots and header: `npm run store:upload:ios` from `web/` ([store-screenshots.md](store-screenshots.md)). Check Header and Search Results › Preview, iPhone and iPad
    - [x] Age rating questions (due 2027-01-15): no social media, shared location or dating
 4. [ ] Google Play: from `android`, `fastlane release check:true` checks the release with Google and sends nothing
@@ -164,7 +164,7 @@ Can start before the web launches, as the reviews are the slow part. Both stores
 Submit only once scotdance.app is v4: reviewers open its privacy and support pages.
 
 5. [ ] App Store Connect › the version › Add for Review, then submit
-6. [ ] `fastlane release` from `android` sends the beta's build to production for a fifth of people, with the listing's text and pictures. Managed publishing stays off
+6. [ ] `fastlane release` from `android` sends the beta's build to production for everyone, with the listing's text and pictures. Managed publishing stays off
    - The listing is shared by every track, so v3 people see the new pictures as soon as it's published
 
 ### 4. The apps: release day
@@ -175,9 +175,8 @@ For each store, as soon as its version is live:
 2. [ ] Once the store page shows it, set `versions/ios` or `versions/android` to it in System admin › Tools. Earlier, everyone on v3 is told to get something they can't yet; later, people who have it still see "Share your ideas". It also moves About's button from the beta to the store
 3. [ ] Point that platform's `next-banner` link at the store page, so anyone still on v3 is taken to the update
 4. [ ] App Store only: App Privacy › Data Types, add **Crash Data** and **Other Diagnostic Data** (App Functionality, linked to the user, not for tracking). Publishing is immediate and has to match the live version
-5. [ ] Play only: raise the rollout from a fifth to everyone after a few quiet days (Production › Manage rollout)
 
-**To undo it:** a store release can't be taken back, only replaced by a newer version. Play can halt a staged rollout.
+**To undo it:** a store release can't be taken back, only replaced by a newer version.
 
 ### 5. After
 

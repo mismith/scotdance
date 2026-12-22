@@ -73,7 +73,7 @@ platform :ios do
     )
   end
 
-  desc "Prepare the App Store version for this checkout's version: its text (metadata/), its TestFlight build, released once approved, gradually over a week. It doesn't submit it, and leaves the screenshots alone."
+  desc "Prepare the App Store version for this checkout's version: its text (metadata/), its TestFlight build, released to everyone once approved. It doesn't submit it, and leaves the screenshots alone."
   lane :prepare do
     asc_api_key
     number = JSON.parse(File.read("../../../package.json"))["version"]
@@ -83,7 +83,7 @@ platform :ios do
       skip_binary_upload: true,
       skip_screenshots: true,
       automatic_release: true,
-      phased_release: true,
+      phased_release: false,
       submit_for_review: false,
       run_precheck_before_submit: false,
       force: true,
