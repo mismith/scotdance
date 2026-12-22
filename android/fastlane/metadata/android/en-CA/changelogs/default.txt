@@ -1,4 +1,5 @@
 What's new
+- Smoother, especially on Android
 - Text follows your phone's text size
 - Two dancers with the same name can have their own profiles: use "Not my..." at the bottom of a profile
 - Fixes and improvements
