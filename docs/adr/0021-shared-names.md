@@ -1,6 +1,6 @@
 # ADR-0021: Two dancers, one name
 
-Status: Built on `claude/namesakes` (not merged, not deployed) (2026-12-21)
+Status: Live on `next` (2026-12-22)
 Date: 2026-12-21
 
 ## Context
@@ -41,7 +41,7 @@ What does tell them apart is who else was there. A dancer meets the same rivals 
 - Ages, towns and registration numbers in the sorting; a guess at who might be two people; judges and pipers.
 - Splitting without anyone saying so first: open `/admin/shared-names/{dancerId}` for any dancer and move entries by hand.
 
-## To ship
+## Shipped together
 
 - Rules; functions `dancerCreated`, `dancerUpdated`, `dancerDeleted`, `competitionPublishedChanged`,
   `backfillDancerAggregates`, `backfillDancerBackPointers`, `dancerMixupReported`, `reviewNamesakes`,
