@@ -6,7 +6,8 @@ ADR 0003 for the aggregates.
 
 ## Where things stand (2026-12-22)
 
-- Phases 0 to 2 are done, and so is early access: 4.0.12 is on next.scotdance.app, TestFlight and Play open testing.
+- Phases 0 to 2 are done, and so is early access: 4.0.13, built from the launch branch, is in
+  both betas; next.scotdance.app has 4.0.12.
 - Next is [Phase 3: launch](#phase-3-launch), over the Christmas break: the web first, then the apps. No competition
   is listed between December 18 and January 16.
 - The switch is ready on the local branch `claude/v4-launch`. Nothing on it is pushed or deployed until launch day.
