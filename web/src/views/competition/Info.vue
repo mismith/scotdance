@@ -17,6 +17,7 @@ import MapPreview from '@/components/MapPreview.vue'
 import DancersPill from '@/components/DancersPill.vue'
 import FavoriteButton from '@/components/FavoriteButton.vue'
 import FollowButton from '@/components/FollowButton.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import LiveDot from '@/components/LiveDot.vue'
 import NumberCard from '@/components/NumberCard.vue'
 import StaffAvatar from '@/components/StaffAvatar.vue'
@@ -78,12 +79,18 @@ const me = useMeStore()
 const progress = useCompetitionProgress()
 const { pulse, lastResult } = useCompetitionLive()
 
+// The page fills in from the top, so nothing already on screen moves: space
+// is held for the figures and the search while the dancers load (a published
+// competition nearly always has some), and what's under Sessions waits for
+// it. The dancers are most of what's read, so they're asked for last.
 const ready = ref(false)
+const sessionsReady = ref(false)
 onMounted(async () => {
-  loadStaff()
-  await Promise.all([loadDancers(), loadResults(), loadSchedule()])
+  const below = Promise.all([loadStaff(), loadSchedule()]).then(() => (sessionsReady.value = true))
+  await Promise.all([below, loadResults(), loadDancers()])
   ready.value = true
 })
+const holding = computed(() => !ready.value && !restricted.value)
 
 // The kicker says when and where: "In 6 days · Calgary, AB", or on the day
 // "Live · Day 1 of 2 · Calgary, AB" with the one live dot (pulsing only
@@ -323,8 +330,14 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
 
     <!-- What's here, in figures: big numbers on the page, an engraved line
          between them. -->
+    <div v-if="holding" class="-mx-4 grid auto-cols-fr grid-flow-col" aria-hidden="true">
+      <div v-for="i in mode === 'before' ? 2 : 3" :key="i" class="flex flex-col items-center py-2.5">
+        <Skeleton class="h-[min(1.625rem,36px)] w-12" />
+        <Skeleton class="mt-1 h-[1.21875rem] w-16" />
+      </div>
+    </div>
     <div
-      v-if="figures.length > 1"
+      v-else-if="figures.length > 1"
       class="-mx-4 grid auto-cols-fr grid-flow-col [&>*+*]:bg-[linear-gradient(90deg,var(--engrave-cut)_0_1px,var(--engrave-lit)_1px_2px)] [&>*+*]:bg-[length:2px_2.75rem] [&>*+*]:bg-left [&>*+*]:bg-no-repeat"
     >
       <RouterLink
@@ -338,6 +351,13 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
       </RouterLink>
     </div>
 
+    <div v-if="holding && !followedHere.length" aria-hidden="true">
+      <Skeleton v-if="followedByCompetition[competitionId]?.length" class="h-[2.125rem] w-40 rounded-full!" />
+      <div v-else class="space-y-2.5">
+        <Skeleton class="h-[1.5625rem] w-44" />
+        <Skeleton class="h-11 w-full rounded-xl!" />
+      </div>
+    </div>
     <Transition
       mode="out-in"
       enter-active-class="transition-[opacity,translate] duration-(--dur-base) ease-standard"
@@ -528,13 +548,13 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
     </section>
 
     <section
-      v-if="competition.description"
+      v-if="competition.description && sessionsReady"
       class="text-base leading-relaxed [&_a]:text-primary [&_a]:underline [&_p+p]:mt-3"
       v-html="sanitizeRichText(competition.description)"
     />
 
     <!-- Judges, pipers, and other staff -->
-    <section v-for="g in staffGroups" :key="g.type" class="space-y-3">
+    <section v-for="g in sessionsReady ? staffGroups : []" :key="g.type" class="space-y-3">
       <h2 class="text-section">
         {{ staffHeading(g.type, g.members.length) }}
         <span v-if="g.members.length > 1" class="text-muted-foreground text-sm font-medium tabular-nums">{{ g.members.length }}</span>
@@ -569,7 +589,7 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
     </section>
 
     <!-- Who runs it: last, after the people -->
-    <section v-if="organisations.length" class="space-y-3">
+    <section v-if="organisations.length && sessionsReady" class="space-y-3">
       <h2 class="text-section">
         {{ organisations.length === 1 ? 'Organisation' : 'Organisations' }}
         <span v-if="organisations.length > 1" class="text-muted-foreground text-sm font-medium tabular-nums">{{ organisations.length }}</span>
@@ -652,7 +672,7 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
     </Dialog>
 
     <!-- Its registration numbers, each beside who it's registered with. -->
-    <div v-if="registrations(competition.sobhd).length" class="text-muted-foreground space-y-1 pt-2 text-center text-footnote">
+    <div v-if="registrations(competition.sobhd).length && sessionsReady && organisationsList.loaded.value" class="text-muted-foreground space-y-1 pt-2 text-center text-footnote">
       <p v-for="r in registrations(competition.sobhd)" :key="r.number">
         {{ registrationLabel(r) }} · <span class="font-medium tabular-nums">{{ r.number }}</span>
       </p>
