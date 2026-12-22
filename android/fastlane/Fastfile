@@ -24,7 +24,7 @@ platform :android do
     )
   end
 
-  desc "Send the release: this checkout's version, already in open testing, to production for a fifth of people, with the store listing's text and images. They're reviewed together. Turn managed publishing on first (Play Console, Publishing overview), or it all goes public once it's approved. `check:true` only checks it, and sends nothing."
+  desc "Send the release: this checkout's version, already in open testing, to production for a fifth of people, with the store listing's text and images. They're reviewed together, and go public once approved. `check:true` only checks it, and sends nothing."
   lane :release do |options|
     version = JSON.parse(File.read("../../package.json"))["version"]
     # The tablet slots still hold v3's pictures, and Play only replaces a slot it's sent images for
