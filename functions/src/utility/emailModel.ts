@@ -7,9 +7,8 @@ import { isEmulator } from './env';
 // (postmark/, outside v3/), linking back to the site it came from, or, for
 // the store apps (capacitor://localhost and the like), to V4_SITE.
 const SITES = ['https://scotdance.app', 'https://next.scotdance.app'];
-// Where the v4 store apps link: next.scotdance.app until launch, then
-// scotdance.app (the v4 release runbook's cutover says when).
-export const V4_SITE = 'https://next.scotdance.app';
+// Where the v4 store apps link.
+export const V4_SITE = 'https://scotdance.app';
 
 export interface SentFrom {
   v4: boolean;

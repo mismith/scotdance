@@ -1,5 +1,5 @@
 import { drawList } from '../../../shared/plans';
-import { issuer } from './config';
+import { site } from './config';
 import { ToolError } from './errors';
 import { parsePlacings } from '../notifications';
 import { entryName, isTeam, memberName, teamMembers, type EntryRecord } from '../utility/entries';
@@ -469,7 +469,7 @@ export function resultsView(parts: Parts, opts: { ageGroup?: string; trophyEvent
   const byId = new Map(m.dancers.map((d) => [d.id, d]));
   /** Where the organiser adds this row's judges' sheet in the app (an assistant cannot upload the picture), and how many pages it has */
   const sheetFor = (groupId: string, row: string) => opts.competition
-    ? { pages: Object.keys(rec(rec(sheets[groupId])[row])).length, addInApp: `${issuer()}/competitions/${opts.competition}/manage/results/${groupId}/${row}` }
+    ? { pages: Object.keys(rec(rec(sheets[groupId])[row])).length, addInApp: `${site()}/competitions/${opts.competition}/manage/results/${groupId}/${row}` }
     : undefined;
 
   const forGroup = (g: Model['groups'][number]) => {

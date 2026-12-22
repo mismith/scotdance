@@ -16,7 +16,8 @@ asking. ScotDance Binder already does this (its ADR 0005); this ports that desig
 responses) and a small OAuth 2.1 server. Hosting rewrites `/mcp`, `/mcp/**`, `/oauth/**` and
 `/.well-known/oauth-authorization-server|protected-resource[/**]` to it, on the `next` target only. The public origin
 is one value (`MCP_ORIGIN`, default `https://next.scotdance.app`; `functions/src/mcp/config.ts`, and
-`web/src/lib/assistants.ts` for the address Account shows) so it can move to scotdance.app at launch.
+`web/src/lib/assistants.ts` for the address Account shows). It stays there after the v4 launch, so connected assistants
+and the directory listings keep working; the pages it links people to are on scotdance.app.
 
 ### 2. OAuth
 

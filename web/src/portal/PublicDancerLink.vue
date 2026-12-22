@@ -67,7 +67,7 @@ onBeforeUnmount(cancel)
     </div>
     <div v-if="!manual" class="field mt-1.5 flex h-12 min-w-0 items-center gap-2 rounded-xl px-3 text-base">
       <template v-if="model">
-        <a :href="`https://next.scotdance.app/dancers/${encodeURIComponent(model.id)}`" target="_blank" rel="noopener" class="inline-flex min-w-0 items-center gap-1 text-primary" :title="model.name"><span class="truncate">{{ model.name }}</span><ExternalLink class="size-3 shrink-0" aria-hidden="true" /></a>
+        <a :href="`https://scotdance.app/dancers/${encodeURIComponent(model.id)}`" target="_blank" rel="noopener" class="inline-flex min-w-0 items-center gap-1 text-primary" :title="model.name"><span class="truncate">{{ model.name }}</span><ExternalLink class="size-3 shrink-0" aria-hidden="true" /></a>
         <button type="button" class="press-row -mr-2.5 ml-auto flex size-11 shrink-0 items-center justify-center rounded-full text-primary" aria-label="Edit dancer profile" @click="search"><Pencil class="size-4" aria-hidden="true" /></button>
       </template>
       <button v-else type="button" class="inline-flex h-full w-full min-w-0 items-center gap-2 text-left text-primary" @click="search">
@@ -85,7 +85,7 @@ onBeforeUnmount(cancel)
       <p v-if="searching || error" role="status" class="text-sm text-muted-foreground">{{ error || 'Searching…' }}</p>
       <ul v-else-if="matches.length" class="space-y-1">
         <li v-for="match in matches" :key="match.id" class="flex items-center justify-between gap-2 py-1">
-          <a :href="`https://next.scotdance.app/dancers/${encodeURIComponent(match.id)}`" target="_blank" rel="noopener" class="min-w-0 truncate text-callout text-primary">{{ match.name }}<span v-if="match.from" class="text-muted-foreground"> · {{ match.from }}</span></a>
+          <a :href="`https://scotdance.app/dancers/${encodeURIComponent(match.id)}`" target="_blank" rel="noopener" class="min-w-0 truncate text-callout text-primary">{{ match.name }}<span v-if="match.from" class="text-muted-foreground"> · {{ match.from }}</span></a>
           <Button size="sm" :aria-label="`Link ${[match.name, match.from].filter(Boolean).join(', ')}`" @click="choose(match)">Link</Button>
         </li>
       </ul>

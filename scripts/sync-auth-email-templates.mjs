@@ -15,7 +15,7 @@ for (const [field, name, subject] of templates) {
   const body = readFileSync(new URL(`auth-email/${name}.html`, root), 'utf8');
   const response = await fetch('https://api.postmarkapp.com/templates/validate', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Postmark-Server-Token': config.postmark.server_api_token },
-    body: JSON.stringify({ Subject: subject, HtmlBody: body, TextBody: body, TemplateType: 'Standard', LayoutTemplate: 'scotdance', TestRenderModel: { app: { name: 'ScotDance.app', url: 'https://next.scotdance.app', preview: null } } }),
+    body: JSON.stringify({ Subject: subject, HtmlBody: body, TextBody: body, TemplateType: 'Standard', LayoutTemplate: 'scotdance', TestRenderModel: { app: { name: 'ScotDance.app', url: 'https://scotdance.app', preview: null } } }),
   });
   const result = await response.json();
   if (!response.ok || !result.AllContentIsValid) throw new Error(`Could not render ${name}`);

@@ -6,6 +6,8 @@ import { dataRef } from '@/firebase'
 import { platform, STORE_URL } from '@/lib/native'
 
 const latestVersion = ref<string | null>(null)
+// Whether each store has this app yet, rather than the old one it replaces: the web goes first.
+const inStores = reactive({ ios: false, android: false })
 const dialogOpen = ref(false)
 
 // This build against the latest release: -1 behind, 0 the same, 1 ahead.
@@ -21,19 +23,21 @@ const comparison = computed(() => {
 
 const updateAvailable = computed(() => comparison.value === -1)
 
-// Ahead of the release: a TestFlight or Play testing build, or next.scotdance.app.
+// Ahead of the release: a TestFlight or Play testing build, or next.scotdance.app
+// before a new version is on scotdance.app.
 // The stores ship that same build, so it stops being early when /versions catches
 // up: by hand for the apps (Tools), on deploy for the web (publish-web-version.js).
 const early = computed(() => comparison.value === 1)
 
+const major = (v: string) => Number.parseInt(v, 10)
+const isThisApp = (v: unknown) => typeof v === 'string' && major(v) >= major(currentVersion)
+
 onValue(dataRef('versions'), (snap) => {
-  const value = snap.val()
-  if (value && typeof value === 'object') {
-    const v = (value as Record<string, unknown>)[platform]
-    latestVersion.value = typeof v === 'string' ? v : null
-  } else {
-    latestVersion.value = null
-  }
+  const value: Record<string, unknown> = snap.val() ?? {}
+  const v = value[platform]
+  latestVersion.value = typeof v === 'string' ? v : null
+  inStores.ios = isThisApp(value.ios)
+  inStores.android = isThisApp(value.android)
 })
 
 function openDialog() {
@@ -57,6 +61,7 @@ const state = reactive({
   latestVersion,
   updateAvailable,
   early,
+  inStores,
   dialogOpen,
   openDialog,
   closeDialog,

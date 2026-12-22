@@ -262,9 +262,8 @@ describe('a new submission', () => {
     expect(murrays.TemplateModel).toMatchObject({
       competition: { name: 'Cowal Games Highland Dancing' },
       summary: { date: 'Friday 27 August 2027', where: 'Dunoon Stadium, Dunoon', tile: { month: 'Aug', day: '27', year: '2027' } },
-      // Murray's admin is v4's, on next until launch.
-      app: { url: 'https://next.scotdance.app', preview: 'next.scotdance.app' },
-      admin: { link: `https://next.scotdance.app/competitions/${competitionId}/manage` },
+      app: { url: 'https://scotdance.app', preview: null },
+      admin: { link: `https://scotdance.app/competitions/${competitionId}/manage` },
     })
   })
 
@@ -277,7 +276,7 @@ describe('a new submission', () => {
     expect(sentTemplates()).toEqual(['competition-submission', 'admin-submission-review'])
     expect(postmark.sent[1].TemplateModel).toMatchObject({
       review: { reasons: ['The name is in capitals', 'There’s no town or city'] },
-      admin: { link: 'https://next.scotdance.app/admin/submissions/s1' },
+      admin: { link: 'https://scotdance.app/admin/submissions/s1' },
     })
   })
 
@@ -420,7 +419,7 @@ describe('from the v4 app', () => {
     const { submit } = arrival()
     await submit({}, { origin: 'capacitor://localhost' })
     expect(sentTemplates()).toEqual(['submission-approved', 'admin-submission-auto-approved'])
-    expect(postmark.sent[0].TemplateModel.app.url).toBe('https://next.scotdance.app')
+    expect(postmark.sent[0].TemplateModel.app.url).toBe('https://scotdance.app')
   })
 
   it('rejected with a reply, gets the v4 note', async () => {

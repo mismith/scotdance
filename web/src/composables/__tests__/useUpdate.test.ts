@@ -49,4 +49,17 @@ describe('useUpdate', () => {
     emit({ ios: '3.14.1' })
     expect(u.early).toBe(false)
   })
+
+  it('knows which stores still have the old app', () => {
+    const u = useUpdate()
+    emit({ web: '4.0.0', ios: '3.15.0', android: '3.15.0' })
+    expect(u.early).toBe(false)
+    expect(u.inStores).toEqual({ ios: false, android: false })
+    emit({ web: '4.0.0', ios: '4.0.0', android: '3.15.0' })
+    expect(u.inStores).toEqual({ ios: true, android: false })
+    emit({ web: '4.0.2', ios: '4.0.0', android: '4.0.1' })
+    expect(u.inStores).toEqual({ ios: true, android: true })
+    emit(null)
+    expect(u.inStores).toEqual({ ios: false, android: false })
+  })
 })

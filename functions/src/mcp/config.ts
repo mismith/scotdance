@@ -1,15 +1,20 @@
+import { V4_SITE } from '../utility/emailModel';
+
 /** The version the MCP server reports to assistants */
 export const SERVER_VERSION = '1.0.0';
 
 /**
- * The public origin everything is served from (Hosting rewrites to the `mcp` function), with no trailing slash.
- * This is the one place it lives: set MCP_ORIGIN, or change the default, to move it (to https://scotdance.app at
- * launch). In the emulator it is the local web app.
+ * The public origin the server and its sign-in are served from (Hosting rewrites to the `mcp` function), with no
+ * trailing slash. It stays at next.scotdance.app now the app is on scotdance.app: assistants already connected, and
+ * the directory listings, are for this address. In the emulator it is the local web app.
  */
 export const issuer = () => (
   process.env.MCP_ORIGIN
   || (process.env.FUNCTIONS_EMULATOR ? 'http://localhost:5273' : 'https://next.scotdance.app')
 ).replace(/\/+$/, '');
+
+/** The app itself, for links to its pages: what a person opens, not where the server is */
+export const site = () => (process.env.MCP_ORIGIN || process.env.FUNCTIONS_EMULATOR ? issuer() : V4_SITE);
 
 /** The address assistants are given, and the one tokens are for (the OAuth `resource`) */
 export const resource = () => `${issuer()}/mcp`;

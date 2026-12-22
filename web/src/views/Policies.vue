@@ -10,7 +10,7 @@ const crisp = useCrisp()
 const route = useRoute()
 
 const entryFormLine =
-  'Results will be published on ScotDance.app, the free highland dancing app. See what’s shown, and why: https://next.scotdance.app/privacy'
+  'Results will be published on ScotDance.app, the free highland dancing app. See what’s shown, and why: https://scotdance.app/privacy'
 const copied = ref(false)
 async function copyEntryFormLine() {
   await navigator.clipboard?.writeText(entryFormLine)

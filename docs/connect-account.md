@@ -2,7 +2,7 @@
 
 Connect renders the shared Vue account form directly in `/account`. Account is the first tab and Dancers the second. The editable name sits beside the avatar, with the Gravatar notice underneath. Email, password and deletion dialogs belong to the top-level page, so their backdrop and layout cover the full viewport.
 
-Only sign-in uses the existing embedded identity-origin form at `next.scotdance.app`. Signed-out visits to protected routes open it automatically. Public privacy/support pages do not. This preserves the established login origin; account editing does not require an iframe. Actual password-manager autofill still depends on the browser and has not been tested on a real phone.
+Only sign-in uses the existing embedded identity-origin form at `scotdance.app`. Signed-out visits to protected routes open it automatically. Public privacy/support pages do not. This preserves the established login origin; account editing does not require an iframe. Actual password-manager autofill still depends on the browser and has not been tested on a real phone.
 
 `src/account/AccountForm.vue` reuses the shared Avatar and Dialog components. `src/account/firebase-settings.ts` adapts Firebase's user-scoped REST APIs to the form. It takes the existing handoff ID token, validates its UID against the Connect session owner before reading private records, and retains it only in memory. Passwords go directly from the browser to Firebase; they never pass through the Connect API. Sensitive edits reauthenticate, cannot switch owners, and renew the Connect cookie with the returned token. Existing private account names, account IDs and passwords are preserved.
 

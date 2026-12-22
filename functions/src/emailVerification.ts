@@ -29,7 +29,7 @@ export function getOnSendVerificationEmail(auth: Auth, limits: Reference) {
       await getPostmark().sendEmailWithTemplate({
         ...sendOptions('verify-email'), From: 'ScotDance.app <admin@scotdance.app>', To: user.email,
         TemplateModel: {
-          app: { name: 'ScotDance.app', url: 'https://next.scotdance.app', preview: null },
+          app: { name: 'ScotDance.app', url: 'https://scotdance.app', preview: null },
           account: { name: user.displayName?.trim().split(/\s+/)[0] || null, email: user.email },
           verification: { link },
         },

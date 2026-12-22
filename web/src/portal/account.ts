@@ -85,7 +85,7 @@ export const useConnectAccount = defineStore('connect-account', () => {
     const w = window as Window & { ScotDance?: { signIn(options: { audience: string }): Promise<{ signedIn: boolean; pass: string; uid: string }> } }
     if (!w.ScotDance) await new Promise<void>((resolve, reject) => {
       const script = document.createElement('script')
-      script.src = 'https://next.scotdance.app/embed.js'
+      script.src = 'https://scotdance.app/embed.js'
       script.onload = () => resolve()
       script.onerror = () => reject(new Error('Could not open ScotDance sign-in.'))
       document.head.append(script)

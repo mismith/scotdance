@@ -4,7 +4,7 @@ import { addDays, inCountry, near, sameCompetition } from '../../../shared/known
 import { tidyRegistration, yearOf } from '../registration';
 import { reviewReasons } from '../review';
 import { venueKey } from '../utility/entityConfigs';
-import { emulated, issuer } from './config';
+import { emulated, site } from './config';
 import { ToolError } from './errors';
 import { pushId } from './ids';
 import type { Session } from './session';
@@ -184,7 +184,7 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
     ...(organisations.length ? { organisations: Object.fromEntries(organisations.map((id) => [id, true])) } : {}),
     ...(input.sameWeekendAs ? { linkedTo: input.sameWeekendAs } : {}),
     submitted: new Date(t.now()).toISOString(),
-    origin: issuer(),
+    origin: site(),
   };
 
   // What a person would look at (the checks the trigger makes, as far as they can be told from here): when something is
@@ -236,7 +236,7 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
     return {
       summary: `Added. “${name}” is approved and they manage it now. They get an email at ${email} with a link to start adding the details.`,
       competition: added,
-      next: `${issuer()}/competitions/${added}/manage`,
+      next: `${site()}/competitions/${added}/manage`,
       ...common,
     };
   }

@@ -1,4 +1,4 @@
-import { issuer } from './config';
+import { site } from './config';
 import { ToolError } from './errors';
 import { pushId } from './ids';
 import { assertManages } from './read';
@@ -80,7 +80,7 @@ export async function fileDraft(session: Session, competition: string, entries: 
     competitionId: competition,
     sentAt: { '.sv': 'timestamp' },
   });
-  const where = `${issuer()}/competitions/${competition}/manage/dancers/import?inbox=${id}`;
+  const where = `${site()}/competitions/${competition}/manage/dancers/import?inbox=${id}`;
   return {
     summary: `Filed ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} in the organiser’s import inbox as “${file}”. Nothing in the competition has changed.`,
     entries: entries.length,
