@@ -8,7 +8,8 @@ import { router } from './router'
 import { auth, firebaseApp, useEmulators } from './firebase'
 import { vTapFeedback } from './directives/tapFeedback'
 import { vProximity } from './directives/proximity'
-import { setupNative } from './lib/native'
+import { isNative, setupNative } from './lib/native'
+import { pageLoaded, reading } from './lib/pageLoaded'
 import { reportError, watchEarlyErrors } from './lib/errors'
 import './lib/deviceTier'
 import { clearAlertsOnView, handleNotificationTaps } from './composables/useAlerts'
@@ -68,13 +69,19 @@ router.onError((err, to) => {
   reportError(err, { page: to.path })
 })
 
+// The first page's own code counts as part of what it's waiting for.
+router.isReady().catch(() => {}).finally(reading())
+
 app.mount('#app')
 setupNative(router)
 // A tapped notification opens what it's about; ones about the page you're on come off the phone.
 handleNotificationTaps((link) => void router.push(link))
 clearAlertsOnView(router)
-// Page views to Analytics and errors to Sentry, from real builds only, loaded after the app so they never slow start-up.
+// Page views to Analytics and errors to Sentry, from real builds only. On the web they download once the page has loaded
+// (errors before then wait for Sentry, see lib/errors); the apps have them on the phone already, so they start at once.
 if (import.meta.env.PROD && !useEmulators) {
-  void import('./lib/analytics').then((m) => m.startAnalytics(router)).catch(() => {})
-  void import('./lib/sentry').then((m) => m.startSentry()).catch(() => {})
+  void (isNative ? Promise.resolve() : pageLoaded).then(() => {
+    void import('./lib/analytics').then((m) => m.startAnalytics(router)).catch(() => {})
+    void import('./lib/sentry').then((m) => m.startSentry()).catch(() => {})
+  })
 }

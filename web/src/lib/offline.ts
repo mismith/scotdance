@@ -7,6 +7,7 @@ import {
   type Query,
 } from 'firebase/database'
 import { database } from '@/firebase'
+import { reading } from '@/lib/pageLoaded'
 
 // Keeps a copy of what's been read on the device, so the app still opens
 // with the last-known competitions, schedules, dancers and results when
@@ -159,6 +160,7 @@ const snapshot = (value: unknown): Snapshot => ({
  */
 export function getSaved(q: Query, key = keyFor(q), version?: number): Promise<Snapshot> {
   let answered = false
+  const done = reading()
   const network = get(q).then((snap) => {
     answered = true
     writeSaved(key, snap.val(), version)
@@ -175,7 +177,10 @@ export function getSaved(q: Query, key = keyFor(q), version?: number): Promise<S
       })
     })
   })
-  return Promise.race([network, fallback]).finally(() => stop())
+  return Promise.race([network, fallback]).finally(() => {
+    stop()
+    done()
+  })
 }
 
 /**
@@ -201,6 +206,7 @@ export async function getSavedAt(
  * reads as usual.
  */
 export function getStamp<T>(q: Query): Promise<T | null> {
+  const done = reading()
   const network = get(q).then(
     (snap) => (snap.val() as T | null) ?? null,
     () => null,
@@ -209,7 +215,10 @@ export function getStamp<T>(q: Query): Promise<T | null> {
   const fallback = new Promise<null>((resolve) => {
     stop = whenOffline(() => resolve(null))
   })
-  return Promise.race([network, fallback]).finally(() => stop())
+  return Promise.race([network, fallback]).finally(() => {
+    stop()
+    done()
+  })
 }
 
 /**
@@ -228,22 +237,26 @@ export function onValueSaved(
 ): () => void {
   let live = false
   let stopped = false
+  const done = reading()
   const off = onValue(
     q,
     (snap) => {
       live = true
       writeSaved(key, snap.val())
       cb(snapshot(snap.val()))
+      done()
     },
     (error) => {
       stopped = true
       onError?.(error)
+      done()
     },
   )
   const stopOffline = whenOffline(() => {
     if (live || stopped) return
     void readSaved(key).then((saved) => {
       if (live || stopped || connected.value) return
+      done()
       if (!saved) return onError?.(new OfflineUnavailableError())
       usingSaved(saved)
       cb(snapshot(saved.value))
@@ -253,5 +266,6 @@ export function onValueSaved(
     stopped = true
     stopOffline()
     off()
+    done()
   }
 }

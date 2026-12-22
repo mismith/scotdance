@@ -17,6 +17,7 @@ import { trackCompetitionEntry } from '@/lib/competitionExit'
 import { useAuthStore } from '@/stores/auth'
 import { recordBackLabel } from '@/lib/backLabels'
 import { isNative } from '@/lib/native'
+import { pageLoaded } from '@/lib/pageLoaded'
 import { ROUTE_INFO_KEY, SCROLL_POSITIONS_KEY } from '@/lib/deviceHistory'
 
 declare module 'vue-router' {
@@ -655,7 +656,8 @@ const idle = () =>
     'requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 2000 }) : setTimeout(resolve, 200),
   )
 router.isReady().then(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 1500))
+  // On the web, not until this page has loaded; in the apps they're on the phone, so there's nothing to hold up.
+  await (isNative ? new Promise((resolve) => setTimeout(resolve, 1500)) : pageLoaded)
   for (const record of router.getRoutes().filter(warmable)) {
     const load = record.components?.default
     // Lazy pages are loaders (`() => import(…)`); loaded ones are objects.

@@ -1,8 +1,9 @@
-import { computed, reactive, ref } from 'vue'
+import { reactive, ref } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { Crisp } from 'crisp-sdk-web'
 import { version } from '../../package.json'
 import { platform } from '@/lib/native'
+import { pageLoaded } from '@/lib/pageLoaded'
 
 import { SCOTDANCE_CRISP_WEBSITE_ID } from '@/lib/crisp'
 
@@ -26,15 +27,52 @@ const unread = ref(0)
 // miss a fresh response.
 const dismissed = useLocalStorage('crisp-launcher-dismissed', false)
 
-const available = computed(() => typeof window !== 'undefined' && !!window.$crisp)
+// Opening it loads it, so it's there from the start.
+const available = typeof window !== 'undefined'
 
 function sync() {
   ongoing.value = !!window.$crisp?.is?.('session:ongoing')
   unread.value = Crisp.chat.unreadCount() ?? 0
 }
 
+let started = false
+let email: string | null | undefined
+
+// Any call to the SDK downloads the chat, so all of it waits for start():
+// once the page has loaded (lib/pageLoaded), or when someone opens the chat.
+function start() {
+  if (started) return
+  started = true
+  Crisp.configure(SCOTDANCE_CRISP_WEBSITE_ID)
+
+  // Which build each conversation comes from: ideas shared from an early build
+  // (useUpdate) show a version ahead of the stores.
+  Crisp.session.setData({ version, platform })
+  if (email) Crisp.user.setEmail(email)
+
+  // Crisp's default launcher never shows — SupportLauncher.vue is the
+  // only visible chat affordance.
+  Crisp.chat.hide()
+
+  // Subscribe to every event that can change session state or unread
+  // count. Each handler just re-reads from Crisp's source of truth.
+  Crisp.message.onMessageReceived(() => { sync(); dismissed.value = false })
+  Crisp.message.onMessageSent(() => sync())
+  Crisp.chat.onChatOpened(() => { sync(); dismissed.value = false })
+  // When the user minimises Crisp's panel, re-hide so its default bubble
+  // doesn't linger over our floating chrome.
+  Crisp.chat.onChatClosed(() => { Crisp.chat.hide(); sync() })
+
+  // Sync initial state once Crisp finishes loading the session. Without
+  // this, refreshing a page mid-conversation wouldn't surface the launcher
+  // until the next message event.
+  Crisp.session.onLoaded(() => sync())
+}
+void pageLoaded.then(start)
+
 function open() {
-  // chat.show() un-suppresses the widget (we hid it below to suppress
+  start()
+  // chat.show() un-suppresses the widget (we hid it above to suppress
   // Crisp's default launcher). chat.open() then maximises the panel.
   Crisp.chat.show()
   Crisp.chat.open()
@@ -47,37 +85,10 @@ function dismiss() {
   dismissed.value = true
 }
 
-function setUserEmail(email: string | null | undefined) {
-  if (!email) return
-  Crisp.user.setEmail(email)
+function setUserEmail(value: string | null | undefined) {
+  email = value
+  if (started && email) Crisp.user.setEmail(email)
 }
-
-// Module-eval side effects. configure() injects the client script and
-// sets up the $crisp queue; subsequent calls buffer commands until the
-// script finishes loading.
-Crisp.configure(SCOTDANCE_CRISP_WEBSITE_ID)
-
-// Which build each conversation comes from: ideas shared from an early build
-// (useUpdate) show a version ahead of the stores.
-Crisp.session.setData({ version, platform })
-
-// Crisp's default launcher never shows — SupportLauncher.vue is the
-// only visible chat affordance.
-Crisp.chat.hide()
-
-// Subscribe to every event that can change session state or unread
-// count. Each handler just re-reads from Crisp's source of truth.
-Crisp.message.onMessageReceived(() => { sync(); dismissed.value = false })
-Crisp.message.onMessageSent(() => sync())
-Crisp.chat.onChatOpened(() => { sync(); dismissed.value = false })
-// When the user minimises Crisp's panel, re-hide so its default bubble
-// doesn't linger over our floating chrome.
-Crisp.chat.onChatClosed(() => { Crisp.chat.hide(); sync() })
-
-// Sync initial state once Crisp finishes loading the session. Without
-// this, refreshing a page mid-conversation wouldn't surface the launcher
-// until the next message event.
-Crisp.session.onLoaded(() => sync())
 
 const state = reactive({
   available,
