@@ -4,22 +4,12 @@ How the new consumer app (`web/`) gets from this branch to production. Each
 phase can be rolled back on its own. See ADR 0001 for the cutover design and
 ADR 0003 for the aggregates.
 
-## Where things stand (2026-10-02)
+## Where things stand (2026-12-22)
 
-- Phases 0 and 1 are done: `next` is on next.scotdance.app, and production
-  has this branch's rules and functions and the backfilled data.
-  - Backfills (2026-10-02, Friday evening): map positions 3 updated; dancers
-    116,914 entries linked, venues 775, judges 1,615, pipers 543, each re-run
-    to `written: 0` and `pruned: 0`; 729 published and 783 listed
-    competitions; search indexes rebuilt for competitions (824), judges
-    (1,638) and pipers (548). `reindexDancers` left alone.
-  - Checked on next.scotdance.app: search (signed in and out), a dancer page
-    with results, Follow and unfollow, old favourites carried over, a judge
-    page and results signed out. On scotdance.app (v3), signed out: a
-    competition's dancers and info.
-- Still to check: a dancer search in the v3 app signed in as a non-admin (v3
-  needs sign-in for dancer search).
-- Next: Phase 2 (real devices), then Phase 3.
+- Phases 0 to 2 are done, and so is early access: 4.0.12 is on next.scotdance.app, TestFlight and Play open testing.
+- Next is [Phase 3: launch](#phase-3-launch), over the Christmas break: the web first, then the apps. No competition
+  is listed between December 18 and January 16.
+- The switch is ready on the local branch `claude/v4-launch`. Nothing on it is pushed or deployed until launch day.
 
 ## Phase 0: code onto `next`
 
@@ -130,41 +120,104 @@ later; the links don't change. From the main checkout, on `next`:
 
 The keys for both are in the login keychain ([store-screenshots.md › Keys](store-screenshots.md#keys)).
 
-## Phase 3: cutover (ADR 0001 checklist)
+## Phase 3: launch
 
-- [x] Hosting: the `production` target serves `web/dist` like `next` does (done on `next`, where the old app is gone; admin is in the app now, ADR 0004, so there's no `/admin/**` rewrite; old `#/` and `/competitions/:id/admin` links redirect in-app). To go live from `next`: `npm run build`, then `firebase deploy --only hosting:production`
-- [x] `capacitor.config.json` `webDir`: `www` → `web/dist` (done on `next`); before a store build, run `npm run build` at the root: it builds `web/` and runs `cap sync` (this also clears any live-reload URL)
-- [x] Cache headers: HTML `no-cache`, hashed assets `immutable`, and `ignore` that keeps `/.well-known/` (both targets in `firebase.json`)
-- [ ] Rebuild and submit the iOS and Android apps (all plugins are already installed)
-  - iOS uses Swift Package Manager now: open `ios/App/App.xcodeproj` (no workspace, no `pod install`)
-  - The update prompt compares `web/package.json`'s version with `versions/ios`, `versions/android` and (on the web) `versions/web` in the database; `set-version.js` only bumps the root and native versions, so bump `web/package.json` to match. Each beta build bumps the patch (4.0.12 now, Android versionCode 4000012), and the store release is the last beta's version. Release each store's version by hand (App Store: "Manually release this version"; Play: managed publishing), then set that platform's version to it in System admin › Tools straight away: earlier, everyone on the old app is told to update to something they can't get yet; later, people who got it still see "Share your ideas" (the app counts as early while it's ahead of `versions/*`). `versions/web` sets itself: the `production` hosting target's postdeploy runs `publish-web-version.js`
-  - Vite reads env files from `web/`, not the repo root: create `web/.env.local` with `VITE_GOOGLE_MAPS_API_KEY` before a local store build, or the apps ship without venue search. The key's referrer restrictions need the app origins too (`capacitor://localhost` on iOS, `https://localhost` on Android)
-  - App Store header (iOS 27's product page header, `docs/store-screenshots.md`): once 3.15.0 is live and the version being prepared matches `package.json`'s, `npm run store:header` (about 13 minutes), then `npm run store:upload:ios` puts the screenshots and the header loop on it. Check it in the version's Header and Search Results › Preview (iPhone and iPad, both orientations) before submitting
-  - App Store Connect, once the 4.x version exists (age ratings are read-only until then; due 2027-01-15): App Information › Age Ratings asks four new questions: Social Media **No** (no feed that spreads people's posts), Shared Location **No** (Nearby uses location on the phone only), Dating and Relationships **None**; "Social Media Disabled for Users Under 13" only applies with Social Media on. Also point the Privacy Policy URL (a version-level field) at the policies page, not `https://scotdance.app`
-  - Smoke test on a device: splash hides, status bar follows dark mode, Android Back closes sheets, airplane mode opens the last saved data
-  - Saved passwords with Face ID or a fingerprint: the iOS app has the Associated Domains entitlement (`webcredentials:scotdance.app`) and the Android app an `asset_statements` link, so the sign-in sheet offers people's saved scotdance.app passwords. Both need `/.well-known/` on scotdance.app: live since 2026-10-02, deployed from `develop` so it's there before the apps ship. `assetlinks.json` already has the Play app-signing SHA-256 (Play Console › Protected with Play; re-check it if the signing key ever changes). If Xcode's automatic signing can't add Associated Domains to the App ID, turn it on at developer.apple.com
-- [x] "Manage competitions" in v4 opens `/manage` in the app
+The web goes first. The v3 apps carry their own copy of the old site and share the database, so they work as before
+until each store's update arrives. It's also the safer half: a web launch is undone in a minute, an app release isn't.
+
+### 1. Before (nothing here is public)
+
 - [ ] Organiser dry run on next.scotdance.app: submit, approve (sends a real email), invite a second admin, import an Excel sheet, enter results on a phone
-- [ ] Google Maps key has the Places API enabled (venue search in Manage › Details), with a daily quota cap: the key ships in the app, so referrer limits alone can't stop someone reusing it
+- [ ] Google Cloud: a daily quota cap on the Places API for the Maps key. The key ships in the app, so referrer limits alone can't stop someone reusing it. (It already answers for scotdance.app and refuses other sites: checked 2026-12-22)
 - [ ] Privacy page mentions the private colour picks
-- [x] Crawlers: Cloudflare (scotdance.app › Security rules) challenges visitors to competition and dancer pages, except from Canada, Australia, the US, the UK and New Zealand (99% of real use) and South Africa. Added 2026-12-21 as "Challenge crawlers on competition and dancer pages", a **Managed Challenge**, so people get through and scripts mostly don't:
+- [x] `SENTRY_AUTH_TOKEN` in GitHub's secrets and the main checkout's `web/.env.local`
+- [x] scotdance.app's `/.well-known/` is live, so the apps can offer saved passwords and open its links. `assetlinks.json` has the Play app-signing SHA-256
+- [x] The old site is at classic.scotdance.app ([below](#the-old-site))
 
-  ```
-  http.host in {"scotdance.app" "www.scotdance.app"} and not ip.src.country in {"CA" "AU" "US" "GB" "NZ" "ZA"} and not cf.client.bot and (starts_with(http.request.uri.path, "/competitions/") or starts_with(http.request.uri.path, "/dancers/"))
-  ```
+### 2. The web
 
-  - Why: a crawler opened about 76,000 pages on next.scotdance.app from Singapore in four weeks ([analytics.md › Crawlers](analytics.md#crawlers)). v3's pages are all after a `#`, which Cloudflare never sees, so the rule does next to nothing until v4 is on scotdance.app
-  - After the cutover, look at the rule's events, and open a dancer page through a VPN outside those countries: it should check, then load
-  - If a country's dancers start using the app, add its code to the list
-  - Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
-  - It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
-- [x] The old site stays at classic.scotdance.app for a few months, for organisers who'd rather finish a competition where they started it (About's questions link to it). Same database, own hosting site (`scotdance-classic`), never asks to update, hidden from search engines. Deployed 2026-12-21 from the branch `claude/v3-classic-site`; to redeploy, there: `npm ci && npm run build:www` (with `.env.local` from the repo root), then `firebase deploy --config firebase.classic.json --only hosting`. Never without that `--config`: it would replace scotdance.app
-  - On launch day, clear the "Nearly here" banner's `web` link (above) or point it at `https://scotdance.app`: the old site shows it too
-  - To retire it: delete the hosting site and its Cloudflare DNS record, and the question in About
-- [ ] Error reports ([errors.md](errors.md)): `SENTRY_AUTH_TOKEN` in GitHub's secrets and `web/.env.local`, before the store builds. Google's Data safety form has them since 2026-12-21; App Store Connect's (App Privacy › Data Types) wait for release day: they must describe the version that's live, and publishing them is immediate, with no review. When 4.x is released, add **Crash Data** and **Other Diagnostic Data**: used for App Functionality, linked to the user, not for tracking. User ID and Device ID are there already
-- [ ] Emails: set `V4_SITE` to `https://scotdance.app` in `functions/src/utility/emailModel.ts` and deploy the functions, so the store apps' and admin@'s emails link to scotdance.app (`postmark/README.md`)
+From a clean checkout, in this order. Everything after step 2 loads `embed.js` from scotdance.app or links there, so it breaks if it goes first.
 
-Rollback: `develop` still has the v3 app. Check it out, `npm ci && npm run build:www`, then `firebase deploy --only hosting`. Then set `versions/web` back to v3's (3.14.1) in Tools: the v4 deploy set it to v4's, and v3 would ask everyone on the web to update.
+1. [ ] Bump the version, rebase `claude/v4-launch` on `next`, merge it and push. next.scotdance.app deploys; wait for the full E2E run
+2. [ ] `npm run build` at the root (with `web/.env.local`), then `firebase deploy --only hosting:production`. It sets `versions/web` itself, and open v3 tabs offer to reload. Browsers may keep the old page for up to an hour
+3. [ ] Check scotdance.app: signed out and in (a v3 sign-in should carry over), a competition, a dancer, an old `/#/competitions/…` link, `/embed.js` is a script and not a page, `/robots.txt`, and that About's store buttons still open the betas
+4. [ ] `firebase deploy --only functions`: emails from the store apps and to admin@ link to scotdance.app (`V4_SITE`)
+5. [ ] `npm run deploy:connect`
+6. [ ] The other tools: merge `claude/scotdance-app-links` in scotdance-splits, -toolkit, -binder, -entries, -challenge and -connect, and deploy each. Sign in through one of them
+7. [ ] Hide the old site's "Nearly here" banner: delete `production/featureFlags/next-banner/web`. Leave `ios` and `android`: the v3 apps still point at the betas
+8. [ ] Cloudflare: look at the crawler rule's events ([below](#crawlers)), and open a dancer page through a VPN outside its countries: it should check, then load
+
+**To undo it:** Firebase console › Hosting › the `scotdance` site › Release history › roll back to the last v3 release. Then set `versions/web` to `3.15.0` in System admin › Tools (or v3 asks everyone to update), and roll back steps 5 and 6 (they need `embed.js`). The functions can stay.
+
+### 3. The apps: build and submit
+
+Can start before the web launches, as the reviews are the slow part. Both stores hold an approved version until it's released by hand.
+
+1. [ ] Build the launch version from the branch and send it to both betas ([New beta builds](#new-beta-builds)). The store release is this same build, so it has to include the launch branch
+2. [ ] On a real iPhone and Android phone, updating over v3: still signed in, favourites there, splash hides, status bar follows dark mode, Android Back closes sheets, airplane mode opens the last saved data, a saved password is offered
+3. [ ] App Store Connect, a new version:
+   - The build, what's new, and **Manually release this version**
+   - Screenshots and header: `npm run store:header` (about 13 minutes), then `npm run store:upload:ios` ([store-screenshots.md](store-screenshots.md)). Check Header and Search Results › Preview, iPhone and iPad
+   - Privacy Policy URL: `https://scotdance.app/privacy`
+   - App Information › Age Ratings (due 2027-01-15): Social Media **No** (no feed that spreads people's posts), Shared Location **No** (Nearby uses location on the phone only), Dating and Relationships **None**
+   - Submit for review
+4. [ ] Play Console: promote the open testing release to Production, with managed publishing on. Send it for review
+   - The listing is shared by every track, so new art shows to v3 people as soon as it's published: hold `npm run store:upload:android` for release day
+
+### 4. The apps: release day
+
+For each store, as soon as its version is live:
+
+1. [ ] Release it (App Store: Release This Version; Play: Publishing overview › Publish)
+2. [ ] Once the store page shows it, set `versions/ios` or `versions/android` to it in System admin › Tools. Earlier, everyone on v3 is told to get something they can't yet; later, people who have it still see "Share your ideas". It also moves About's button from the beta to the store
+3. [ ] Point that platform's `next-banner` link at the store page, so anyone still on v3 is taken to the update
+4. [ ] App Store only: App Privacy › Data Types, add **Crash Data** and **Other Diagnostic Data** (App Functionality, linked to the user, not for tracking). Publishing is immediate and has to match the live version
+5. [ ] Play only: `npm run store:upload:android`
+
+**To undo it:** a store release can't be taken back, only replaced by a newer version. Play can halt a staged rollout.
+
+### 5. After
+
+- [ ] Watch Sentry and the Help chat daily for the first two weeks
+- [ ] Email the organisers of upcoming competitions, once both apps are out
+- [ ] Delete the old Maps key (v3's web), then close the repo's secret alert
+- [ ] When v3 is retired: the old site, `postmark/v3/`, `functions/src/utility/triggers.ts`, old favourites' keys, App Check enforcement
+
+### What stays on next.scotdance.app
+
+It stays up, deploying from `next` as the preview of the next version, and hidden from search engines.
+
+- AI assistants keep connecting to `https://next.scotdance.app/mcp`: the ones already connected and both directory listings are for that address (`functions/src/mcp/config.ts`). The links they give people open scotdance.app
+- `embed.js` keeps working there, so a tool that hasn't moved yet isn't broken
+- The apps open links to both
+
+### The old site
+
+classic.scotdance.app stays for a few months, for organisers who'd rather finish a competition where they started it (About's questions link to it). Same database, own hosting site (`scotdance-classic`), never asks to update, hidden from search engines.
+
+- To redeploy, on the branch `claude/v3-classic-site`: `npm ci && npm run build:www` (with `.env.local` from the repo root), then `firebase deploy --config firebase.classic.json --only hosting`. Never without that `--config`: it would replace scotdance.app
+- To retire it: delete the hosting site and its Cloudflare DNS record, and the question in About
+
+### Crawlers
+
+Cloudflare (scotdance.app › Security rules) challenges visitors to competition and dancer pages, except from Canada, Australia, the US, the UK and New Zealand (99% of real use) and South Africa. Added 2026-12-21 as "Challenge crawlers on competition and dancer pages", a **Managed Challenge**, so people get through and scripts mostly don't:
+
+```
+http.host in {"scotdance.app" "www.scotdance.app"} and not ip.src.country in {"CA" "AU" "US" "GB" "NZ" "ZA"} and not cf.client.bot and (starts_with(http.request.uri.path, "/competitions/") or starts_with(http.request.uri.path, "/dancers/"))
+```
+
+- Why: a crawler opened about 76,000 pages on next.scotdance.app from Singapore in four weeks ([analytics.md › Crawlers](analytics.md#crawlers)). v3's pages are all after a `#`, which Cloudflare never sees, so the rule does next to nothing until v4 is on scotdance.app
+- After the cutover, look at the rule's events, and open a dancer page through a VPN outside those countries: it should check, then load
+- If a country's dancers start using the app, add its code to the list
+- Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
+- It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
+
+### Building the apps
+
+- `npm run build` at the root builds `web/` and runs `cap sync` (this also clears any live-reload URL). iOS uses Swift Package Manager: open `ios/App/App.xcodeproj` (no workspace, no `pod install`)
+- Vite reads env files from `web/`: without `VITE_GOOGLE_MAPS_API_KEY` in `web/.env.local` the apps ship without venue search
+- The update prompt compares `web/package.json`'s version with `versions/*`; `set-version.js` only bumps the root and native versions, so bump `web/package.json` to match
+- If Xcode's automatic signing can't add Associated Domains to the App ID, turn it on at developer.apple.com
 
 ## Local testing gotchas
 
