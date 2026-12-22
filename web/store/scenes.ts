@@ -20,9 +20,12 @@ export const SCENES: Scene[] = [
   {
     id: 'results',
     path: `/competitions/${TODAY_ID}/results/${TODAY_ID}-grp-world-juv/${TODAY_ID}-dance-fling`,
+    // It opens scrolled to the Fling, which on a short screen hides the title.
+    prepare: (page) => page.evaluate(() => scrollTo(0, 0)),
   },
   { id: 'home', path: '/' },
-  { id: 'schedule', path: `/competitions/${TODAY_ID}/schedule` },
+  // Her final: when it starts, the platform, and where she is in it.
+  { id: 'schedule', path: `/competitions/${TODAY_ID}/schedule/${TODAY_ID}-day3/${TODAY_ID}-day3-b2/${TODAY_ID}-day3-b2-e1` },
   // On Cowal's first day: the calendar lists a competition on the day it starts.
   { id: 'calendar', path: '/competitions?view=calendar', now: '2026-08-27' },
   // Today's placings, then every competition before.

@@ -74,7 +74,8 @@ async function settle(page: Page) {
     await document.fonts.ready
     await Promise.all(
       [...document.images].map((img) =>
-        img.complete ? null : new Promise((r) => (img.onload = img.onerror = r)),
+        // One that isn't drawn never loads, if it's lazy (a hidden avatar).
+        img.complete || !img.getClientRects().length ? null : new Promise((r) => (img.onload = img.onerror = r)),
       ),
     )
   })

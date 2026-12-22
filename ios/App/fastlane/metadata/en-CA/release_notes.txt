@@ -1,0 +1,11 @@
+ScotDance.app is all new, with a fresh look and a lot more in it.
+
+- Favourite a dancer once, and they carry over from one competition to the next.
+- Get an alert when they place, and a reminder the morning they dance.
+- Every dancer has a profile, with all their results in one place.
+- See when and where your dancers are on, right on Home.
+- Organisers can run their competition right in the app.
+
+Already have an account? Sign in as usual. Your favourites are there, and so are any competitions you run.
+
+Questions or ideas? Help & feedback is in the More menu, and a real person answers.

@@ -24,6 +24,23 @@ platform :android do
     )
   end
 
+  desc "Send the release: this checkout's version, already in open testing, to production for a fifth of people, with the store listing's text and images. They're reviewed together. Turn managed publishing on first (Play Console, Publishing overview), or it all goes public once it's approved. `check:true` only checks it, and sends nothing."
+  lane :release do |options|
+    version = JSON.parse(File.read("../../package.json"))["version"]
+    upload_to_play_store(
+      json_key_data: keychain("scotdance-play"),
+      track: "beta",
+      track_promote_to: "production",
+      track_promote_release_status: "inProgress",
+      rollout: "0.2",
+      version_code: version.split(".").map(&:to_i).then { |major, minor, patch| major * 1_000_000 + minor * 1_000 + patch },
+      metadata_path: "./fastlane/metadata/android",
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      validate_only: options[:check] || false,
+    )
+  end
+
   desc "Build a beta bundle (after the version bump and `npm run build` at the root), signed with the upload key from the keychain (app/build.gradle), and send it to open testing, the beta link's track, with the beta notes (metadata/android/en-CA/changelogs/default.txt). Google reviews it first."
   lane :beta do
     gradle(task: "bundle", build_type: "Release")
