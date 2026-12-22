@@ -129,7 +129,7 @@ until each store's update arrives. It's also the safer half: a web launch is und
 
 - [ ] Organiser dry run on next.scotdance.app: submit, approve (sends a real email), invite a second admin, import an Excel sheet, enter results on a phone
 - [ ] Google Cloud: a daily quota cap on the Places API for the Maps key. The key ships in the app, so referrer limits alone can't stop someone reusing it. (It already answers for scotdance.app and refuses other sites: checked 2026-12-22)
-- [ ] Privacy page mentions the private colour picks
+- [x] Privacy page mentions the private dancer colours
 - [x] `SENTRY_AUTH_TOKEN` in GitHub's secrets and the main checkout's `web/.env.local`
 - [x] scotdance.app's `/.well-known/` is live, so the apps can offer saved passwords and open its links. `assetlinks.json` has the Play app-signing SHA-256
 - [x] The old site is at classic.scotdance.app ([below](#the-old-site))
