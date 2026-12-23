@@ -4,7 +4,7 @@ import { ChevronDown } from '@lucide/vue'
 import AdminField from '@/components/admin/AdminField.vue'
 import SaveMark from '@/components/admin/SaveMark.vue'
 import { canEdit, friendlyError } from '@/lib/admin/write'
-import type { SelectOption } from '@/lib/admin/collection'
+import type { HintLink, SelectOption } from '@/lib/admin/collection'
 
 // A native picker (the phone's own wheel or list) that saves on choose.
 
@@ -14,6 +14,7 @@ const props = defineProps<{
   options: SelectOption[]
   save: (value: string | null) => unknown
   hint?: string
+  hintLink?: HintLink
   required?: boolean
   /** Label for the empty choice; omitted when required and already set. */
   placeholder?: string
@@ -61,6 +62,7 @@ async function onChange(e: Event) {
     :label="label"
     :for="id"
     :hint="hint"
+    :hint-link="hintLink"
     :error="error ?? (orphan ? 'This no longer exists. Choose another.' : null)"
     :required="required"
     :hide-label="hideLabel"

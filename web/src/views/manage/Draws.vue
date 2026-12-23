@@ -99,8 +99,12 @@ const anyDraws = computed(() => dances.value.some((d) => stored(d.id).length))
         description="The order dancers go up in each dance. Optional: leave it empty if there’s no draw."
       />
 
-      <EmptyState v-if="!dances.length" :icon="UsersRound" title="No dances for this age group" description="Choose its dances first, on the age group’s page." />
-      <EmptyState v-else-if="!numbers.length" :icon="UsersRound" title="No dancers yet" description="Add dancers with numbers to this age group first." />
+      <EmptyState v-if="!dances.length" :icon="UsersRound" title="No dances yet">
+        <Button variant="primary" :to="{ name: 'manage.groups', params: { competitionId: m.competitionId.value, itemId: groupId } }">Choose dances</Button>
+      </EmptyState>
+      <EmptyState v-else-if="!numbers.length" :icon="UsersRound" :title="dancers.length ? 'No dancers with numbers yet' : 'No dancers yet'">
+        <Button variant="primary" :to="{ name: 'manage.dancers', params: { competitionId: m.competitionId.value } }">Add dancers</Button>
+      </EmptyState>
 
       <template v-else>
         <div class="space-y-2">

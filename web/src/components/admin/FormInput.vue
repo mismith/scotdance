@@ -2,7 +2,7 @@
 import { useId } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import AdminField from '@/components/admin/AdminField.vue'
-import type { SelectOption } from '@/lib/admin/collection'
+import type { HintLink, SelectOption } from '@/lib/admin/collection'
 
 // A plain form control (no autosave) for "add" forms that save on submit.
 
@@ -13,6 +13,7 @@ defineProps<{
   kind?: 'text' | 'textarea' | 'select' | 'url' | 'email' | 'date' | 'datetime-local'
   options?: SelectOption[]
   hint?: string
+  hintLink?: HintLink
   error?: string | null
   required?: boolean
   placeholder?: string
@@ -25,7 +26,7 @@ const base = 'field placeholder:text-muted-foreground w-full rounded-xl px-3 tex
 </script>
 
 <template>
-  <AdminField v-slot="{ describedby }" :label="label" :for="id" :hint="hint" :error="error" :required="required">
+  <AdminField v-slot="{ describedby }" :label="label" :for="id" :hint="hint" :hint-link="hintLink" :error="error" :required="required">
     <textarea
       v-if="kind === 'textarea'"
       :id="id"

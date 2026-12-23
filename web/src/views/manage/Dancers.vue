@@ -69,7 +69,23 @@ const spec: CollectionSpec<MDancer> = {
         return clash ? `${v} is already ${clash.label} in this age group.` : null
       },
     },
-    { key: 'groupId', label: 'Age group', kind: 'select', required: true, half: true, bulk: true, options: groupOptions, placeholder: 'Choose an age group' },
+    {
+      key: 'groupId',
+      label: 'Age group',
+      kind: 'select',
+      required: true,
+      half: true,
+      bulk: true,
+      options: groupOptions,
+      placeholder: 'Choose an age group',
+      // (Getters: this screen is kept while you're away adding some.)
+      get hint() {
+        return m.groups.value.length ? undefined : 'No age groups yet.'
+      },
+      get hintLink() {
+        return m.groups.value.length ? undefined : { label: 'Add age groups', to: { name: 'manage.groups', params: { competitionId: m.competitionId.value } } }
+      },
+    },
     DANCERS,
     { key: 'location', label: 'Location', kind: 'text', placeholder: 'e.g. Calgary, AB' },
     { key: 'title', label: 'Routine', kind: 'text', placeholder: 'e.g. Ghillies Up', optional: true, addLabel: 'a routine' },

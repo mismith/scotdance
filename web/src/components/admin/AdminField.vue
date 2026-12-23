@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { RouterLink } from 'vue-router'
+import type { HintLink } from '@/lib/admin/collection'
 
 // Label, hint and error around any control. The control gets `id` from the
 // `for` prop so the label is clickable and read with it, and binds the slot's
@@ -9,6 +11,8 @@ const props = defineProps<{
   label: string
   for?: string
   hint?: string
+  /** Follows the hint, or the error in its place. */
+  hintLink?: HintLink
   error?: string | null
   required?: boolean
   /** Visually hide the label (it's still read aloud). */
@@ -33,7 +37,7 @@ const describedby = computed(() => (props.error || props.hint ? noteId.value : u
     </div>
     <label v-else :for="$props.for" class="sr-only">{{ label }}</label>
     <slot :describedby="describedby" />
-    <p v-if="error" :id="noteId" class="text-destructive text-sm font-medium" role="alert">{{ error }}</p>
-    <p v-else-if="hint" :id="noteId" class="text-muted-foreground text-sm">{{ hint }}</p>
+    <p v-if="error" :id="noteId" class="text-destructive text-sm font-medium" role="alert">{{ error }}<template v-if="hintLink">{{ ' ' }}<RouterLink :to="hintLink.to" class="text-primary font-semibold">{{ hintLink.label }}</RouterLink></template></p>
+    <p v-else-if="hint" :id="noteId" class="text-muted-foreground text-sm">{{ hint }}<template v-if="hintLink">{{ ' ' }}<RouterLink :to="hintLink.to" class="text-primary font-semibold">{{ hintLink.label }}</RouterLink></template></p>
   </div>
 </template>

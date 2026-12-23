@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useMediaQuery } from '@vueuse/core'
 import { makeDroppable } from '@vue-dnd-kit/core'
 import { Plus } from '@lucide/vue'
@@ -111,6 +112,16 @@ const choices = computed(() => ({
     .map((g) => ({ id: g.id, label: g.label, on: groupIds.value.includes(g.id) })),
   judge: b.judges.value.map((j) => ({ id: j.id, label: j.label, on: judgeIds.value.includes(j.id) })),
 }))
+/** Nothing to pick: why, and where to add some. (A dance nobody's down for takes any age group, so there's only none when there are none at all, or its own were deleted.) */
+const none = computed(() => {
+  const params = { competitionId: b.m.competitionId.value }
+  return {
+    group: b.m.groups.value.length
+      ? { text: 'No age groups do this dance yet.', label: 'Choose age groups', to: { name: 'manage.dances', params: { ...params, itemId: props.danceId } } }
+      : { text: 'No age groups yet.', label: 'Add age groups', to: { name: 'manage.groups', params } },
+    judge: { text: 'No judges yet.', label: 'Add judges', to: { name: 'manage.staff', params } },
+  }
+})
 function flip(kind: 'group' | 'judge', id: string, on: boolean) {
   if (on) void b.removeFromCell(kind, props.location, id)
   else void b.addToCell(kind, props.location, id)
@@ -213,7 +224,8 @@ const LAND = {
         <section v-for="kind in (['group', 'judge'] as const)" :key="kind" class="pb-2 last:pb-[calc(0.5rem+var(--safe-bottom))]">
           <h3 class="text-heading px-4 pt-4 pb-1">{{ kind === 'group' ? 'Age groups' : 'Judges' }}</h3>
           <p v-if="!choices[kind].length" class="text-muted-foreground px-4 py-2 text-sm">
-            {{ kind === 'group' ? 'No age groups do this dance yet.' : 'No judges yet.' }}
+            {{ none[kind].text }}
+            <RouterLink :to="none[kind].to" class="text-primary font-semibold">{{ none[kind].label }}</RouterLink>
           </p>
           <ul class="divide-y">
             <li v-for="c in choices[kind]" :key="c.id">

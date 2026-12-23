@@ -679,6 +679,7 @@ const hasStart = computed(() => !!props.spec.importFirst || !!props.spec.presets
               :kind="f.kind === 'select' ? 'select' : f.kind === 'textarea' ? 'textarea' : f.kind === 'url' ? 'url' : 'text'"
               :options="f.options?.()"
               :hint="noteFor(f)?.(draftText(f.key)) || f.hint"
+              :hint-link="f.hintLink"
               :error="draftErrors[f.key]"
               :required="f.required"
               :placeholder="f.placeholder"
@@ -727,6 +728,7 @@ const hasStart = computed(() => !!props.spec.importFirst || !!props.spec.presets
               :label="f.label"
               :options="f.options?.() ?? []"
               :hint="f.hint"
+              :hint-link="f.hintLink"
               :required="f.required"
               :placeholder="f.placeholder"
               :save="saverFor(current, f)"
@@ -790,6 +792,7 @@ const hasStart = computed(() => !!props.spec.importFirst || !!props.spec.presets
         kind="select"
         :options="scopeOptions"
         :hint="scopeField.hint"
+        :hint-link="scopeField.hintLink"
         :placeholder="scopeField.placeholder"
         required
       />

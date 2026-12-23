@@ -1,5 +1,12 @@
+import type { RouteLocationRaw } from 'vue-router'
 import { at } from '@shared/util'
 import { looksLikeLink, LINK_PROBLEM } from '@shared/links'
+
+/** Where to go to sort something out: "Add categories". */
+export interface HintLink {
+  label: string
+  to: RouteLocationRaw
+}
 
 export interface SelectOption {
   value: string
@@ -18,6 +25,8 @@ export interface FieldSpec {
   kind: 'text' | 'textarea' | 'select' | 'image' | 'url' | 'dancers'
   required?: boolean
   hint?: string
+  /** After the hint, or its error: the way to add what it needs. */
+  hintLink?: HintLink
   placeholder?: string
   inputmode?: 'text' | 'numeric' | 'url'
   options?: () => SelectOption[]

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { dbGet } from './support/emulator'
+import { dbGet, dbSet } from './support/emulator'
 import { removeCompetition, seedCompetition, type SeededCompetition } from './support/seed'
 import { retry } from './support/retry'
 import { barMenuItem, collectErrors, confirmDialog, expectDb, isPhone, navigate, signInOrganiser, toastUndo } from './support/manageData'
@@ -317,6 +317,56 @@ test('after deleting one of everything, the public pages still work', async ({ p
     await page.waitForTimeout(400)
     expect(errors, url).toEqual([])
   }
+})
+
+test('nothing to choose yet: each says so, with the way to add some', async ({ page }) => {
+  for (const path of ['dancers', 'groups', 'categories']) await retry(() => dbSet(data(path), null))
+  await page.goto(manage('/dancers/new'))
+  const form = page.locator('form')
+  await expect(form.getByText('No age groups yet.')).toBeVisible()
+  // The error takes the hint's place, and keeps its link.
+  await form.getByRole('button', { name: 'Add dancer', exact: true }).click()
+  await expect(form.getByText('Age group can’t be empty.')).toBeVisible()
+  await form.getByRole('link', { name: 'Add age groups' }).click()
+  await expect(page).toHaveURL(manage('/groups'))
+
+  await page.getByRole('link', { name: 'Add age group' }).click()
+  await expect(form.getByText('No categories yet.')).toBeVisible()
+  await form.getByRole('link', { name: 'Add categories' }).click()
+  await expect(page).toHaveURL(manage('/categories'))
+  await retry(() => dbSet(data('categories/c1'), { name: 'Primary', _order: 0 }))
+  await expect(row(page, 'Primary')).toBeVisible()
+  // Back on the form, there's one to choose and nothing left to say.
+  await page.goBack()
+  await expect(page).toHaveURL(manage('/groups/new'))
+  await select(form, 'Category').selectOption('Primary')
+  await expect(form.getByText('No categories yet.')).toBeHidden()
+  await expect(form.getByRole('link', { name: 'Add categories' })).toBeHidden()
+})
+
+test('draws: an age group with no dances or no dancers links to where they’re added', async ({ page }) => {
+  const g = comp.groups[0]
+  await retry(() => dbSet(data('dancers'), null))
+  await page.goto(manage(`/groups/${g.id}/draws`))
+  await expect(page.getByText('No dancers yet')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add dancers' })).toHaveAttribute('href', manage('/dancers'))
+  for (const d of comp.dances) await retry(() => dbSet(data(`dances/${d.id}/groupIds/${g.id}`), null))
+  await page.getByRole('link', { name: 'Choose dances' }).click()
+  await expect(page).toHaveURL(manage(`/groups/${g.id}`))
+})
+
+test('phone: the schedule’s list of age groups and judges links to where they’re added', async ({ page }, info) => {
+  test.skip(!isPhone(info), 'picked from a list on touch screens only')
+  await retry(() => dbSet(data('groups'), null))
+  await retry(() => dbSet(data('staff'), null))
+  await page.goto(manage('/schedule'))
+  await page.getByRole('button', { name: /^Add age groups or judges to/ }).first().click()
+  const sheet = page.locator('dialog[open]')
+  await expect(sheet.getByText('No age groups yet.')).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Add age groups' })).toHaveAttribute('href', manage('/groups'))
+  await sheet.getByRole('link', { name: 'Add judges' }).click()
+  await expect(page).toHaveURL(manage('/staff'))
+  await expect(sheet).toHaveCount(0)
 })
 
 test('phone: Back after adding or deleting skips the add form and the deleted item', async ({ page }, info) => {

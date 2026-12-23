@@ -40,7 +40,13 @@ const spec: CollectionSpec<MGroup> = {
       bulk: true,
       placeholder: 'Choose a category',
       options: () => m.categories.value.map((c) => ({ value: c.id, label: c.label })),
-      hint: m.categories.value.length ? undefined : 'Add categories first, under Categories.',
+      // (Getters: this screen is kept while you're away adding some.)
+      get hint() {
+        return m.categories.value.length ? undefined : 'No categories yet.'
+      },
+      get hintLink() {
+        return m.categories.value.length ? undefined : { label: 'Add categories', to: { name: 'manage.categories', params: { competitionId: m.competitionId.value } } }
+      },
     },
     {
       key: 'name',
