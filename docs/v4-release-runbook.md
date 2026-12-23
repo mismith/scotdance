@@ -204,8 +204,9 @@ Since 2026-12-23 v4 is the main code. Steps above that say `next` were written b
 - `develop`: all new work. A push deploys next.scotdance.app and runs the E2E suite. scotdance.app is still deployed by hand
 - `main`: what's released
 - `classic`: v3, for classic.scotdance.app
-- `next`: not used. Render still builds Typesense from it, by hand
-- `render.yaml` on `develop` is v3's on purpose: a change to it there makes Render sync, which can restart search. The one to use is on `next`
+- `next`: not used
+
+A push doesn't touch search: Typesense's Auto-Deploy is off on Render. But a push to `develop` that changes `render.yaml` makes Render apply that file over its own settings, and restart Typesense if something differs (a minute without search, as on 2026-12-23). Keep `autoDeployTrigger: 'off'` in it.
 
 ### The old site
 
