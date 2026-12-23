@@ -103,8 +103,8 @@ const to = (routeName: string) => ({ name: routeName, params: { competitionId: m
           </span>
           <ChevronRight v-if="!props.compact" class="text-muted-foreground size-5 shrink-0" />
         </RouterLink>
-        <!-- Start here: the next step's own button -->
-        <div v-if="!props.compact && next?.id === s.id" class="relative pr-4 pb-3.5 pl-16">
+        <!-- Start here: the next step's own button (for results, it's in Up next, above this list) -->
+        <div v-if="!props.compact && next?.id === s.id && s.id !== 'results'" class="relative pr-4 pb-3.5 pl-16">
           <Button variant="primary" :to="action(s.id).to">{{ action(s.id).label }}</Button>
         </div>
       </li>

@@ -120,8 +120,12 @@ export function useSetup() {
   /** Results needing a touch-up (not counted once the tab is hidden). */
   const toFix = computed(() => (m.resultsHidden.value ? 0 : placeholders.value.length))
 
-  // (Optional steps, like Trophy events, are never the one to do next.)
-  const next = computed<ManageSection | null>(() => MANAGE_STEPS.find((s) => !s.optional && !status.value[s.id]?.done) ?? null)
+  // On the day it's results, while there are any to enter: a step left undone
+  // can wait. (Optional steps, like Trophy events, are never the one to do next.)
+  const next = computed<ManageSection | null>(() => {
+    const id = today.value && m.dancers.value.length && carryOn.value ? 'results' : undefined
+    return MANAGE_STEPS.find((s) => (id ? s.id === id : !s.optional && !status.value[s.id]?.done)) ?? null
+  })
 
   /** What to do about a step that isn't done: the button that does it. */
   function action(id: string): { label: string; to: RouteLocationRaw } {

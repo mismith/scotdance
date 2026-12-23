@@ -211,13 +211,14 @@ test('on competition day, Manage leads straight to results: two taps from the li
     await page.getByRole('link', { name: 'Enter results' }).first().click()
     await expect(page).toHaveURL(new RegExp(`/competitions/${comp.id}/manage/results$`))
 
-    // On the Overview, the line under the name carries on where entry left off:
+    // On the Overview, it's what's up next, carrying on where entry left off:
     // the schedule's first age group with nothing in yet (Primary 7 & 8 has
     // results; the next on its platform's list is Beginner).
     await page.goto(`/competitions/${comp.id}/manage`)
-    const carryOn = page.getByRole('main').getByRole('link', { name: /^Enter results Carry on/ })
-    await expect(carryOn).toContainText('Carry on:')
-    await carryOn.click()
+    const upNext = page.getByRole('main').locator('section').filter({ has: page.getByRole('heading', { name: 'Up next' }) })
+    await expect(upNext).toContainText('Carry on:')
+    await expect(page.getByRole('navigation', { name: 'Manage sections' }).first().getByRole('link', { name: /Results\s*Next/ })).toBeVisible()
+    await upNext.getByRole('link', { name: 'Enter results' }).click()
     await expect(page).toHaveURL(new RegExp(`/manage/results/${comp.id}-grp-`))
   } finally {
     await Promise.all([removeCompetition(comp.id), dbRemove(`users:permissions/${org.id}`)])

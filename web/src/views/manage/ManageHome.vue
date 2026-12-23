@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Trophy } from '@lucide/vue'
+import { ChevronRight } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DemoWelcome from '@/components/admin/DemoWelcome.vue'
 import SectionNav from '@/components/admin/SectionNav.vue'
@@ -28,7 +28,11 @@ const visibility = computed(() => {
   // Nobody else ever sees the demo, whatever its switches say.
   return m.competitionId.value === DEMO_ID && c.value?.listed ? { ...v, line: `on a real competition, ${v.line}` } : v
 })
-const results = computed(() => ({ name: 'manage.results', params: { competitionId: m.competitionId.value } }))
+const detail = computed(() => {
+  if (!next.value) return ''
+  if (next.value.id === 'results' && today.value && carryOn.value) return `Carry on: ${carryOn.value.label}`
+  return status.value[next.value.id]?.detail ?? next.value.blurb
+})
 </script>
 
 <template>
@@ -37,20 +41,6 @@ const results = computed(() => ({ name: 'manage.results', params: { competitionI
     <header class="space-y-1">
       <h1 class="text-display">{{ c?.name || 'Untitled competition' }}</h1>
       <p class="text-muted-foreground text-callout font-medium">{{ c?.date ? formatLongDate(c.date) : 'No date yet' }}</p>
-      <!-- On the day, the line under the name is the way into results
-           entry, at the dance to carry on with, then who can see it. -->
-      <RouterLink
-        v-if="today"
-        :to="carryOn?.to ?? results"
-        class="press-row focus-inset -mx-2 flex min-h-12 items-center gap-3 rounded-xl px-2 py-1"
-      >
-        <Trophy class="text-live size-6 shrink-0" stroke-width="1.75" aria-hidden="true" />
-        <span class="min-w-0 flex-1">
-          <span class="text-primary block text-base font-semibold">Enter results</span>
-          <span class="text-muted-foreground block truncate text-sm">{{ carryOn ? `Carry on: ${carryOn.label}` : 'Everything’s entered so far' }}</span>
-        </span>
-        <ChevronRight class="text-muted-foreground size-5 shrink-0" />
-      </RouterLink>
       <p class="text-muted-foreground flex items-start gap-1.5 text-base">
         <component :is="visibility.icon" class="mt-1 size-4 shrink-0" aria-hidden="true" />
         <span><span class="text-foreground font-semibold">{{ visibility.label }}:</span> {{ visibility.line }}</span>
@@ -75,21 +65,22 @@ const results = computed(() => ({ name: 'manage.results', params: { competitionI
       />
     </section>
 
-    <!-- With the steps in the sidebar, the Overview says what's next and what needs fixing instead. -->
-    <template v-if="sidebar">
-      <!-- (On the day, results entry is already the line under the name.) -->
-      <section v-if="next && !(today && next.id === 'results')" class="space-y-3">
-        <h2 class="text-heading">Up next</h2>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <component :is="next.icon" class="text-primary size-6 shrink-0" stroke-width="1.75" aria-hidden="true" />
-          <span class="min-w-0 flex-1">
-            <span class="block text-base font-semibold">{{ next.title }}</span>
-            <span class="text-muted-foreground block text-sm">{{ status[next.id]?.detail ?? next.blurb }}</span>
-          </span>
-          <Button variant="primary" :to="action(next.id).to">{{ action(next.id).label }}</Button>
-        </div>
-      </section>
+    <!-- What to do now: on the day, the next result to enter. (On phones the
+         steps below carry the button for anything else that's next.) -->
+    <section v-if="next && (sidebar || next.id === 'results')" class="space-y-3">
+      <h2 class="text-heading">Up next</h2>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <component :is="next.icon" class="text-primary size-6 shrink-0" stroke-width="1.75" aria-hidden="true" />
+        <span class="min-w-0 flex-1 basis-48">
+          <span class="block text-base font-semibold">{{ next.title }}</span>
+          <span class="text-muted-foreground block text-sm">{{ detail }}</span>
+        </span>
+        <Button variant="primary" class="max-sm:w-full" :to="action(next.id).to">{{ action(next.id).label }}</Button>
+      </div>
+    </section>
 
+    <!-- With the steps in the sidebar, the Overview says what needs fixing instead. -->
+    <template v-if="sidebar">
       <section v-if="problems.length" class="space-y-3">
         <h2 class="text-heading">To fix</h2>
         <ul class="rows-engraved -mx-4 [--inset:2.125rem] [--inset-end:1rem]">
