@@ -10,7 +10,7 @@ ADR 0003 for the aggregates.
   both betas; next.scotdance.app has 4.0.12.
 - Next is [Phase 3: launch](#phase-3-launch), over the Christmas break: the web first, then the apps. No competition
   is listed between December 18 and January 16.
-- The web is live on scotdance.app since 2026-12-22, and so is 4.0.13 on Google Play. The App Store is reviewing it.
+- Everything is live: the web on scotdance.app and 4.0.13 on Google Play since 2026-12-22, and 4.0.13 on the App Store since 2026-12-23.
 
 ## Phase 0: code onto `next`
 
@@ -175,9 +175,9 @@ Submit only once scotdance.app is v4: reviewers open its privacy and support pag
 
 For each store, as soon as its version is live:
 
-1. [ ] Nothing to press: it's released on approval. Watch for the stores' emails
-2. [ ] Once the store page shows it, set `versions/ios` or `versions/android` to it in System admin › Tools. Earlier, everyone on v3 is told to get something they can't yet; later, people who have it still see "Share your ideas". It also moves About's button from the beta to the store
-3. [ ] Point that platform's `next-banner` link at the store page, so anyone still on v3 is taken to the update
+1. [x] Nothing to press: it's released on approval. Watch for the stores' emails
+2. [x] Once the store page shows it, set `versions/ios` or `versions/android` to it in System admin › Tools. Earlier, everyone on v3 is told to get something they can't yet; later, people who have it still see "Share your ideas". It also moves About's button from the beta to the store
+3. [x] Point that platform's `next-banner` link at the store page, so anyone still on v3 is taken to the update
 4. [x] App Store only: App Privacy lists **Crash Data** and **Other Diagnostic Data** (done early, 2026-12-22, as the release goes out on approval)
 
 **To undo it:** a store release can't be taken back, only replaced by a newer version.
