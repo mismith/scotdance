@@ -1,8 +1,10 @@
-name: Test and deploy
+name: Deploy and test
 
-# A push to main runs the unit tests and the Playwright suite, and if both pass
-# puts the web app on scotdance.app. A push to a ci/ branch, or a run by hand
-# elsewhere, only tests. Functions, rules and the store apps go out by hand.
+# A push to main puts the web app on scotdance.app straight away (if it builds:
+# that includes the type check). The unit tests and the Playwright suite run
+# alongside and don't hold it up, so a failure means look at what's live. A push
+# to a ci/ branch, or a run by hand elsewhere, only tests. Functions, rules and
+# the store apps go out by hand.
 on:
   push:
     branches:
@@ -13,12 +15,11 @@ on:
       - '**.md'
   workflow_dispatch:
 
-concurrency:
-  group: deploy-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   unit:
+    concurrency:
+      group: unit-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -43,6 +44,9 @@ jobs:
   # The app's Playwright suite (web/e2e) against the Firebase emulators and a
   # Typesense of its own. The old app's Cypress suite is on the classic branch.
   e2e:
+    concurrency:
+      group: e2e-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # The suite is written on Edmonton time, and two specs set the browser to
@@ -126,9 +130,10 @@ jobs:
           path: web/test-results/
           retention-days: 7
 
+  # One at a time, in order: a newer push waits for the one going out.
   deploy:
-    needs: [unit, e2e]
     if: github.ref == 'refs/heads/main'
+    concurrency: deploy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
