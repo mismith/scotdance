@@ -27,7 +27,7 @@ const benefits = computed(() => {
   if (r?.reason === 'submit') return []
   const first = r?.reason === 'follow' ? r.name?.split(' ')[0] : undefined
   return [
-    first ? `See ${first}’s day on your Home screen` : 'See your dancers’ day on your Home screen',
+    first ? `${first}’s competitions on Home` : 'Your dancers’ competitions on Home',
     'Get an alert when placings are posted',
     'Your dancers on every device',
   ]
