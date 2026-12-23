@@ -9,6 +9,9 @@
       "showSpinner": false,
       "launchFadeOutDuration": 0
     },
+    "SystemBars": {
+      "insetsHandling": "css"
+    },
     "FirebaseMessaging": {
       "presentationOptions": []
     }

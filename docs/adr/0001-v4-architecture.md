@@ -70,10 +70,15 @@ This sidesteps bundling two SPAs into the native shell and lets the consumer app
 
 At cutover, update `capacitor.config.json`: `webDir: "web/dist"` (currently `"www"`). Capacitor 8's framework detection uses `dist` for Vite projects, matching the new app's default output.
 
-**Toolchain requirements introduced by the v3.x Capacitor 8 bump** (apply now, before v4):
+**Toolchain requirements** (Capacitor 9, December 2026):
 - Node.js 22+
-- Xcode 26.0+ for iOS builds (deployment target iOS 17: the web app needs Safari 17, for popovers)
-- Android Studio Otter 2025.2.1+ (minSdk 24, compileSdk 36, AGP 8.13, Gradle 8.14.3)
+- Xcode 27+ for iOS builds (deployment target iOS 17: the web app needs Safari 17, for popovers)
+- Android Studio 2026.1.4+, or SDK Platform 37 with Build Tools 36 (minSdk 26, compileSdk 37, AGP 9.4.1, Gradle 9.8.2)
+
+**Kept from Capacitor 8 on purpose** (`cap migrate` changes these, so check them after running it):
+- `AppDelegate`, `SceneDelegate` and `Main.storyboard`, not the new SwiftUI `App.swift`: that starts a plain bridge view controller without our `PluginViewController`, and can lose the notification tap that opened the app (ionic-team/capacitor#8770).
+- `SystemBars.insetsHandling: "css"`, which our `--safe-area-inset-*` styles read. The default is now `native`.
+- `minifyEnabled false`: R8 hasn't been tested with our plugins.
 
 ### 8. Consumer-side write surface for v4
 
