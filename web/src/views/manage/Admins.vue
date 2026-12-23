@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { get, onValue } from 'firebase/database'
 import { MailX } from '@lucide/vue'
+import DemoOnly from '@/components/admin/DemoOnly.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import AdminsPanel from '@/components/admin/AdminsPanel.vue'
 import SectionHeader from '@/components/admin/SectionHeader.vue'
@@ -74,8 +75,10 @@ const panel = ref<{ count: number } | null>(null)
       v-if="m.competitionId.value === DEMO_ID"
       :icon="MailX"
       title="The demo doesn’t send invites"
-      description="On a real competition, invite people here by email to help you manage it."
-    />
+    >
+      <template #title><DemoOnly>The demo doesn’t send invites</DemoOnly></template>
+      <template #description><DemoOnly>On a real competition, invite people here by email to help you manage it.</DemoOnly></template>
+    </EmptyState>
     <AdminsPanel
       v-else
       ref="panel"

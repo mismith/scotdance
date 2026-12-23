@@ -10,7 +10,7 @@ const crisp = useCrisp()
 </script>
 
 <template>
-  <section aria-labelledby="demo-welcome" class="bg-foreground text-background space-y-3 rounded-2xl p-4 text-sm [&_svg]:size-5 [&_svg]:shrink-0">
+  <section aria-labelledby="demo-welcome" class="bg-demo-fill space-y-3 text-white rounded-2xl p-4 text-sm [&_svg]:size-5 [&_svg]:shrink-0">
     <h2 id="demo-welcome" class="flex items-center gap-3 text-lg font-bold"><FlaskConical aria-hidden="true" />Welcome to the demo</h2>
     <p>This is a made-up competition, halfway through its day. You can’t break anything: only you can see it, and it starts afresh each day.</p>
     <ul class="space-y-2 [&>li]:flex [&>li]:gap-3">
@@ -25,6 +25,6 @@ const crisp = useCrisp()
         </span>
       </li>
     </ul>
-    <button type="button" class="press bg-background text-foreground min-h-11 rounded-full px-5 font-semibold" @click="demoWelcomed = true">Got it</button>
+    <button type="button" class="press text-demo-fill min-h-11 bg-white rounded-full px-5 font-semibold" @click="demoWelcomed = true">Got it</button>
   </section>
 </template>

@@ -8,6 +8,7 @@ import { ChevronRight, ExternalLink, FileUp, Landmark, Lock, Plus, Trash2 } from
 import AdminMark from '@/components/AdminMark.vue'
 import Button from '@/components/ui/Button.vue'
 import Checkbox from '@/components/ui/Checkbox.vue'
+import DemoOnly from '@/components/admin/DemoOnly.vue'
 import MovingList from '@/components/admin/MovingList.vue'
 import SectionHeader from '@/components/admin/SectionHeader.vue'
 import TextField from '@/components/admin/TextField.vue'
@@ -557,7 +558,7 @@ async function deleteCompetition() {
       </section>
 
       <p v-if="demo" class="text-muted-foreground text-sm">
-        On a real competition, this page also finds your venue on the map, links competitions held together, and lists its organisations.
+        <DemoOnly>On a real competition, this page also finds your venue on the map, links competitions held together, and lists its organisations.</DemoOnly>
       </p>
       <LinkedCompetitions v-if="!demo" />
 

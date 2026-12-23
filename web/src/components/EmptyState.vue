@@ -38,9 +38,9 @@ withDefaults(
       <component :is="icon" :class="size === 'inline' ? 'size-5' : 'size-6'" />
     </div>
     <div class="space-y-1.5">
-      <div :class="size === 'inline' ? 'text-heading' : 'text-title'">{{ title }}</div>
-      <p v-if="description" class="text-muted-foreground mx-auto max-w-sm text-base">
-        {{ description }}
+      <div :class="size === 'inline' ? 'text-heading' : 'text-title'"><slot name="title">{{ title }}</slot></div>
+      <p v-if="description || $slots.description" class="text-muted-foreground mx-auto max-w-sm text-base">
+        <slot name="description">{{ description }}</slot>
       </p>
     </div>
     <slot name="body" />

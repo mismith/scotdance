@@ -38,6 +38,9 @@
   --color-done: var(--done);
   --color-done-foreground: var(--done-foreground);
   --color-live: var(--live);
+  /* The demo competition: its strip, and words only it has (DemoNote, DemoOnly) */
+  --color-demo: var(--demo);
+  --color-demo-fill: var(--demo-fill);
   --color-live-paper: var(--live-paper);
   --color-on-dancer: var(--on-dancer);
   /* Schedule builder blocks: dances, age groups and judges each keep one hue,
@@ -153,6 +156,8 @@
   /* Live and today: hot pink, kept apart from the red of following. */
   --live: #c8166a;
   --live-paper: #fde7f1;
+  --demo: #7a45c4;
+  --demo-fill: #5f34a3;
   --paper: #ffffff;
   --paper-edge: #c9d0d8;
   --dance: oklch(0.76 0.12 195);
@@ -268,6 +273,8 @@
   --done-foreground: #86dda0;
   --live: #ff6eb0;
   --live-paper: #3d1430;
+  --demo: #b795f0;
+  --demo-fill: #6a3fb5;
   --paper: #f7f5ef;
   --paper-edge: #f7f5ef;
   --dance-muted: oklch(0.25 0.05 195);
