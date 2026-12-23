@@ -27,12 +27,18 @@ const PLACES: Record<string, { country: string; towns: string[] }> = {
   GB: { country: 'GB', towns: ['Stirling', 'Edinburgh', 'Inverness', 'Glasgow', 'Perth', 'Aberdeen'] },
   IE: { country: 'IE', towns: ['Kilkenny', 'Dublin', 'Cork', 'Galway', 'Limerick', 'Waterford'] },
   AU: { country: 'AU', towns: ['Ballarat, VIC', 'Melbourne, VIC', 'Sydney, NSW', 'Geelong, VIC', 'Brisbane, QLD', 'Adelaide, SA'] },
+  'Australia/Sydney': { country: 'AU', towns: ['Newcastle, NSW', 'Sydney, NSW', 'Canberra, ACT', 'Wollongong, NSW', 'Orange, NSW', 'Maitland, NSW'] },
+  'Australia/Brisbane': { country: 'AU', towns: ['Toowoomba, QLD', 'Brisbane, QLD', 'Gold Coast, QLD', 'Ipswich, QLD', 'Cairns, QLD', 'Townsville, QLD'] },
+  'Australia/Adelaide': { country: 'AU', towns: ['Mount Gambier, SA', 'Adelaide, SA', 'Melbourne, VIC', 'Gawler, SA', 'Murray Bridge, SA', 'Victor Harbor, SA'] },
+  'Australia/Perth': { country: 'AU', towns: ['Bunbury, WA', 'Perth, WA', 'Fremantle, WA', 'Mandurah, WA', 'Albany, WA', 'Geraldton, WA'] },
   NZ: { country: 'NZ', towns: ['Timaru', 'Christchurch', 'Auckland', 'Dunedin', 'Invercargill', 'Hamilton'] },
   ZA: { country: 'ZA', towns: ['Benoni', 'Johannesburg', 'Durban', 'Pretoria', 'Cape Town', 'Pietermaritzburg'] },
 }
+// American zones that would otherwise go by the device's language.
+const ZONES: Record<string, string> = { 'America/New_York': 'US', 'America/Detroit': 'US', 'America/Phoenix': 'America/Denver' }
 function near() {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-  return PLACES[zone] ?? PLACES[guessUserCountry() ?? 'CA'] ?? PLACES.CA
+  return PLACES[ZONES[zone] ?? zone] ?? PLACES[guessUserCountry() ?? 'CA'] ?? PLACES.CA
 }
 
 /** What it's called: after whoever's looking, when their name is known. */
