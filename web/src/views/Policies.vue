@@ -71,6 +71,7 @@ watch(() => route.hash, toSection)
           <li>
             Your favourites, alerts and dancer colours, which are private to you.
           </li>
+          <li>When you last opened the demo competition, if you have. What you do in it stays on your device.</li>
           <li>
             All of it is kept until you delete your account, any time, on your
             <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.

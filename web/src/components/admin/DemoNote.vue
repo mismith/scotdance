@@ -25,6 +25,8 @@ watch(
   { immediate: true },
 )
 
+watch(() => me.record, me.noteDemo, { immediate: true })
+
 async function restart() {
   const ok = await confirm({
     title: 'Start again?',

@@ -89,7 +89,7 @@ const browse = [
         <li v-if="!inManage">
           <SidebarLink :to="{ name: 'competitions.add' }" :icon="SquarePlus" label="Add a competition" :state="state(name === 'competitions.add')" />
         </li>
-        <!-- (The demo is open to anyone, and its sections go here.) -->
+        <!-- (The demo is open to anyone with an account, and its sections go here.) -->
         <li v-if="me.canManageAny || demoOpen">
           <SidebarLink
             :to="{ name: 'manage.competitions' }"

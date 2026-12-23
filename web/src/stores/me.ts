@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { onValue, ref as dbRef, update } from 'firebase/database'
+import { onValue, ref as dbRef, serverTimestamp, update } from 'firebase/database'
 import { database } from '@/firebase'
 import { DEMO_ID } from '@/lib/demo/store'
+import { isSameDay } from '@/lib/format'
 import { onValueSaved } from '@/lib/offline'
 import { useAuthStore } from './auth'
 
@@ -12,6 +13,8 @@ export interface MeRecord {
   email?: string
   displayName?: string
   photoURL?: string
+  /** When they last opened the demo competition (ADR 0022). */
+  demoAt?: number
 }
 
 interface PermissionsRecord {
@@ -35,7 +38,7 @@ export const useMeStore = defineStore('me', () => {
   const photoURL = computed(() => record.value?.photoURL ?? auth.user?.photoURL ?? null)
 
   const isAdmin = computed(() => permissions.value?.admin === true)
-  /** (Anyone can manage the demo, signed in or not.) */
+  /** (Anyone with an account can manage the demo: the router and ManageLayout ask for one.) */
   function hasCompetitionPerm(id: string) {
     return id === DEMO_ID || isAdmin.value || permissions.value?.competitions?.[id] === true
   }
@@ -111,8 +114,15 @@ export const useMeStore = defineStore('me', () => {
     { immediate: true },
   )
 
+  /** They've opened the demo: noted on their account, once a day (System admin › Users). Nothing they do in it is. */
+  function noteDemo() {
+    if (!auth.uid || !record.value || (record.value.demoAt && isSameDay(record.value.demoAt))) return
+    void update(dbRef(database, `${NAMESPACE}/users/${auth.uid}`), { demoAt: serverTimestamp() }).catch(() => {})
+  }
+
   return {
     record,
+    noteDemo,
     displayName,
     email,
     photoURL,

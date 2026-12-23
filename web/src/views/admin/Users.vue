@@ -3,7 +3,7 @@ import Avatar from '@/components/Avatar.vue'
 import { computed, onScopeDispose, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { get, onValue } from 'firebase/database'
-import { ChevronRight, Plus, UserCog } from '@lucide/vue'
+import { ChevronDown, ChevronRight, FlaskConical, Plus, UserCog } from '@lucide/vue'
 import AdminMark from '@/components/AdminMark.vue'
 import Button from '@/components/ui/Button.vue'
 import Dialog from '@/components/Dialog.vue'
@@ -15,7 +15,6 @@ import SearchField from '@/components/admin/SearchField.vue'
 import SectionHeader from '@/components/admin/SectionHeader.vue'
 import TextField from '@/components/admin/TextField.vue'
 import SwitchField from '@/components/admin/SwitchField.vue'
-import Segmented from '@/components/ui/Segmented.vue'
 import VisibilityChip from '@/components/VisibilityChip.vue'
 import { useSplit } from '@/composables/admin/useWide'
 import { useCompetitions } from '@/composables/useCompetitions'
@@ -36,6 +35,7 @@ interface UserRecord {
   email?: string
   displayName?: string
   photoURL?: string
+  demoAt?: number
 }
 interface Perms {
   admin?: boolean
@@ -65,10 +65,12 @@ get(dataRef('users:tools'))
   .then((snap) => (toolLinks.value = (snap.val() ?? {}) as Record<string, unknown>))
   .catch(() => {})
 const toolsOf = (id: string) => linkedTools(toolLinks.value[id])
-const toolFilter = ref<'all' | Audience>('all')
+const toolFilter = ref<'all' | 'demo' | Audience>('all')
 const toolOptions = [
-  { value: 'all' as const, label: 'All' },
-  ...(Object.keys(TOOLS) as Audience[]).map((value) => ({ value, label: TOOLS[value].name })),
+  { value: 'all' as const, label: 'Everyone' },
+  ...(Object.keys(TOOLS) as Audience[]).map((value) => ({ value, label: `Uses ${TOOLS[value].name}` })),
+  // Who's opened the demo competition (ADR 0022), latest first
+  { value: 'demo' as const, label: 'Opened the demo' },
 ]
 
 const perms = ref<Record<string, Perms>>({})
@@ -83,11 +85,12 @@ const query = ref('')
 const filtered = computed(() => {
   const q = query.value.trim().toLowerCase()
   const tool = toolFilter.value
-  return users.value.filter(
+  const list = users.value.filter(
     (u) =>
-      (tool === 'all' || toolsOf(u.id).some((t) => t.tool === tool)) &&
+      (tool === 'all' || (tool === 'demo' && !!u.demoAt) || toolsOf(u.id).some((t) => t.tool === tool)) &&
       (!q || `${u.email ?? ''} ${u.displayName ?? ''}`.toLowerCase().includes(q)),
   )
+  return tool === 'demo' ? list.sort((a, b) => b.demoAt! - a.demoAt!) : list
 })
 const shown = computed(() => filtered.value.slice(0, 200))
 
@@ -180,7 +183,12 @@ function pick(id: string) {
     <template #list>
       <div class="paper sticky top-(--chrome-top) z-10 p-4 md:top-0">
         <SectionHeader title="Users" :count="(toolFilter === 'all' && !query ? users.length : filtered.length) || null">
-          <Segmented v-model="toolFilter" label="Show" :options="toolOptions" />
+          <span class="relative block">
+            <select v-model="toolFilter" aria-label="Show" class="field h-11 w-full appearance-none rounded-xl pr-9 pl-3 text-callout">
+              <option v-for="o in toolOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+            </select>
+            <ChevronDown class="text-muted-foreground pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2" aria-hidden="true" />
+          </span>
           <SearchField v-model="query" label="Search users" placeholder="Search by email or name" />
         </SectionHeader>
       </div>
@@ -199,6 +207,7 @@ function pick(id: string) {
               <span class="block truncate text-base font-medium">{{ u.displayName || u.email || 'No name' }}</span>
               <span v-if="u.displayName && u.email" class="text-muted-foreground block truncate text-sm">{{ u.email }}</span>
             </span>
+            <span v-if="toolFilter === 'demo'" class="text-muted-foreground text-sm">{{ toolDate(u.demoAt) }}</span>
             <span v-if="toolsOf(u.id).length" class="flex -space-x-1">
               <img v-for="t in toolsOf(u.id)" :key="t.tool" :src="TOOLS[t.tool].icon" :alt="TOOLS[t.tool].name" class="ring-background size-5 rounded-[0.3rem] ring-2" />
             </span>
@@ -257,6 +266,11 @@ function pick(id: string) {
               <Button variant="plain" class="text-destructive!" :busy="unlinking === tool" @click="unlink(tool)">Unlink</Button>
             </li>
           </MovingList>
+        </section>
+
+        <section v-if="current.demoAt" class="space-y-2">
+          <h3 class="text-heading">Demo</h3>
+          <p class="flex items-center gap-2 text-base"><FlaskConical class="text-muted-foreground size-5" aria-hidden="true" /> Last opened {{ toolDate(current.demoAt) }}</p>
         </section>
       </div>
       <EmptyState v-else-if="loaded" :icon="UserCog" title="This account isn’t here" />

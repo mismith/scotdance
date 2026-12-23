@@ -41,11 +41,11 @@ onMounted(async () => {
 })
 
 type Access = 'checking' | 'signed-out' | 'denied' | 'missing' | 'ok'
+const demo = computed(() => competitionId.value === DEMO_ID)
 const access = computed<Access>(() => {
-  if (competitionId.value === DEMO_ID) return m.loaded.value ? 'ok' : 'checking'
   if (!authReady.value) return 'checking'
   if (!auth.isSignedIn) return 'signed-out'
-  if (!me.permissionsLoaded) return 'checking'
+  if (!me.permissionsLoaded && !demo.value) return 'checking'
   if (!me.hasCompetitionPerm(competitionId.value)) return 'denied'
   if (!m.loaded.value) return 'checking'
   if (!m.exists.value) return 'missing'
@@ -63,6 +63,8 @@ usePageTitle(() => [route.meta.title as string | undefined, section.value?.title
 // side by side, so it leaves Manage. So does any page you can't use.
 const up = computed<ManageBack>(() => {
   const cid = competitionId.value
+  // (Its own pages need signing in too.)
+  if (demo.value && access.value === 'signed-out') return { to: { name: 'home' }, label: 'Home' }
   const leave = { to: { name: 'competition.info', params: { competitionId: cid } }, label: name.value }
   if (sidebar.value || ['signed-out', 'denied', 'missing'].includes(access.value)) return leave
   if (backOverride.value) return backOverride.value
@@ -172,7 +174,7 @@ const sectionTitle = provideSectionTitle()
 
     <div class="flex flex-1 pt-(--chrome-top) md:min-h-0 md:overflow-hidden">
       <div class="flex min-w-0 flex-1 flex-col">
-        <DemoNote v-if="competitionId === DEMO_ID" class="mx-4 mt-3 shrink-0" />
+        <DemoNote v-if="demo && access !== 'signed-out'" class="mx-4 mt-3 shrink-0" />
         <main class="min-h-0 min-w-0 flex-1 md:overflow-y-auto">
           <div v-if="access === 'checking'" class="mx-auto max-w-3xl space-y-4 p-4" aria-busy="true">
             <span class="sr-only">Loading…</span>
@@ -183,8 +185,8 @@ const sectionTitle = provideSectionTitle()
           <template v-else-if="access === 'signed-out'">
             <EmptyState
               :icon="LogIn"
-              title="Sign in to manage this competition"
-              description="Organisers and the admins they invite can edit a competition after signing in."
+              :title="demo ? 'Sign in to try the demo' : 'Sign in to manage this competition'"
+              :description="demo ? 'A made-up competition you can change however you like. Only you can see it.' : 'Organisers and the admins they invite can edit a competition after signing in.'"
             />
             <div class="flex justify-center">
               <Button variant="primary" size="lg" @click="auth.openLogin()">Sign in</Button>

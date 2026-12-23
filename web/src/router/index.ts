@@ -549,6 +549,12 @@ router.beforeEach(async (to) => {
   }
 })
 
+// The demo needs an account, like the rest of Manage, which is where it asks for one.
+router.beforeEach(async (to) => {
+  if (to.params.competitionId !== DEMO_ID || to.matched.some((r) => r.meta.admin)) return
+  if (!(await getCurrentUser())) return { name: 'manage', params: { competitionId: DEMO_ID } }
+})
+
 trackCompetitionEntry(router)
 
 router.beforeResolve(async (to) => {

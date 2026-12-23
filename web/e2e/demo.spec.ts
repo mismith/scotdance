@@ -1,13 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dbGet, dbSet, ensureUser, signIn, uid } from './support/emulator'
+import { dbGet, dbSet, ensureUser, grantSystemAdmin, signIn, uid } from './support/emulator'
 
-// The demo competition (ADR 0022), at /demo: anyone can run it, signed in or
-// not, and none of it ever leaves the browser.
+// The demo competition (ADR 0022), at /demo: anyone with an account can run it,
+// and none of it ever leaves the browser.
 
 const NAME = 'Demo Championship'
 
 // It's held near whoever's looking, by their time zone.
 test.use({ timezoneId: 'America/Edmonton' })
+
+let email: string
+let userId: string
+test.beforeEach(async ({ page }) => {
+  email = `${uid('organiser')}@example.com`
+  userId = await ensureUser(email)
+  await signIn(page, email)
+})
 
 /** Everything the page sends to the database, functions or storage. */
 function watchServer(page: Page, app = 'http://localhost:5273') {
@@ -44,7 +52,7 @@ async function changeIt(page: Page, name: string) {
   await expect(field).toHaveValue(name)
 }
 
-test('signed out: change it, see it as everyone would, and start it again', async ({ page, baseURL }) => {
+test('change it, see it as everyone would, and start it again', async ({ page, baseURL }) => {
   const sent = watchServer(page, baseURL)
   const name = `Sandra ${uid('demo')}`
   await changeIt(page, name)
@@ -69,9 +77,6 @@ test('signed out: change it, see it as everyone would, and start it again', asyn
 })
 
 test('listed and published, it’s still nowhere anyone else could see it', async ({ page, browser, baseURL }) => {
-  const email = `${uid('organiser')}@example.com`
-  const userId = await ensureUser(email)
-  await signIn(page, email)
   const sent = watchServer(page, baseURL)
   const name = `Sandra ${uid('demo')}`
   await changeIt(page, name)
@@ -88,6 +93,8 @@ test('listed and published, it’s still nowhere anyone else could see it', asyn
   const traces = [name, NAME, 'Orla Finch', 'Thistle Hall', 'demo-championship']
   expect(traces.filter((trace) => all.includes(trace))).toEqual([])
   expect(await dbGet(`users:permissions/${userId}`)).toBeNull()
+  // All that's kept is when they opened it.
+  expect(Object.keys((await dbGet(`users/${userId}`)) as object).sort()).toEqual(['demoAt', 'email'])
 
   // Nor in your own lists, or in search.
   await page.goto('/manage')
@@ -101,20 +108,56 @@ test('listed and published, it’s still nowhere anyone else could see it', asyn
 
   // Another device has its own, as it began.
   const other = await (await browser.newContext()).newPage()
+  await signIn(other, email)
   await other.goto('/demo')
   await expect(other.getByRole('heading', { level: 1, name: NAME })).toBeVisible()
   await other.context().close()
 })
 
-test('signed in, it’s named after you', async ({ page }) => {
-  const email = `${uid('organiser')}@example.com`
-  await dbSet(`users/${await ensureUser(email)}/displayName`, 'Morag Tester')
-  await signIn(page, email)
+test('it’s named after you', async ({ page }) => {
+  await dbSet(`users/${userId}/displayName`, 'Morag Tester')
   await page.goto('/demo')
   await expect(page.getByRole('heading', { level: 1, name: 'Morag’s Demo Championship' })).toBeVisible()
   await page.goto('/competitions/demo-championship/info')
   await expect(page.getByRole('heading', { level: 1, name: 'Morag’s Demo Championship' })).toBeVisible()
   await expect(page.getByText('Canmore, AB').first()).toBeVisible()
+})
+
+test('it needs an account, and carries on once signed in', async ({ browser }) => {
+  const page = await (await browser.newContext()).newPage()
+  // Its public pages ask too.
+  for (const path of ['/competitions/demo-championship/results', '/demo']) {
+    await page.goto(path)
+    await expect(page.getByText('Sign in to try the demo')).toBeVisible()
+    await expect(page).toHaveURL(/\/competitions\/demo-championship\/manage$/)
+    await expect(note(page)).toHaveCount(0)
+  }
+  await page.getByRole('main').getByRole('button', { name: 'Sign in' }).click()
+  await page.locator('dialog[open]').getByRole('textbox', { name: 'Email address' }).fill(email)
+  const password = page.locator('dialog[open] input[name=password]')
+  await password.fill('password')
+  await password.press('Enter')
+  await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible()
+  await expect(note(page)).toBeVisible()
+  await page.context().close()
+})
+
+test('System admin › Users lists who’s opened it', async ({ page, browser }) => {
+  await page.goto('/demo')
+  await expect.poll(() => dbGet(`users/${userId}/demoAt`)).toBeGreaterThan(Date.now() - 60_000)
+  const sys = `${uid('sys')}@example.com`
+  await grantSystemAdmin(await ensureUser(sys))
+  const admin = await (await browser.newContext()).newPage()
+  await signIn(admin, sys)
+  await admin.goto('/admin/users')
+  await admin.getByRole('combobox', { name: 'Show' }).selectOption('Opened the demo')
+  const list = admin.getByRole('main')
+  const row = list.getByRole('link', { name: new RegExp(email) })
+  await expect(row).toContainText('today')
+  await expect(list.getByRole('link', { name: new RegExp(sys) })).toHaveCount(0)
+  await row.click()
+  await expect(admin.getByText('Last opened today')).toBeVisible()
+  await admin.context().close()
 })
 
 test('undo works, and nothing offers what needs the server', async ({ page }) => {
@@ -134,7 +177,7 @@ test('undo works, and nothing offers what needs the server', async ({ page }) =>
   for (const gone of ['Delete competition', 'Add an organisation']) await expect(page.getByRole('button', { name: gone })).toHaveCount(0)
 })
 
-test('every section is a tap away, signed out', async ({ page }) => {
+test('every section is a tap away', async ({ page }) => {
   await page.goto('/demo')
   await page.locator('a[href="/competitions/demo-championship/manage/dancers"]').first().click()
   await expect(page.getByText('Orla Finch').or(page.getByText('Lily Okafor')).first()).toBeVisible()

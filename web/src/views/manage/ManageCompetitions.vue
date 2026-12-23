@@ -139,8 +139,6 @@ async function create() {
         <EmptyState :icon="LogIn" title="Sign in to manage your competitions" description="Organisers and their admins sign in to change competitions." />
         <div class="flex flex-col items-center gap-3">
           <Button variant="primary" size="lg" @click="auth.openLogin()">Sign in</Button>
-          <Button size="lg" to="/demo"><FlaskConical /> Try the demo</Button>
-          <p class="text-muted-foreground max-w-xs text-center text-sm">A made-up competition to look around in. No account needed, and only you can see it.</p>
         </div>
       </template>
 

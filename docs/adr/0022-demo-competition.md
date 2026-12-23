@@ -17,18 +17,21 @@ on now, v3 or the classic site, which all read the same database.
   read and written in the browser's own storage (`web/src/lib/demo/store.ts`), not the database.
 - The switch is made where the app already funnels its reads and writes: `lib/offline`, `lib/admin/write`,
   `lib/admin/upload`, `useManagedCompetition` and `useOnNow`. The screens are the real ones.
-- So there's nothing on the server to leak, clean up or filter out, and no rules or functions change. Listing and
+- So there's nothing of it on the server to leak, clean up or filter out, and no rules or functions change. Listing and
   publishing it work as they really do, and only that person sees it.
 - One change can't hold both demo and real paths: `write` refuses it.
 
-### 2. Anyone can use it, signed in or not
+### 2. Anyone with an account can use it
 
+- Signed out, it asks them to sign in, as the rest of Manage does. So it has their name on it, and they're ready to run
+  a real one.
+- When they last opened it is kept on their account (`users/{uid}/demoAt`, once a day), and System admin › Users lists
+  who has, latest first. That's all that's sent: nothing they do in it is. Deleting the account clears it.
 - It's found where organisers already are: Add a competition, About (For organisers and its questions), and the
   Manage page. No new menu links.
 - A dark strip on every page of it says it's a demo and that only they can see it. Its pages are `noindex`.
-
 - It's named after whoever's signed in ("Sandra's Demo Championship"), from their account's first name, unless they've
-  renamed it. Signed out, or with no usable name, it's "Demo Championship".
+  renamed it. With no usable name, it's "Demo Championship".
 - It's held in a town roughly near them, and its dancers are from around there, by the device's time zone, then its
   country. No one is asked for their location, and nothing is looked up.
 
