@@ -10,11 +10,13 @@ import DemoNote from '@/components/admin/DemoNote.vue'
 import AdminMark from '@/components/AdminMark.vue'
 import CompetitionBottomNav from '@/components/nav/CompetitionBottomNav.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import FavoriteButton from '@/components/FavoriteButton.vue'
 import Skeleton from '@/components/Skeleton.vue'
 import LinkedSwitcher from '@/components/LinkedSwitcher.vue'
 import Button from '@/components/ui/Button.vue'
 import { provideCompetition } from '@/composables/useCompetition'
 import { TAB_OF, provideLinkedSwitcher } from '@/composables/useLinkedSwitcher'
+import { usePublishTime } from '@/composables/usePublishTime'
 import { useScrollSection } from '@/composables/useScrollSection'
 import { provideInfoHeader } from '@/composables/useScrolledPast'
 import { usePageTitle } from '@/composables/usePageTitle'
@@ -27,6 +29,7 @@ import { formatShortDate } from '@/lib/format'
 import { manageTarget } from '@/lib/manageTarget'
 import { OfflineUnavailableError } from '@/lib/offline'
 import { VISIBILITY, visibilityOf } from '@/lib/visibility'
+import { useFavoritesStore } from '@/stores/favorites'
 
 const TAB_LABEL_BY_ROUTE: Record<string, string> = {
   'competition.info': 'Overview',
@@ -95,13 +98,22 @@ const hidden = computed(() => {
   return v === 'published' ? null : v
 })
 
-// Not published yet: before the day it's still coming; on or after it,
-// the organisers just haven't put it here.
+// Not published yet: when it will be, if its organisers picked a time (ADR
+// 0024). Else, before the day it's still coming; on or after it, the
+// organisers just haven't put it here.
+const publishTime = usePublishTime(competitionId, competition)
 const unpublishedNote = computed(() =>
-  competitionPhase(competition.value?.date) === 'before'
-    ? 'Dancers, the schedule and results show here once they’re published. Check back closer to the day.'
-    : 'Dancers, the schedule and results show here once they’re published. The organisers haven’t published these here yet.',
+  publishTime.value
+    ? `Dancers and the schedule will be published ${publishTime.value.replace(/\.?$/, '.')}`
+    : competitionPhase(competition.value?.date) === 'before'
+      ? 'Dancers, the schedule and results show here once they’re published. Check back closer to the day.'
+      : 'Dancers, the schedule and results show here once they’re published. The organisers haven’t published these here yet.',
 )
+
+// Its alerts say when it's up: worth having until it's over. (Nothing on the server to send the demo's.)
+const favorites = useFavoritesStore()
+const canAlert = computed(() => competitionId.value !== DEMO_ID && competitionPhase(competition.value?.date) !== 'after')
+const alertsOn = computed(() => favorites.isFavorite('competitions', competitionId.value))
 
 // Each page registers its big in-page title (for the bar's border once it
 // scrolls under). The competition name and date sit in the bar on every page
@@ -239,9 +251,14 @@ usePageTitle(() => [
       <EmptyState
         v-else-if="restricted && !isOverview"
         :icon="Hourglass"
-        title="Not published yet"
+        :title="publishTime ? 'Coming soon' : 'Not published yet'"
         :description="unpublishedNote"
-      />
+      >
+        <template v-if="canAlert" #default>
+          <FavoriteButton :id="competitionId" type="competitions" :name="competition?.name" labelled ask class="mx-auto px-5!" />
+        </template>
+        <template v-if="canAlert" #footer>{{ alertsOn ? 'You’ll get an alert as soon as they’re up.' : 'Get an alert as soon as they’re up.' }}</template>
+      </EmptyState>
       <EmptyState
         v-else-if="hiddenHere"
         :icon="EyeOff"

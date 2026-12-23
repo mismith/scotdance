@@ -1,0 +1,8 @@
+{{ title }}
+
+{{ body }}
+
+See who’s dancing:
+{{ page.link }}
+
+You’re getting this because you turned on alerts for it on {{ app.name }}. Turn them off with the bell on its page.

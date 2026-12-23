@@ -17,6 +17,8 @@ import * as Links from './links';
 import * as KnownCompetitions from './knownCompetitions';
 import * as Sheets from './sheets';
 import { checkProfileViews } from './profileViews';
+import { clearPublishTime, runPublishTimes } from './publishTimes';
+import { getOnAlertEmail } from './alertEmails';
 import * as Namesakes from './namesakes';
 import * as OnNow from './onNow';
 import { getOnSearchAll } from './search';
@@ -206,14 +208,19 @@ export const competitionDetailsSync = database().ref(`/${env}/competitions/{comp
 const syncDancers = Dancers.getOnSyncCompetition(appConfig.db);
 // A linked set's alert waits a minute for the rest of it (5 s in the emulator).
 const linkedPublishedSettleSeconds = isEmulator() ? 5 : 60;
+// (By email for those with no phone to send it to.)
+const alertEmail = getOnAlertEmail(appConfig, () => getAuth(app));
 const notifyFollowersOnPublished = Notifications.getOnCompetitionPublished(appConfig.db, app, isEmulator(), (task) => (
   enqueue(app, 'sendLinkedPublishedAlerts', { ...task }, linkedPublishedSettleSeconds)
-));
-const publishedDatabase = database({ timeoutSeconds: 540 });
+), alertEmail);
+const publishedDatabase = database({ timeoutSeconds: 540, secrets: [runtimeConfig] });
 export const competitionPublishedChanged = publishedDatabase.ref(`/${env}/competitions/{competitionId}/published`).onWrite(async (change, ctx) => {
   const { competitionId } = ctx.params;
   const ref = appConfig.db.child(`competitions:published/${competitionId}`);
   const isPublished = change.after.val();
+  // Published, however it was: a time it had to publish itself is off, so
+  // unpublishing it later sticks (publishTimes.ts).
+  if (isPublished) await clearPublishTime(appConfig.db, competitionId);
   if (isPublished) {
     await ref.set(true);
   } else {
@@ -236,6 +243,13 @@ export const competitionListedChanged = listedDatabase.ref(`/${env}/competitions
   const ref = appConfig.db.child(`competitions:listed/${ctx.params.competitionId}`);
   if (change.after.val() === true) await ref.set(true);
   else await ref.remove();
+  // Unlisted: nor does it publish itself later.
+  if (change.after.val() !== true) await clearPublishTime(appConfig.db, ctx.params.competitionId);
+});
+// Competitions publish themselves at the time their organiser picked, if they
+// picked one, and their admins are emailed (publishTimes.ts, ADR 0024).
+export const publishCompetitionsOnTime = onSchedule({ schedule: 'every 5 minutes', timeoutSeconds: 300, secrets: [runtimeConfig] }, async () => {
+  await runPublishTimes(appConfig, getAuth(app), isEmulator());
 });
 // Judges' sheets: a page's file goes when its page does (sheets.ts).
 export const competitionSheetsChanged = database().ref(`/${env}/competitions:data/{competitionId}/sheets/{groupId}`)
@@ -422,8 +436,9 @@ export const sendLinkedPublishedAlerts = onTaskDispatched<Notifications.LinkPubl
   retryConfig: { maxAttempts: 12, minBackoffSeconds: 30, maxBackoffSeconds: 60 },
   rateLimits: { maxConcurrentDispatches: 10 },
   invoker: TASKS_INVOKER,
+  secrets: [runtimeConfig],
 }, async (req) => {
-  await Notifications.getOnLinkPublishedSettled(appConfig.db, app, isEmulator())(req.data);
+  await Notifications.getOnLinkPublishedSettled(appConfig.db, app, isEmulator(), undefined, alertEmail)(req.data);
 });
 export const followerIndexOnFavorite = database()
   .ref(`/${env}/users:favorites/{uid}/dancers/{aggregateId}`)

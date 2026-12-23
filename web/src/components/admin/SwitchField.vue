@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
+import { ChevronRight } from '@lucide/vue'
 import Switch from '@/components/ui/Switch.vue'
 import { useSharedSheet } from '@/composables/admin/useSharedParts'
 import { canEdit, friendlyError } from '@/lib/admin/write'
 import type { LinkPart } from '@/lib/linked'
 
-// A labelled on/off switch that saves on tap. The whole row is the target.
+// A labelled on/off switch that saves on tap. The whole row is the target,
+// unless there's `more` to it: a line under it that opens something. Then the
+// words open that, and only the switch switches.
 
 const props = defineProps<{
   modelValue: boolean
@@ -17,7 +20,10 @@ const props = defineProps<{
   disabled?: boolean
   /** Shared from a linked main one: shown as it is, locked; tapping says why. */
   shared?: LinkPart
+  /** What else can be set about it ("Pick a time to publish"): tapping the words emits `more`. */
+  more?: string
 }>()
+const emit = defineEmits<{ more: [e: MouseEvent] }>()
 const sheet = useSharedSheet()
 
 const id = useId()
@@ -47,7 +53,22 @@ async function toggle(on: boolean) {
 
 <template>
   <div>
-    <label :class="['flex min-h-11 items-center gap-3 py-1.5', locked && !shared ? 'cursor-not-allowed' : 'cursor-pointer']" @click="onRow">
+    <div v-if="more && !shared" class="flex min-h-11 items-center gap-3 py-1.5">
+      <button type="button" aria-haspopup="dialog" class="press-row focus-inset -mx-2 -my-1 min-w-0 flex-1 rounded-xl px-2 py-1 text-left" @click="emit('more', $event)">
+        <span :id="`${id}-l`" class="block text-base font-medium">{{ label }}</span>
+        <span v-if="description" :id="`${id}-d`" class="text-muted-foreground block text-sm">{{ description }}</span>
+        <span class="text-primary mt-0.5 block text-sm font-medium">{{ more }}<ChevronRight class="mb-0.5 ml-0.5 inline size-4" stroke-width="2.25" aria-hidden="true" /></span>
+      </button>
+      <Switch
+        :model-value="modelValue"
+        :disabled="locked"
+        :busy="busy"
+        :aria-labelledby="`${id}-l`"
+        :aria-describedby="description ? `${id}-d` : undefined"
+        @update:model-value="toggle"
+      />
+    </div>
+    <label v-else :class="['flex min-h-11 items-center gap-3 py-1.5', locked && !shared ? 'cursor-not-allowed' : 'cursor-pointer']" @click="onRow">
       <span :class="['min-w-0 flex-1', locked && !shared && 'opacity-(--disabled-opacity)']">
         <span :id="`${id}-l`" class="block text-base font-medium"><span v-if="context" class="sr-only">{{ context }} </span>{{ label }}</span>
         <span v-if="description" :id="`${id}-d`" class="text-muted-foreground block text-sm whitespace-pre-line">{{ description }}</span>

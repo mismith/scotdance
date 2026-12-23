@@ -3,6 +3,7 @@ import type { App } from 'firebase-admin/app';
 import type { DataSnapshot, Reference } from 'firebase-admin/database';
 import { getMessaging, type MulticastMessage } from 'firebase-admin/messaging';
 import tzlookup from '@photostructure/tz-lookup';
+import type { SendAlertEmail } from './alertEmails';
 import { ensemble, entryName, isTeam, teamMembers } from './utility/entries';
 
 // Push alerts for people's favourite dancers, and competitions they've
@@ -34,7 +35,10 @@ import { ensemble, entryName, isTeam, teamMembers } from './utility/entries';
 // there's someone to tell, then queues a Cloud Task that runs a minute later
 // (getOnResultsSettled) and sends what stands, unless it's changed again.
 //
-// In the emulator nothing is sent to FCM: each would-be message is written to
+// "It's published" goes by email to people with that competition's own alerts
+// on and no phone registered: on the website nothing else can reach them.
+//
+// In the emulator nothing is sent to FCM (or emailed): each would-be message is written to
 // notifications:log instead (System admin shows it as an outbox).
 
 type Db = Reference;
@@ -130,7 +134,7 @@ export function competitionZone(comp: { lat?: unknown; lng?: unknown } | null | 
 }
 
 /** The calendar day ('YYYY-MM-DD') and hour (0–23) at `at` in `timeZone`. */
-function localDayHour(at: number, timeZone: string) {
+export function localDayHour(at: number, timeZone: string) {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
@@ -144,7 +148,7 @@ function localDayHour(at: number, timeZone: string) {
 }
 
 /** The competition's calendar day where it's held. */
-function competitionDay(date: unknown, timeZone: string): string | null {
+export function competitionDay(date: unknown, timeZone: string): string | null {
   const d = dateValue(date);
   if (!d) return null;
   if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
@@ -325,6 +329,10 @@ interface Message {
   replaces?: string;
   /** Results: its line in a summary. */
   line?: SummaryLine;
+  /** Emailed instead, when there's no phone to send it to. */
+  byEmail?: boolean;
+  /** Not to phones: they never turned notifications on. */
+  notPush?: boolean;
 }
 
 /**
@@ -413,8 +421,9 @@ async function claim(db: Db, key: string, signature: string) {
 }
 
 /** Sends a claimed message (or logs it, in the emulator). Throws if FCM can't be reached. */
-async function send(db: Db, app: App, m: Omit<Message, 'signature'>, emulated: boolean) {
-  const tokens = await tokensFor(db, m.uid);
+async function send(db: Db, app: App, m: Omit<Message, 'signature'>, emulated: boolean, email?: SendAlertEmail) {
+  const tokens = m.notPush ? [] : await tokensFor(db, m.uid);
+  const byEmail = !!m.byEmail && !tokens.length;
   if (emulated) {
     await db.child('notifications:log').push().set({
       uid: m.uid,
@@ -426,10 +435,12 @@ async function send(db: Db, app: App, m: Omit<Message, 'signature'>, emulated: b
       ...(m.silent && { silent: true }),
       competitionId: m.competitionId,
       tokens: tokens.length,
+      ...(byEmail && { email: true }),
       at: Date.now(),
     });
     return;
   }
+  if (byEmail) await email?.(m);
   if (!tokens.length) return;
   const res = await getMessaging(app).sendEachForMulticast(fcmMessage(m, tokens.map((t) => t.token)));
   // Forget tokens FCM says are gone.
@@ -440,11 +451,11 @@ async function send(db: Db, app: App, m: Omit<Message, 'signature'>, emulated: b
 }
 
 /** `shape` turns a claimed message into what's sent (a results summary). */
-async function deliverOne(db: Db, app: App, m: Message, emulated: boolean, shape?: (m: Message) => Promise<Message>) {
+async function deliverOne(db: Db, app: App, m: Message, emulated: boolean, shape?: (m: Message) => Promise<Message>, email?: SendAlertEmail) {
   const giveBack = await claim(db, m.key, m.signature);
   if (!giveBack) return;
   try {
-    await send(db, app, shape ? await shape(m) : m, emulated);
+    await send(db, app, shape ? await shape(m) : m, emulated, email);
   } catch (e) {
     // Not sent (FCM unreachable, say): give the claim back, so a retry (the
     // results task's) sends it rather than finding it already sent.
@@ -453,8 +464,8 @@ async function deliverOne(db: Db, app: App, m: Message, emulated: boolean, shape
   }
 }
 
-function deliver(db: Db, app: App, messages: Message[], emulated: boolean, shape?: (m: Message) => Promise<Message>) {
-  return Promise.all(messages.map((m) => deliverOne(db, app, m, emulated, shape)));
+function deliver(db: Db, app: App, messages: Message[], emulated: boolean, shape?: (m: Message) => Promise<Message>, email?: SendAlertEmail) {
+  return Promise.all(messages.map((m) => deliverOne(db, app, m, emulated, shape, email)));
 }
 
 /**
@@ -577,6 +588,22 @@ function wanted(db: Db, kind: AlertKind) {
     return seen.get(uid) as Promise<boolean>;
   };
 }
+
+/**
+ * How a published alert may reach each person: a notification, if they've
+ * turned those on, and an email if they've this competition's own alerts on
+ * (its bell). Null when neither, or they've turned this kind off.
+ */
+function publishedRoutes(db: Db) {
+  const wants = wanted(db, 'published');
+  return async (uid: string, ownAlerts: boolean): Promise<Pick<Message, 'byEmail' | 'notPush'> | null> => {
+    if (await wants(uid)) return { byEmail: ownAlerts };
+    // (`enabled` is only ever a phone's: on the website the bell is all there is.)
+    if (!ownAlerts || (await db.child(`users/${uid}/alerts/published`).get()).val() === false) return null;
+    return { byEmail: true, notPush: true };
+  };
+}
+const ownFollowers = async (db: Db, competitionId: string) => new Set(Object.keys((await db.child(`competitions:followers/${competitionId}`).get()).val() || {}));
 
 /** One dance's results, as saved: sent once they've stood for a minute. */
 export interface SettleTask {
@@ -896,12 +923,18 @@ async function notifyCompetition(
   comp: { name?: string },
   kind: 'morning' | 'published',
   signature: string,
+  email?: SendAlertEmail,
 ) {
   const recipients = await recipientsFor(db, competitionId);
   const uids = [...recipients.keys()];
   const wants = wanted(db, kind);
-  const allowed = await Promise.all(uids.map(wants));
-  const messages = uids.filter((_, i) => allowed[i]).map<Message>((uid) => ({
+  const own = kind === 'published' ? await ownFollowers(db, competitionId) : null;
+  const route = publishedRoutes(db);
+  const routes = new Map(await Promise.all(uids.map(async (uid) => (
+    [uid, own ? await route(uid, own.has(uid)) : (await wants(uid)) ? {} : null] as const
+  ))));
+  const messages = uids.filter((uid) => routes.get(uid)).map<Message>((uid) => ({
+    ...routes.get(uid),
     uid,
     kind,
     competitionId,
@@ -910,7 +943,7 @@ async function notifyCompetition(
     key: `${competitionId}/${kind}/${uid}`,
     signature,
   }));
-  await deliver(db, app, messages, emulated);
+  await deliver(db, app, messages, emulated, undefined, email);
   return messages.length;
 }
 
@@ -924,6 +957,7 @@ export function getOnCompetitionPublished(
   app: App,
   emulated: boolean,
   schedule: (task: LinkPublishedTask) => Promise<unknown> = async () => {},
+  email?: SendAlertEmail,
 ) {
   return async (change: Change, ctx: Ctx) => {
     if (change.before.val() === true || change.after.val() !== true) return;
@@ -939,7 +973,7 @@ export function getOnCompetitionPublished(
       await schedule({ linkId });
       return;
     }
-    await notifyCompetition(db, app, emulated, competitionId, comp, 'published', 'published');
+    await notifyCompetition(db, app, emulated, competitionId, comp, 'published', 'published', email);
   };
 }
 
@@ -1018,7 +1052,7 @@ export function liveMark(db: Db, competitionId: string, now = () => Date.now()) 
  * by side: while one is sending a person's alert, the other tries again later
  * (throwing, so Cloud Tasks retries it) rather than splitting it in two.
  */
-export function getOnLinkPublishedSettled(db: Db, app: App, emulated: boolean, now = () => Date.now()) {
+export function getOnLinkPublishedSettled(db: Db, app: App, emulated: boolean, now = () => Date.now(), email?: SendAlertEmail) {
   return async ({ linkId }: LinkPublishedTask) => {
     const link = (await db.child(`competitionLinks/${linkId}`).get()).val();
     const ids = Object.keys(link?.competitions ?? {});
@@ -1039,11 +1073,13 @@ export function getOnLinkPublishedSettled(db: Db, app: App, emulated: boolean, n
     comps.forEach((comp, i) => recipients[i].forEach((names, uid) => {
       byUid.set(uid, [...(byUid.get(uid) ?? []), { comp, names }]);
     }));
-    const wants = wanted(db, 'published');
+    const own = new Map(await Promise.all(comps.map(async (c) => [c.id, await ownFollowers(db, c.id)] as const)));
+    const route = publishedRoutes(db);
     let sent = 0;
     let held = 0;
     await Promise.all([...byUid].map(async ([uid, theirs]) => {
-      if (!(await wants(uid))) return;
+      const how = await route(uid, theirs.some(({ comp }) => own.get(comp.id)?.has(uid)));
+      if (!how) return;
       const lock = db.child(`notifications:sent/link:${linkId}/published/${uid}`);
       const locked = await lock.transaction((at) => (typeof at === 'number' && now() - at < SET_LOCK_MS ? undefined : now()));
       if (!locked.committed) {
@@ -1059,13 +1095,14 @@ export function getOnLinkPublishedSettled(db: Db, app: App, emulated: boolean, n
         const head = unsent[0].comp;
         try {
           await send(db, app, {
+            ...how,
             uid,
             kind: 'published',
             competitionId: head.id,
             ...(one ? competitionMessage('published', head.name, names) : linkedPublishedMessage(unsent.map((t) => t.comp), names)),
             link: `/competitions/${head.id}/info`,
             key: one ? `${head.id}/published/${uid}` : `link:${linkId}/published/${uid}`,
-          }, emulated);
+          }, emulated, email);
           sent += 1;
         } catch (e) {
           await Promise.all(claims.filter(Boolean).map((giveBack) => giveBack!()));

@@ -1067,3 +1067,40 @@ describe('linked competitions going live (ADR 0007)', () => {
     expect(dateSpan(['2027-07-02'])).toBe('Jul 2')
   })
 })
+
+describe('published, by email', () => {
+  // w1 is on the website only: its bell is on, with no phone. w2 has a phone.
+  // w3 turned this kind off. w4 follows a dancer, not the competition.
+  const web = (): Json => {
+    const data = seed()
+    data.competitions.c1.published = false
+    data['dancers:followers'] = { p1: { w4: true } }
+    data['competitions:followers'] = { c1: { w1: true, w2: true, w3: true } }
+    data.users = { w2: { alerts: on }, w3: { alerts: { published: false } } }
+    data['users:tokens'] = { w2: { k1: { token: 'fcm-1' } } }
+    return data
+  }
+
+  it('goes to people with its alerts on and no phone, once', async () => {
+    const { db, rtdb, save, log } = setup(web())
+    const publish = getOnCompetitionPublished(db, app, true)
+    await save({ 'competitions/c1/published': true }, publish)
+    expect(log().map((m) => [m.uid, !!m.email])).toEqual(expect.arrayContaining([['w1', true], ['w2', false]]))
+    expect(log()).toHaveLength(2)
+    rtdb.write({ 'competitions/c1/published': false })
+    rtdb.events.splice(0)
+    await save({ 'competitions/c1/published': true }, publish)
+    expect(log()).toHaveLength(2)
+  })
+
+  it('is one email for a linked set', async () => {
+    const data = web()
+    data.competitions = { c1: { ...data.competitions.c1, published: true }, c2: { name: 'Sunday Games', date: '2026-07-05', published: true } }
+    data.competitionLinks = { L1: { primary: 'c1', competitions: { c1: true, c2: true } } }
+    data['competitions:followers'].c2 = { w1: true }
+    data['notifications:live'] = { c1: { since: 0, ready: true }, c2: { since: 0, ready: true } }
+    const { db, log } = setup(data)
+    await getOnLinkPublishedSettled(db, app, true, () => 1000)({ linkId: 'L1' })
+    expect(log().filter((m) => m.uid === 'w1')).toMatchObject([{ title: '2 competitions are live, Jul 4–5', email: true }])
+  })
+})

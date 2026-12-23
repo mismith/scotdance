@@ -1,0 +1,15 @@
+{{ heading }}
+
+{{ body }}
+
+    {{ competition.name }}{{#summary.date}}
+    {{.}}{{/summary.date}}{{#summary.where}}
+    {{.}}{{/summary.where}}
+    {{#published}}Published{{/published}}{{^published}}Unpublished{{/published}}
+
+{{ button.label }}:
+{{ button.link }}
+
+{{ after }}
+
+You’re getting this because you’re an admin of {{ competition.name }} on {{ app.name }}.

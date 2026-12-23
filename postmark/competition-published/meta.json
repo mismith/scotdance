@@ -1,0 +1,20 @@
+{
+  "Name": "A competition is published",
+  "Alias": "competition-published",
+  "Subject": "{{ title }}",
+  "TemplateType": "Standard",
+  "LayoutTemplate": "scotdance",
+  "TestRenderModel": {
+    "app": {
+      "name": "ScotDance.app",
+      "url": "https://scotdance.app",
+      "host": "scotdance.app",
+      "preview": null
+    },
+    "title": "Lochside Games is live",
+    "body": "The dancer list and schedule are up.",
+    "page": {
+      "link": "https://scotdance.app/competitions/def456/info"
+    }
+  }
+}

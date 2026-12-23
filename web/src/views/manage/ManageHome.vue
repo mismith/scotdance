@@ -5,6 +5,7 @@ import { ChevronRight } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import DemoOnly from '@/components/admin/DemoOnly.vue'
 import DemoWelcome from '@/components/admin/DemoWelcome.vue'
+import PublishTimeSheet from '@/components/admin/PublishTimeSheet.vue'
 import SectionNav from '@/components/admin/SectionNav.vue'
 import SwitchField from '@/components/admin/SwitchField.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
@@ -13,9 +14,13 @@ import { provideSharedSheet } from '@/composables/admin/useSharedParts'
 import { useSetup } from '@/composables/admin/useSetup'
 import { useSidebar } from '@/composables/admin/useWide'
 import { DEMO_ID, demoWelcomed } from '@/lib/demo/store'
+import { competitionPhase } from '@/lib/dancerDay'
 import { formatLongDate } from '@/lib/format'
+import { useMorph } from '@/lib/morph'
+import { publishTimeOf, publishTimeText } from '@/lib/publishTime'
 import { VISIBILITY, visibilityOf } from '@/lib/visibility'
 import { planListed, planPublished } from '@shared/plans/details'
+import type { Plan } from '@shared/plans/types'
 
 const m = useManagedCompetition()
 // Linked (ADR 0007): Listed and published shared from the main one change there.
@@ -26,6 +31,21 @@ const c = computed(() => m.competition.value)
 
 const visibility = computed(() => VISIBILITY[visibilityOf(c.value ?? {})])
 const demo = computed(() => m.competitionId.value === DEMO_ID)
+
+// It can publish itself at a time they pick (ADR 0024), until it's published
+// or over.
+const timeSheet = useMorph()
+const publishLine = computed(() => {
+  if (!c.value?.listed || c.value.published || competitionPhase(c.value.date) === 'after') return undefined
+  const clock = publishTimeOf(c.value)
+  return clock ? `Turns on ${publishTimeText(clock, true)}` : 'Pick a time to publish'
+})
+/** Publishing or unlisting by hand takes its time off. (The server does too, for the old apps.) */
+async function saveVisibility(p: Plan) {
+  const timed = c.value?.publishTime
+  await m.writePlan(p)
+  if (timed) await m.writeInfo({ publishTime: null, publishZone: null }, null).catch(() => {})
+}
 const detail = computed(() => {
   if (!next.value) return ''
   if (next.value.id === 'results' && today.value && carryOn.value) return `Carry on: ${carryOn.value.label}`
@@ -56,14 +76,16 @@ const detail = computed(() => {
         label="Listed"
         description="Shows in the competitions list with its date, venue and judges."
         :shared="shared('visibility') ? 'visibility' : undefined"
-        :save="(on) => m.writePlan(planListed(on))"
+        :save="(on) => saveVisibility(planListed(on))"
       />
       <SwitchField
         :model-value="!!c?.published"
         label="Published"
         description="Also shows dancers, the schedule and results."
         :shared="shared('visibility') ? 'visibility' : undefined"
-        :save="(on) => m.writePlan(planPublished(on))"
+        :more="publishLine"
+        :save="(on) => saveVisibility(planPublished(on))"
+        @more="timeSheet.show($event)"
       />
     </section>
 
@@ -114,5 +136,6 @@ const detail = computed(() => {
       <RouterLink :to="{ name: 'about', hash: '#faq-organisers-moved' }" class="text-primary font-semibold">See what’s moved</RouterLink>
     </p>
     <SharedSheet />
+    <PublishTimeSheet :morph="timeSheet" />
   </div>
 </template>

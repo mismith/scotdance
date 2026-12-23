@@ -50,6 +50,7 @@ import {
 } from '@/lib/competitionInfo'
 import { injectInfoHeaderSetter } from '@/composables/useScrolledPast'
 import { useLinkedSwitcher } from '@/composables/useLinkedSwitcher'
+import { usePublishTime } from '@/composables/usePublishTime'
 import { useFollowedCompetitions } from '@/composables/useFollowedCompetitions'
 import { memberNote } from '@/lib/linked'
 import { daysFromToday } from '@/lib/format'
@@ -75,6 +76,7 @@ const {
   hasSchedule,
 } = useCompetition()
 const { phase, followedHere } = useCompetitionDays()
+const publishTime = usePublishTime(competitionId, competition)
 const favorites = useFavoritesStore()
 const me = useMeStore()
 const progress = useCompetitionProgress()
@@ -439,7 +441,8 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
         class="text-muted-foreground text-callout flex items-center gap-3"
       >
         <Hourglass class="text-primary size-5 shrink-0" />
-        Dancers, the schedule and results show here once they’re published.
+        <span v-if="publishTime">Dancers and the schedule will be published <span class="text-foreground font-semibold">{{ publishTime.replace(/\.?$/, '.') }}</span></span>
+        <span v-else>Dancers, the schedule and results show here once they’re published.</span>
       </p>
     </Transition>
 

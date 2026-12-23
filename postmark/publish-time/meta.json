@@ -1,0 +1,35 @@
+{
+  "Name": "Publish time",
+  "Alias": "publish-time",
+  "Subject": "{{ heading }}",
+  "TemplateType": "Standard",
+  "LayoutTemplate": "scotdance",
+  "TestRenderModel": {
+    "app": {
+      "name": "ScotDance.app",
+      "url": "https://scotdance.app",
+      "host": "scotdance.app",
+      "preview": null
+    },
+    "competition": {
+      "name": "Lochside Games"
+    },
+    "summary": {
+      "date": "Saturday 17 July 2027",
+      "where": "Memorial Park, Calgary",
+      "tile": {
+        "month": "Jul",
+        "day": "17",
+        "year": "2027"
+      }
+    },
+    "heading": "Lochside Games is published",
+    "body": "As planned, the dancers and schedule went up Friday, July 16 at 8 PM. Everyone can see them now.",
+    "published": true,
+    "button": {
+      "label": "See it",
+      "link": "https://scotdance.app/competitions/def456/info"
+    },
+    "after": "Not ready after all? Switch off Published in Manage."
+  }
+}

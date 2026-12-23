@@ -32,6 +32,10 @@ export interface Competition {
   sobhd?: string
   listed?: boolean
   published?: boolean
+  /** When it publishes itself, if its organiser picked a time (@shared/publishTime, ADR 0024): `night`, `morning` or a local "YYYY-MM-DDTHH:mm". */
+  publishTime?: string
+  /** The organiser's time zone, for one that isn't on the map. */
+  publishZone?: string
   /** The organisations it's run by or part of (see types/organisation). */
   organisations?: Record<string, boolean>
 }
