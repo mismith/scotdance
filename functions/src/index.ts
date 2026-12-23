@@ -31,7 +31,7 @@ import { attachUserToCompetition, ensureAdmin } from './utility/competition';
 import { isEmulator } from './utility/env';
 import { runtimeConfig, geocodingApiKey, toolPassPrivateKey, passSigningKey } from './utility/config';
 import { UNLINK_URLS, getOnToolPass, getOnUnlinkTool } from './toolPass';
-import { DELETION_URLS, retryAccountDeletions, sendAccountDeletion } from './accountDeletion';
+import { DELETION_URLS, queueAccountDeletion, retryAccountDeletions, sendAccountDeletion, type DeletionTool } from './accountDeletion';
 import { getOnEntriesCompetition, getOnEntriesMembership, retryEntriesMemberships, sendEntriesAccountDeletion, retryEntriesAccountDeletions } from './entriesBridge';
 import { database, https, request } from './utility/triggers';
 import { mcpApp } from './mcp/app';
@@ -39,6 +39,7 @@ import * as AssistantConnections from './oauth/callables';
 import { sweepChanges } from './mcp/changes';
 import { runtime as oauthRuntime } from './oauth/runtime';
 import { rtdbStore } from './oauth/store';
+import { onUserDeleted } from 'firebase-functions/v2/identity';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onTaskDispatched } from 'firebase-functions/v2/tasks';
 import { enqueue, TASKS_INVOKER } from './utility/tasks';
@@ -141,8 +142,11 @@ export const retryEntriesMembership = onSchedule({ schedule: 'every 5 minutes' }
 const entriesAccountDeleteUrl = () => isEmulator()
   ? process.env.ENTRIES_ACCOUNT_DELETE_URL || null
   : 'https://us-central1-scotdance-entries.cloudfunctions.net/deleteScotDanceAccount';
-// The small auth-hooks codebase records Auth deletions.
-// Delivery happens here and is durable after the user is gone.
+// Deleting an account only queues it for each tool; delivery (below) is durable after the user is gone.
+export const accountDeleted = onUserDeleted(
+  { retry: true, region: 'us-central1' }, // The CLI otherwise puts Auth triggers in us-east1.
+  (event) => queueAccountDeletion(appConfig.db, event.data.uid),
+);
 export const deliverEntriesAccountDeletion = database({ retry: true })
   .ref(`/${env}/entries:accountDeletions/{uid}`).onCreate(async (_snapshot, ctx) => {
     const url = entriesAccountDeleteUrl();
@@ -152,15 +156,16 @@ export const retryEntriesAccountDeletion = onSchedule({ schedule: 'every 5 minut
   const url = entriesAccountDeleteUrl();
   if (url) await retryEntriesAccountDeletions(appConfig.db, url);
 });
-const toolAccountDeleteUrl = (tool: 'binder' | 'challenge') => isEmulator()
+type OtherDeletionTool = Exclude<DeletionTool, 'entries'>;
+const toolAccountDeleteUrl = (tool: OtherDeletionTool) => isEmulator()
   ? process.env[`${tool.toUpperCase()}_ACCOUNT_DELETE_URL`] || null
   : DELETION_URLS[tool];
-const deliverAccountDeletion = (tool: 'binder' | 'challenge') => database({ retry: true })
+const deliverAccountDeletion = (tool: OtherDeletionTool) => database({ retry: true })
   .ref(`/${env}/${tool}:accountDeletions/{uid}`).onCreate(async (_snapshot, ctx) => {
     const url = toolAccountDeleteUrl(tool);
     if (url) await sendAccountDeletion(tool, appConfig.db, url, ctx.params.uid);
   });
-const retryAccountDeletion = (tool: 'binder' | 'challenge') => onSchedule({ schedule: 'every 5 minutes' }, async () => {
+const retryAccountDeletion = (tool: OtherDeletionTool) => onSchedule({ schedule: 'every 5 minutes' }, async () => {
   const url = toolAccountDeleteUrl(tool);
   if (url) await retryAccountDeletions(tool, appConfig.db, url);
 });
@@ -168,6 +173,8 @@ export const deliverBinderAccountDeletion = deliverAccountDeletion('binder');
 export const retryBinderAccountDeletion = retryAccountDeletion('binder');
 export const deliverChallengeAccountDeletion = deliverAccountDeletion('challenge');
 export const retryChallengeAccountDeletion = retryAccountDeletion('challenge');
+export const deliverConnectAccountDeletion = deliverAccountDeletion('connect');
+export const retryConnectAccountDeletion = retryAccountDeletion('connect');
 // Unlinking one signs them out of it (ADR 0017). In the emulator only a tool
 // named in TOOL_UNLINK_URL_<TOOL> (its own emulator) is called.
 export const unlinkTool = https().onCall(getOnUnlinkTool(

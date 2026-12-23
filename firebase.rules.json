@@ -18,6 +18,9 @@
       "challenge:accountDeletions": {
         ".indexOn": ["state"]
       },
+      "connect:accountDeletions": {
+        ".indexOn": ["state"]
+      },
       "faqs": {
         ".read": true
       },

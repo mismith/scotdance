@@ -79,7 +79,7 @@ Every attempt rereads current authority. The receiver must retain the latest `ch
 
 ## Account deletion
 
-Ordinary tool unlink only revokes sessions. Account deletion is its own call: `{ uid, deletedAt, service }`, sent to Entries' `deleteScotDanceAccount`. The `auth-hooks` codebase records actual
+Ordinary tool unlink only revokes sessions. Account deletion is its own call: `{ uid, deletedAt, service }`, sent to Entries' `deleteScotDanceAccount`. The `accountDeleted` hook records actual
 Firebase Auth deletion events in `entries:accountDeletions/{uid}`. `deliverEntriesAccountDeletion` sends newly
 queued requests; `retryEntriesAccountDeletion` reads at most 100 indexed pending requests every five minutes,
 with a 45-second work budget. Completed requests
@@ -92,13 +92,17 @@ equivalents to each tool's `deleteScotDanceAccount` with `{ uid, deletedAt, serv
 `BINDER_ACCOUNT_DELETE_URL` / `CHALLENGE_ACCOUNT_DELETE_URL`; with none set, nothing is sent. Deploy each tool's
 receiver before the matching trigger.
 
+Connect is queued the same way (`connect:accountDeletions/{uid}`, `deliverConnectAccountDeletion` /
+`retryConnectAccountDeletion`, `CONNECT_ACCOUNT_DELETE_URL`), but it isn't a callable: its `/identity/deleted` route
+takes the service proof as a bearer token, and only `{ uid }`.
+
 Entries keeps a permanent server-only `deletedAccounts/{uid}` tombstone to block stale sign-in passes and
 in-flight writes. It deletes the saved parent/dancer profile tree, memberships, pending notifications and Auth
 account; removes birthdays, contact/location data and correction history; and retains paid roster names,
 categories and age at the competition plus the financial audit. Pending payments retain that minimal roster
 until reconciliation settles or expires them. Deletion never silently withdraws or refunds a paid entry.
 
-The Auth hook, `accountDeleted`, is a second-generation `onUserDeleted` function on Node 24, like the main backend.
+The Auth hook, `accountDeleted`, is a second-generation `onUserDeleted` function that only writes the queues.
 An event can arrive more than once, and a failing one is retried for 24 hours. Deleting accounts in bulk with the
 Admin SDK's `deleteUsers()` sends no events, so delete them one at a time. The Auth emulator needs firebase-tools
 15.34.1 or later to send these events. See [Firebase Auth events](https://firebase.google.com/docs/functions/auth-events).
@@ -141,18 +145,17 @@ ScotDance emulator with `ENTRIES_MEMBERSHIP_URL=http://127.0.0.1:5201/demo-entri
 The script sets its source URL only in its own process, leaving Entries' sample stub unchanged. It tests
 inspection, shared registration publication, atomic dance seeding, second-send refusal, and actual membership
 grant/removal triggers. Fixtures have unique IDs and are removed in `finally`; credentials are never printed.
-Install the isolated Auth hook with `npm --prefix auth-hooks ci`. The extended test also covers
+The extended test also covers
 the actual Entries link/refresh services consuming the claim snapshot, service publishing after the editor loses
-access, unlink/reconnect replay protection, and the real
-Auth hook handler → durable queue → signed receiver deletion path. It invokes the Auth event handler directly
-so it can run against an emulator stack started before the new codebase was registered. Set
+access, unlink/reconnect replay protection, and the real durable queue → signed receiver deletion path. It queues
+the deletion directly, so the running emulators need no delivery URL. Set
 `ENTRIES_ACCOUNT_DELETE_URL=http://127.0.0.1:5201/demo-entries/us-central1/deleteScotDanceAccount` on a restarted
 ScotDance emulator to exercise automatic delivery of actual Auth deletion events too.
 
 For the lifecycle repair release, deploy source rules and `entriesCompetition`, `linkCompetitions`,
 `competitionDetailsSync`, `competitionDeleted` before Entries begins claiming bindings. Deploy the Entries
 `deleteScotDanceAccount` receiver before enabling `deliverEntriesAccountDeletion`, `retryEntriesAccountDeletion`
-and the isolated `functions:auth-hooks` producer. Existing source UI screens do not require rebuilding for this repair.
+and the `accountDeleted` producer. Existing source UI screens do not require rebuilding for this repair.
 
 Deploy receivers and rules before enabling producers: ScotDance `entriesCompetition` and registration protections; Entries `syncScotDanceMembership`; then the membership trigger/sweep and Entries publication. Deploy ScotDance's updated embed/importer before Splits starts sending explicit destination IDs and studio columns. The existing `next` branch workflow only deploys hosting; functions and rules must be released explicitly.
 

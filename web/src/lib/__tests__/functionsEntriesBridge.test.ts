@@ -1,6 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest'
-import { createRequire } from 'node:module'
+import { describe, expect, it, vi } from 'vitest'
 import { beforeAll, afterAll } from 'vitest'
 import { FakeRtdb, snap } from './fakeRtdb'
 import {
@@ -8,11 +7,10 @@ import {
   sendEntriesAccountDeletion, retryEntriesAccountDeletions,
 } from '../../../../functions/src/entriesBridge'
 import { ENTRIES_URLS } from '../../../../functions/src/entriesBridge'
-import { DELETION_URLS, retryAccountDeletions, sendAccountDeletion } from '../../../../functions/src/accountDeletion'
+import { DELETION_URLS, queueAccountDeletion, retryAccountDeletions, sendAccountDeletion } from '../../../../functions/src/accountDeletion'
 import { SERVICES, serviceToken } from '../../../../functions/src/service'
 import { getOnLink, getOnCompetitionUpdated } from '../../../../functions/src/links'
 
-const { queueAccountDeletion } = createRequire(import.meta.url)('../../../../auth-hooks/deletion.js')
 const proof = async () => 'stub-service-proof'
 const noProof = async (): Promise<string> => { throw new Error('No service proof') }
 // Service proofs on the emulator are signed with the fixed emulator key, so the receiver must run as on the emulator.
@@ -311,6 +309,34 @@ describe.each(['binder', 'challenge'] as const)('%s account deletion delivery', 
     await retryAccountDeletions(tool, db, url, send, noProof)
     expect(sent).toBe(0)
     expect(tree.read(`${queue}/parent`)).toMatchObject({ state: 'pending' })
+  })
+})
+
+describe('connect account deletion delivery', () => {
+  const url = 'http://connect.test/api'
+  it('sends Connect its own request, stays pending on failure, and is completed by the sweep', async () => {
+    const { db, tree } = setup()
+    const audiences: string[] = []
+    const connectProof = async (audience: string) => { audiences.push(audience); return 'stub-service-proof' }
+    const fetched = vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+    try {
+      await queueAccountDeletion(db, 'parent')
+      await expect(sendAccountDeletion('connect', db, url, 'parent', undefined, connectProof)).rejects.toThrow(/409/)
+      expect(tree.read('connect:accountDeletions/parent')).toMatchObject({ state: 'pending' })
+      await retryAccountDeletions('connect', db, url, undefined, connectProof)
+      expect(tree.read('connect:accountDeletions/parent')).toMatchObject({ state: 'complete' })
+      expect(fetched).toHaveBeenCalledTimes(2)
+      expect(fetched).toHaveBeenLastCalledWith(`${url}/identity/deleted`, expect.objectContaining({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer stub-service-proof' },
+        body: JSON.stringify({ uid: 'parent' }),
+      }))
+      expect(audiences).toEqual([DELETION_URLS.connect, DELETION_URLS.connect])
+    } finally {
+      fetched.mockRestore()
+    }
   })
 })
 
