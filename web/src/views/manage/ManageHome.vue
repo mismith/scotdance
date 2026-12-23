@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { ChevronRight, Trophy } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import DemoWelcome from '@/components/admin/DemoWelcome.vue'
 import SectionNav from '@/components/admin/SectionNav.vue'
 import SwitchField from '@/components/admin/SwitchField.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
@@ -10,7 +11,7 @@ import SharedSheet from '@/components/admin/SharedSheet.vue'
 import { provideSharedSheet } from '@/composables/admin/useSharedParts'
 import { useSetup } from '@/composables/admin/useSetup'
 import { useSidebar } from '@/composables/admin/useWide'
-import { DEMO_ID } from '@/lib/demo/store'
+import { DEMO_ID, demoWelcomed } from '@/lib/demo/store'
 import { formatLongDate } from '@/lib/format'
 import { VISIBILITY, visibilityOf } from '@/lib/visibility'
 import { planListed, planPublished } from '@shared/plans/details'
@@ -32,6 +33,7 @@ const results = computed(() => ({ name: 'manage.results', params: { competitionI
 
 <template>
   <div class="mx-auto max-w-3xl space-y-8 p-4 pb-[calc(2rem+var(--safe-bottom))]">
+    <DemoWelcome v-if="m.competitionId.value === DEMO_ID && !demoWelcomed" />
     <header class="space-y-1">
       <h1 class="text-display">{{ c?.name || 'Untitled competition' }}</h1>
       <p class="text-muted-foreground text-callout font-medium">{{ c?.date ? formatLongDate(c.date) : 'No date yet' }}</p>

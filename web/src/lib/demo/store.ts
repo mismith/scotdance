@@ -1,4 +1,5 @@
 import { ref } from 'vue'
+import { useLocalStorage } from '@vueuse/core'
 import { today } from '@/lib/now'
 
 // The demo competition (ADR 0022), at /demo: a made-up one anyone can manage,
@@ -13,6 +14,9 @@ export const DEMO_ID = 'demo-championship'
 
 /** A page of the demo is open (set by the router). Nothing there needs a connection. */
 export const demoOpen = ref(false)
+
+/** They've read its welcome (DemoWelcome) on this device. Starting it again doesn't bring that back. */
+export const demoWelcomed = useLocalStorage('demo:welcomed', false)
 
 type Tree = { [key: string]: unknown }
 const KEY = 'demo-competition'

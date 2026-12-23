@@ -30,6 +30,9 @@ on now, v3 or the classic site, which all read the same database.
 - It's found where organisers already are: Add a competition, About (For organisers and its questions), and the
   Manage page. No new menu links.
 - A dark strip on every page of it says it's a demo and that only they can see it. Its pages are `noindex`.
+- The first time on a device, Manage's front page has a welcome instead of the strip: what it is, what to try and where to
+  get help. "Got it" puts it away for good on that device; starting again doesn't bring it back. It's part of the page, not
+  a sheet, so it can't open over another one.
 - It's named after whoever's signed in ("Sandra's Demo Championship"), from their account's first name, unless they've
   renamed it. With no usable name, it's "Demo Championship".
 - It's held in a town roughly near them, and its dancers are from around there, by the device's time zone, then its

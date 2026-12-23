@@ -9,9 +9,13 @@ const NAME = 'Demo Championship'
 // It's held near whoever's looking, by their time zone.
 test.use({ timezoneId: 'America/Edmonton' })
 
+/** They've read the welcome, so the strip is on every page. */
+const welcomed = (page: Page) => page.addInitScript(() => localStorage.setItem('demo:welcomed', 'true'))
+
 let email: string
 let userId: string
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
+  if (!info.tags.includes('@welcome')) await welcomed(page)
   email = `${uid('organiser')}@example.com`
   userId = await ensureUser(email)
   await signIn(page, email)
@@ -125,6 +129,7 @@ test('it’s named after you', async ({ page }) => {
 
 test('it needs an account, and carries on once signed in', async ({ browser }) => {
   const page = await (await browser.newContext()).newPage()
+  await welcomed(page)
   // Its public pages ask too.
   for (const path of ['/competitions/demo-championship/results', '/demo']) {
     await page.goto(path)
@@ -207,4 +212,30 @@ test('organisers find it where they already are', async ({ page }) => {
     await page.getByRole('link', { name: link }).first().click()
     await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible()
   }
+})
+
+test('the first time, a welcome says what to try and where to get help', { tag: '@welcome' }, async ({ page }) => {
+  await page.goto('/demo')
+  const welcome = page.getByRole('region', { name: 'Welcome to the demo' })
+  await expect(welcome).toBeVisible()
+  await expect(welcome.getByRole('button', { name: 'Help & feedback' })).toBeVisible()
+  await expect(note(page)).toBeHidden()
+
+  // It's only on the front page, and stays there until they've got it.
+  await page.goto('/competitions/demo-championship/manage/details')
+  await expect(note(page)).toBeVisible()
+  await expect(welcome).toHaveCount(0)
+  await page.goto('/demo')
+  await welcome.getByRole('button', { name: 'Got it' }).click()
+  await expect(welcome).toHaveCount(0)
+  await expect(note(page)).toBeVisible()
+
+  // Then it's done with on this device, starting again included.
+  await note(page).getByRole('button', { name: 'Start again' }).click()
+  await page.locator('dialog[open]').getByRole('button', { name: 'Start again' }).click()
+  await expect(page.getByText('Started again')).toBeVisible()
+  await expect(welcome).toHaveCount(0)
+  await page.reload()
+  await expect(note(page)).toBeVisible()
+  await expect(welcome).toHaveCount(0)
 })
