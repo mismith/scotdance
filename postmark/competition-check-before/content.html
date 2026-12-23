@@ -1,0 +1,35 @@
+<div class="preheader">{{ intro }}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<h1>{{ heading }}</h1>
+<p>{{ intro }}</p>
+{{#each sections}}<table role="presentation" class="row" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="row-cell">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr>
+          {{#summary.tile}}<td class="tile" width="48" valign="middle">
+            <div class="tile-month">{{ month }}</div>
+            <div class="tile-day">{{ day }}</div>
+            <div class="tile-year">{{ year }}</div>
+          </td>{{/summary.tile}}
+          <td class="row-text">
+            <div class="row-name">{{ name }}</div>
+            {{#summary.where}}<div class="row-meta">{{.}}</div>{{/summary.where}}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+<table role="presentation" class="steps" width="100%" cellpadding="0" cellspacing="0" border="0">
+  {{#each items}}<tr>
+    <td class="step-cell" style="font-size: 16px; line-height: 22px;"><a href="{{ link }}" style="font-weight: 650;">{{ title }}</a><br /><span class="muted" style="font-size: 15px; line-height: 21px;">{{ detail }}</span></td>
+  </tr>{{/each}}
+</table>{{/each}}
+<table role="presentation" class="button-wrap button-table" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td class="button-cell" align="center"><a class="button" href="{{ button.link }}">{{ button.label }}</a></td>
+  </tr>
+</table>
+{{#remove}}<p class="small" style="margin-top: 16px;">Not going ahead? <a href="{{ link }}">Delete it from Details</a> to keep things tidy.</p>{{/remove}}
+<p class="small">Questions? Just reply to this email.</p>
+<p class="fine">You’re getting this because you’re an admin of {{ competition.name }} on {{ app.name }}. <a href="{{ settings.link }}">Turn these checks off</a></p>

@@ -19,6 +19,7 @@ import * as Sheets from './sheets';
 import { checkProfileViews } from './profileViews';
 import { clearPublishTime, runPublishTimes } from './publishTimes';
 import { getOnAlertEmail } from './alertEmails';
+import { runHealthChecks } from './healthChecks';
 import * as Namesakes from './namesakes';
 import * as OnNow from './onNow';
 import { getOnSearchAll } from './search';
@@ -479,4 +480,10 @@ export const sweepOnNow = onSchedule({ schedule: '41 9 * * *', timeZone: 'UTC' }
 // emailed to the system admin. Clears what's older than 60 days at midnight.
 export const flagProfileViews = onSchedule({ schedule: '15 * * * *', timeZone: 'UTC', timeoutSeconds: 300, secrets: [runtimeConfig] }, async () => {
   await checkProfileViews(appConfig, getAuth(app));
+});
+
+// Competition checks (healthChecks.ts, ADR 0023): hourly, so each goes out in
+// the daytime where the competition is held.
+export const competitionChecks = onSchedule({ schedule: '10 * * * *', timeZone: 'UTC', timeoutSeconds: 300, secrets: [runtimeConfig] }, async () => {
+  await runHealthChecks(appConfig, getAuth(app), isEmulator());
 });

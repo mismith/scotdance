@@ -1,0 +1,26 @@
+{{ heading }}
+
+{{ intro }}
+
+{{#each sections}}    {{ name }}{{#summary.date}}
+    {{.}}{{/summary.date}}{{#summary.where}}
+    {{.}}{{/summary.where}}
+{{#each items}}
+  - {{ title }}
+    {{ detail }}
+    {{ link }}
+{{/each}}{{#more}}
+  - And {{ count }} more
+    {{ link }}
+{{/more}}
+{{/each}}
+{{ button.label }}:
+{{ button.link }}
+{{#remove}}
+Didn’t go ahead? Delete it from Details to keep things tidy:
+{{ link }}
+{{/remove}}
+Questions? Just reply to this email.
+
+You’re getting this because you’re an admin of {{ competition.name }} on {{ app.name }}.
+Turn these checks off: {{ settings.link }}

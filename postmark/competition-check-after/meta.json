@@ -1,0 +1,64 @@
+{
+  "Name": "Competition check, after",
+  "Alias": "competition-check-after",
+  "Subject": "{{ subject }}",
+  "TemplateType": "Standard",
+  "LayoutTemplate": "scotdance",
+  "TestRenderModel": {
+    "app": {
+      "name": "ScotDance.app",
+      "url": "https://scotdance.app",
+      "host": "scotdance.app",
+      "preview": null
+    },
+    "subject": "Cowal Games Highland Dancing: a few results to finish",
+    "heading": "A few results to finish",
+    "competition": {
+      "name": "Cowal Games Highland Dancing"
+    },
+    "sections": [
+      {
+        "name": "Cowal Games Highland Dancing",
+        "summary": {
+          "date": "Saturday 28 August 2027",
+          "where": "Dunoon Stadium, Dunoon",
+          "tile": {
+            "month": "Aug",
+            "day": "28",
+            "year": "2027"
+          }
+        },
+        "items": [
+          {
+            "title": "Premier 12 & Under 14: Sword Dance (4)",
+            "detail": "Has a “?” where a number was missed. Choose who it was",
+            "link": "https://scotdance.app/competitions/def456/manage/results/g1/d1"
+          },
+          {
+            "title": "Novice 10 & Under 12: Seann Triubhas (4)",
+            "detail": "No results yet. Add them, or switch on No results",
+            "link": "https://scotdance.app/competitions/def456/manage/results/g2/d2"
+          },
+          {
+            "title": "Beginner 7 & Under 9",
+            "detail": "No results yet for any of its dances",
+            "link": "https://scotdance.app/competitions/def456/manage/results/g3"
+          }
+        ],
+        "more": {
+          "count": 2,
+          "link": "https://scotdance.app/competitions/def456/manage/results"
+        }
+      }
+    ],
+    "remove": null,
+    "button": {
+      "label": "Open Results",
+      "link": "https://scotdance.app/competitions/def456/manage/results"
+    },
+    "settings": {
+      "link": "https://scotdance.app/settings?checks"
+    },
+    "intro": "It’s nearly complete. Here’s what’s left:"
+  }
+}

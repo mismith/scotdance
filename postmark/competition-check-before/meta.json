@@ -1,0 +1,58 @@
+{
+  "Name": "Competition check, before",
+  "Alias": "competition-check-before",
+  "Subject": "{{ subject }}",
+  "TemplateType": "Standard",
+  "LayoutTemplate": "scotdance",
+  "TestRenderModel": {
+    "app": {
+      "name": "ScotDance.app",
+      "url": "https://scotdance.app",
+      "host": "scotdance.app",
+      "preview": null
+    },
+    "subject": "Cowal Games Highland Dancing is 2 weeks away",
+    "heading": "Cowal Games Highland Dancing is 2 weeks away",
+    "competition": {
+      "name": "Cowal Games Highland Dancing"
+    },
+    "sections": [
+      {
+        "name": "Cowal Games Highland Dancing",
+        "summary": {
+          "date": "Saturday 28 August 2027",
+          "where": "Dunoon Stadium, Dunoon",
+          "tile": {
+            "month": "Aug",
+            "day": "28",
+            "year": "2027"
+          }
+        },
+        "items": [
+          {
+            "title": "List it",
+            "detail": "It’s hidden, so families can’t find it in the competitions list",
+            "link": "https://scotdance.app/competitions/def456/manage/details"
+          },
+          {
+            "title": "Add the judges and piper",
+            "detail": "None are on it yet. If they aren’t booked, add them when they are",
+            "link": "https://scotdance.app/competitions/def456/manage/staff"
+          }
+        ],
+        "more": null
+      }
+    ],
+    "remove": {
+      "link": "https://scotdance.app/competitions/def456/manage/details#delete"
+    },
+    "button": {
+      "label": "Open Manage",
+      "link": "https://scotdance.app/competitions/def456/manage"
+    },
+    "settings": {
+      "link": "https://scotdance.app/settings?checks"
+    },
+    "intro": "A couple of things to check before then:"
+  }
+}

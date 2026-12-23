@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import AsyncButton from '@/components/AsyncButton.vue'
 import { computed, ref, useId } from 'vue'
-import { Bell, BellOff, BellRing, History, Smartphone, Sun } from '@lucide/vue'
+import { Bell, BellOff, BellRing, ClipboardCheck, History, Smartphone, Sun } from '@lucide/vue'
+import { useRoute } from 'vue-router'
 import AppBar from '@/components/nav/AppBar.vue'
 import Segmented from '@/components/ui/Segmented.vue'
 import Switch from '@/components/ui/Switch.vue'
@@ -9,8 +10,10 @@ import { useScrolledPast } from '@/composables/useScrolledPast'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useTheme, type Theme } from '@/composables/useTheme'
 import { ALERT_KINDS, useAlerts } from '@/composables/useAlerts'
+import { useCheckEmails } from '@/composables/useCheckEmails'
 import { platform } from '@/lib/native'
 import { useAuthStore } from '@/stores/auth'
+import { useMeStore } from '@/stores/me'
 import { clearDeviceHistory } from '@/lib/deviceHistory'
 import { confirm, toast } from '@/lib/admin/feedback'
 import { isNative } from '@/lib/native'
@@ -40,6 +43,19 @@ const pushHint = computed(() => {
   return 'Results, the morning of, and when dancers are listed, even with ScotDance closed'
 })
 const pushId = useId()
+
+// Emails to the people who run competitions. The link in them (?checks) shows
+// the switch signed out too, so it can ask them to sign in.
+const me = useMeStore()
+const route = useRoute()
+const checks = useCheckEmails()
+const showChecks = computed(() => me.canManageAny || 'checks' in route.query)
+const checksId = useId()
+function setChecks(on: boolean) {
+  if (!auth.isSignedIn) return auth.openLogin({ reason: 'account' })
+  void checks.set(on)
+}
+
 const { theme } = useTheme()
 const titleEl = ref<HTMLElement | null>(null)
 const scrolledPast = useScrolledPast(titleEl)
@@ -144,6 +160,29 @@ async function clearHistory() {
         <p v-if="alerts.push.value === 'unavailable'" class="text-muted-foreground flex items-start gap-2 px-1 text-sm">
           <Smartphone class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> The ScotDance app for iPhone and Android can also send these as notifications, even when it’s closed.
         </p>
+      </section>
+
+      <!-- Emails, for the people who run competitions -->
+      <section v-if="showChecks" class="space-y-2">
+        <h2 class="text-section">Emails</h2>
+        <div class="rows-engraved -mx-4 [--inset:3rem] [--inset-end:1rem]">
+          <label :for="checksId" :class="rowClass">
+            <ClipboardCheck class="text-primary" />
+            <span class="min-w-0 flex-1">
+              <span :id="`${checksId}-label`" class="block text-base font-medium">Competition checks</span>
+              <span :id="`${checksId}-hint`" class="text-muted-foreground block text-sm">{{
+                auth.isSignedIn ? 'Before a competition you run if something’s missing, and after it if there are results to finish' : 'Sign in to change this'
+              }}</span>
+            </span>
+            <Switch
+              :id="checksId"
+              :model-value="checks.on.value"
+              :aria-labelledby="`${checksId}-label`"
+              :aria-describedby="`${checksId}-hint`"
+              @update:model-value="setChecks"
+            />
+          </label>
+        </div>
       </section>
 
       <!-- Display -->

@@ -73,3 +73,11 @@ export function namer(data: RawData) {
 /** A Championship, Pre-Championship or Premiership class, going by its names (not plain "Premier"). */
 export const isChampionshipName = (...names: Array<string | null | undefined>) =>
   names.some((n) => /\b(pre[- ]?)?championships?\b|\bpremiership\b/i.test(n ?? ""));
+
+/** Primary dancers have no overall results and no championship points. */
+export const isPrimaryCategory = (name?: string | null) =>
+  !!name?.trim().toLowerCase().startsWith("primary");
+
+/** Its category has overall results (not Primary, nor unknown). */
+export const groupHasOverall = (group?: { category?: { name?: string } | null } | null) =>
+  Boolean(group?.category?.name && !isPrimaryCategory(group.category.name));

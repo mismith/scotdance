@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { get } from 'firebase/database'
 import { dataRef } from '@/firebase'
 import { DEMO_ID } from '@/lib/demo/store'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ChevronRight, ExternalLink, FileUp, Landmark, Lock, Plus, Trash2 } from '@lucide/vue'
 import AdminMark from '@/components/AdminMark.vue'
 import Button from '@/components/ui/Button.vue'
@@ -49,6 +49,7 @@ import { placesAvailable, type VenueFields } from '@/lib/maps'
 
 const m = useManagedCompetition()
 const router = useRouter()
+const route = useRoute()
 const c = computed(() => m.competition.value ?? {})
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -292,6 +293,15 @@ async function removeOrganisation(org: { id: string; name?: string }) {
 }
 
 // --- Delete the competition
+// The check emails link straight to it (#delete), for one that's off.
+const deleteEl = ref<HTMLElement | null>(null)
+watch(
+  [deleteEl, () => route.hash],
+  ([el, hash]) => {
+    if (el && hash === '#delete') requestAnimationFrame(() => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  },
+  { flush: 'post' },
+)
 async function deleteCompetition() {
   const name = c.value.name || 'this competition'
   const ok = await confirm({
@@ -621,7 +631,7 @@ async function deleteCompetition() {
         </OrganisationPicker>
       </section>
 
-      <section v-if="!demo" class="engraved-line space-y-3 pt-8">
+      <section v-if="!demo" ref="deleteEl" class="engraved-line space-y-3 pt-8">
         <h2 class="text-heading">Delete this competition</h2>
         <p class="text-muted-foreground text-sm">Removes it and everything in it for everyone. There’s no undo.</p>
         <Button class="text-destructive!" :disabled="!canEdit" @click="deleteCompetition">

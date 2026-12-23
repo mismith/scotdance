@@ -8,7 +8,7 @@ import { MANAGE_STEPS, type ManageSection } from '@/lib/admin/sections'
 import { CALLBACKS, OVERALL, danceState, trophyEventRows } from '@/lib/admin/results'
 import { nextResult } from '@/lib/admin/nextResult'
 import { competitionPhase } from '@/lib/dancerDay'
-import { danceHasPlaceholder } from '@/lib/results'
+import { standIns } from '@shared/healthChecks'
 import { groupHasOverall, type Platform } from '@/types/competition'
 
 // How far along a competition is, for Manage's Overview and step list: each
@@ -43,14 +43,7 @@ export function useSetup() {
   const danceIds = (g: (typeof m.groups.value)[number]) => [CALLBACKS, ...m.groupDances(g.id).map((d) => d.id), ...(groupHasOverall(g) ? [OVERALL] : [])]
 
   // Results with a "?" stand-in (a number missed on the day): touch-ups to do.
-  const placeholders = computed(() => [
-    ...m.groups.value.flatMap((g) => danceIds(g).filter((id) => danceHasPlaceholder(m.results.value, m.points.value, g.id, id)).map((danceId) => ({ groupId: g.id, danceId }))),
-    ...m.trophyEvents.value.flatMap((a) =>
-      trophyEventRows(a)
-        .filter((r) => danceHasPlaceholder(m.results.value, m.points.value, a.id, r.id))
-        .map((r) => ({ groupId: a.id, danceId: r.id })),
-    ),
-  ])
+  const placeholders = computed(() => standIns(m.raw.value))
 
   const status = computed<Record<string, StepStatus>>(() => {
     const c = m.competition.value

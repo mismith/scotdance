@@ -11,6 +11,14 @@ export function idList(v: unknown): string[] {
 // does. `localeCompare` ignores case, so "-LEgsiq…" would land before "-LEgsT0…".
 export const compareKeys = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+const PUSH_CHARS = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+
+/** When a push id was made (ms), from its first 8 characters; null for any other kind of id. */
+export function pushIdTime(id: string): number | null {
+  if (!/^[-\w]{20}$/.test(id)) return null;
+  return [...id.slice(0, 8)].reduce((ms, c) => ms * 64 + PUSH_CHARS.indexOf(c), 0);
+}
+
 export interface ScheduleDanceItem {
   danceId?: string;
   platforms?: Record<string, { orderedGroupIds?: unknown; orderedJudgeIds?: unknown } | undefined>;
