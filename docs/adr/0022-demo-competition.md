@@ -1,6 +1,6 @@
 # ADR-0022: A demo competition, kept in the browser
 
-Status: Built on `claude/manage-demo-7d2df4` (not merged, not live) (2026-12-22)
+Status: Live on scotdance.app (2026-12-23)
 Date: 2026-12-22
 
 ## Context
