@@ -3,7 +3,7 @@ name: Deploy next.scotdance.app
 on:
   push:
     branches:
-      - next
+      - develop
 
 jobs:
   build_and_deploy:

@@ -1,13 +1,12 @@
 name: E2E
 
 # The app's Playwright suite (web/e2e) against the Firebase emulators and a
-# Typesense of its own, on next (and ci/ branches, to try a change to this
-# without deploying next). main and develop still run the old app's Cypress
-# suite from their own test.yml, which next no longer has.
+# Typesense of its own, on develop (and ci/ branches, to try a change to this
+# without deploying). The old app's Cypress suite is on the classic branch.
 on:
   push:
     branches:
-      - next
+      - develop
       - 'ci/**'
   workflow_dispatch:
 

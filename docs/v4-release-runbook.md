@@ -98,7 +98,7 @@ stores release it. On a phone it replaces the v3 app (same app ID).
 ### New beta builds
 
 A new build goes to everyone who's joined and anyone who opens the links
-later; the links don't change. From the main checkout, on `next`:
+later; the links don't change. From the main checkout, on `develop`:
 
 1. Bump the patch: `npm run set-version` (no argument adds one), and
    `web/package.json` and its lockfile to match. Play never takes a version
@@ -191,17 +191,27 @@ For each store, as soon as its version is live:
 
 ### What stays on next.scotdance.app
 
-It stays up, deploying from `next` as the preview of the next version, and hidden from search engines.
+It stays up as the preview of the next version, deploying from `develop`, and hidden from search engines.
 
 - AI assistants keep connecting to `https://next.scotdance.app/mcp`: the ones already connected and both directory listings are for that address (`functions/src/mcp/config.ts`). The links they give people open scotdance.app
 - `embed.js` keeps working there, so a tool that hasn't moved yet isn't broken
 - The apps open links to both
 
+### Branches
+
+Since 2026-12-23 v4 is the main code. Steps above that say `next` were written before that.
+
+- `develop`: all new work. A push deploys next.scotdance.app and runs the E2E suite. scotdance.app is still deployed by hand
+- `main`: what's released
+- `classic`: v3, for classic.scotdance.app
+- `next`: not used. Render still builds Typesense from it, by hand
+- `render.yaml` on `develop` is v3's on purpose: a change to it there makes Render sync, which can restart search. The one to use is on `next`
+
 ### The old site
 
 classic.scotdance.app stays for a few months, for organisers who'd rather finish a competition where they started it (About's questions link to it). Same database, own hosting site (`scotdance-classic`), never asks to update, hidden from search engines.
 
-- To redeploy, on the branch `claude/v3-classic-site`: `npm ci && npm run build:www` (with `.env.local` from the repo root), then `firebase deploy --config firebase.classic.json --only hosting`. Never without that `--config`: it would replace scotdance.app
+- To redeploy, on the branch `classic`: `npm ci && npm run build:www` (with `.env.local` from the repo root), then `firebase deploy --config firebase.classic.json --only hosting`. Never without that `--config`: it would replace scotdance.app
 - To retire it: delete the hosting site and its Cloudflare DNS record, and the question in About
 
 ### Crawlers
