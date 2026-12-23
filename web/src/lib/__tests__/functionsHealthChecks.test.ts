@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { daysInWords, lastDay, resultsToFinish, setupToFinish, standIns } from '@shared/healthChecks'
+import { checkCompetition, daysInWords, lastDay, resultsToFinish, setupToFinish } from '@shared/healthChecks'
 import { pushIdTime } from '@shared/util'
 import { FakeRtdb } from './fakeRtdb'
 
@@ -76,20 +76,23 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
+const before = (info: Json, staff: Json, shared = {}) => setupToFinish(checkCompetition(info, { staff }), shared)
+const after = (data: Json) => resultsToFinish(checkCompetition({}, data), data)
+
 describe('what’s missing', () => {
   it('before: not listed, no judges, and the piper only with the judges', () => {
-    expect(setupToFinish({ listed: true }, JUDGE)).toEqual({ unlisted: false, judges: false, piper: false })
-    expect(setupToFinish({}, { p: { type: 'Piper' }, s: { type: 'Sponsor' } })).toEqual({ unlisted: true, judges: true, piper: false })
-    expect(setupToFinish({ listed: true }, null)).toEqual({ unlisted: false, judges: true, piper: true })
-    expect(setupToFinish({}, null, { visibility: true, staff: true })).toEqual({ unlisted: false, judges: false, piper: false })
+    expect(before({ listed: true }, JUDGE)).toEqual({ unlisted: false, judges: false, piper: false })
+    expect(before({}, { p: { type: 'Piper' }, s: { type: 'Sponsor' } })).toEqual({ unlisted: true, judges: true, piper: false })
+    expect(before({ listed: true }, null)).toEqual({ unlisted: false, judges: true, piper: true })
+    expect(before({}, null, { visibility: true, staff: true })).toEqual({ unlisted: false, judges: false, piper: false })
   })
 
   it('after: nothing once it’s all in, or marked as having none', () => {
     const data = finished()
-    expect(resultsToFinish(data)).toEqual([])
+    expect(after(data)).toEqual([])
     data.results.g1.d2 = false
     delete data.results.g1.overall // many never give one
-    expect(resultsToFinish(data)).toEqual([])
+    expect(after(data)).toEqual([])
   })
 
   it('after: stand-ins, missing dances and untouched age groups, by name', () => {
@@ -98,7 +101,7 @@ describe('what’s missing', () => {
     delete data.results.g1.d2
     delete data.results.g2
     data.groups.g3 = { name: 'No dancers', categoryId: 'k1' }
-    expect(resultsToFinish(data)).toEqual([
+    expect(after(data)).toEqual([
       { kind: 'stand-in', label: 'Premier 12 & Under 14: Fling (4)', groupId: 'g1', danceId: 'd1' },
       { kind: 'dance', label: 'Premier 12 & Under 14: Sword', groupId: 'g1', danceId: 'd2' },
       { kind: 'group', label: 'Primary 4 & Under 7', groupId: 'g2' },
@@ -110,15 +113,14 @@ describe('what’s missing', () => {
     data.trophyEvents = { t1: { name: 'Dancer of the Day', groupIds: { g1: true } } }
     data.results.t1 = { overall: ['1700000000000'] }
     data.points = { g1: { d2: { s1: ['1700000000001'] } } }
-    expect(standIns(data)).toEqual([{ groupId: 'g1', danceId: 'd2' }, { groupId: 't1', danceId: 'overall' }])
-    expect(resultsToFinish(data).map((r) => r.label)).toEqual(['Premier 12 & Under 14: Sword', 'Dancer of the Day'])
+    expect(after(data).map((r) => r.label)).toEqual(['Premier 12 & Under 14: Sword', 'Dancer of the Day'])
   })
 
   it('after: one line when there’s nothing at all, and none when results are hidden or nobody entered', () => {
     const data = finished()
-    expect(resultsToFinish({ ...data, results: undefined }).map((r) => r.kind)).toEqual(['all'])
-    expect(resultsToFinish({ ...data, results: false })).toEqual([])
-    expect(resultsToFinish({ ...data, results: undefined, dancers: undefined })).toEqual([])
+    expect(after({ ...data, results: undefined }).map((r) => r.kind)).toEqual(['all'])
+    expect(after({ ...data, results: false })).toEqual([])
+    expect(after({ ...data, results: undefined, dancers: undefined })).toEqual([])
   })
 
   it('reads the last day as the app does', () => {

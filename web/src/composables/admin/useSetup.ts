@@ -5,11 +5,11 @@ import { useManagedCompetition } from '@/composables/admin/useManagedCompetition
 import { useSharedParts } from '@/composables/admin/useSharedParts'
 import { useMeStore } from '@/stores/me'
 import { MANAGE_STEPS, type ManageSection } from '@/lib/admin/sections'
-import { CALLBACKS, OVERALL, danceState, trophyEventRows } from '@/lib/admin/results'
+import { CALLBACKS, OVERALL } from '@/lib/admin/results'
 import { nextResult } from '@/lib/admin/nextResult'
 import { competitionPhase } from '@/lib/dancerDay'
-import { standIns } from '@shared/healthChecks'
-import { groupHasOverall, type Platform } from '@/types/competition'
+import { checkCompetition } from '@shared/healthChecks'
+import type { Platform } from '@/types/competition'
 
 // How far along a competition is, for Manage's Overview and step list: each
 // step done or not (and in a few words), the first one still to do with what
@@ -37,35 +37,25 @@ export function useSetup() {
   const { shared, mainId, mainName, mainTo } = useSharedParts(m.competitionId)
   const route = (name: string, params: Record<string, string> = {}) => ({ name, params: { competitionId: m.competitionId.value, ...params } })
 
-  const groupsWithoutDances = computed(() => m.groups.value.filter((g) => !m.groupDances(g.id).length))
-  const groupsWithoutCategory = computed(() => m.groups.value.filter((g) => !g.category))
-  const dancersWithoutGroup = computed(() => m.dancers.value.filter((d) => !d.group))
-  const danceIds = (g: (typeof m.groups.value)[number]) => [CALLBACKS, ...m.groupDances(g.id).map((d) => d.id), ...(groupHasOverall(g) ? [OVERALL] : [])]
-
+  // What's to do is worked out in shared/healthChecks.ts, as for the check emails.
+  const checks = computed(() => checkCompetition(m.competition.value, m.raw.value))
   // Results with a "?" stand-in (a number missed on the day): touch-ups to do.
-  const placeholders = computed(() => standIns(m.raw.value))
+  const placeholders = computed(() => checks.value.results.filter((r) => r.standIn))
+  // (As the Dancers list has them, so the first to fix is the first there.)
+  const dancersWithoutGroup = computed(() => {
+    const ids = new Set(checks.value.dancersWithoutGroup)
+    return m.dancers.value.filter((d) => ids.has(d.id))
+  })
 
   const status = computed<Record<string, StepStatus>>(() => {
     const c = m.competition.value
     const groups = m.groups.value
-    const withoutDances = groupsWithoutDances.value.length
+    const { groupsWithoutDances, results, resultsHidden, noJudges } = checks.value
+    const withoutDances = groupsWithoutDances.length
     const withoutGroup = dancersWithoutGroup.value.length
-    let entered = 0
-    let total = 0
-    for (const g of groups) {
-      const ids = danceIds(g)
-      total += ids.length
-      entered += ids.filter((id) => danceState(m.results.value[g.id]?.[id]) !== 'todo').length
-    }
-    // Each trophy event is one more list to enter once someone can win it (and
-    // a danced one has callbacks too, as an age group does).
-    for (const a of m.trophyEvents.value.filter(isWinnable)) {
-      for (const r of trophyEventRows(a)) {
-        total += 1
-        if (danceState(m.results.value[a.id]?.[r.id]) !== 'todo') entered += 1
-      }
-    }
-    const judges = m.judges.value.length
+    const expected = results.filter((r) => r.expected)
+    const total = expected.length
+    const entered = expected.filter((r) => r.state !== 'todo').length
     const staff = m.staff.value.length
     return {
       // (The date heads the Overview already.)
@@ -74,7 +64,7 @@ export function useSetup() {
         detail: c?.date && (c.venue || c.location) ? [c.venue, c.location].filter(Boolean).join(' · ') : 'Add the date and where it is',
       },
       staff: {
-        done: judges > 0,
+        done: !noJudges,
         // Judges are staff too: one count, so it can't read as more people.
         detail: staff ? `${staff} staff` : shared('staff') ? `Shared from ${mainName.value}` : 'Add the judges',
         count: staff,
@@ -104,14 +94,14 @@ export function useSetup() {
       platforms: { done: m.platforms.value.length > 0, detail: m.platforms.value.length ? plural(m.platforms.value.length, 'platform', 'platforms') : 'Where dancing happens', count: m.platforms.value.length },
       schedule: { done: !!m.schedule.value || m.scheduleHidden.value, detail: m.scheduleHidden.value ? 'Hidden' : m.schedule.value ? 'Started' : 'Optional' },
       results: {
-        done: m.resultsHidden.value || (total > 0 && entered === total && !placeholders.value.length),
-        detail: m.resultsHidden.value ? 'Hidden' : total ? `${entered} of ${total} entered` : 'On the day',
+        done: resultsHidden || (total > 0 && entered === total && !placeholders.value.length),
+        detail: resultsHidden ? 'Hidden' : total ? `${entered} of ${total} entered` : 'On the day',
       },
     }
   })
 
   /** Results needing a touch-up (not counted once the tab is hidden). */
-  const toFix = computed(() => (m.resultsHidden.value ? 0 : placeholders.value.length))
+  const toFix = computed(() => (checks.value.resultsHidden ? 0 : placeholders.value.length))
 
   // On the day it's results, while there are any to enter: a step left undone
   // can wait. (Optional steps, like Trophy events, are never the one to do next.)
@@ -138,8 +128,8 @@ export function useSetup() {
       case 'categories':
         return importDancers
       case 'groups': {
-        const first = groupsWithoutDances.value[0]
-        return m.groups.value.length && first ? { label: 'Choose their dances', to: route('manage.groups', { itemId: first.id }) } : importDancers
+        const [first] = checks.value.groupsWithoutDances
+        return first ? { label: 'Choose their dances', to: route('manage.groups', { itemId: first }) } : importDancers
       }
       case 'dancers': {
         const first = dancersWithoutGroup.value[0]
@@ -160,13 +150,13 @@ export function useSetup() {
     if (withoutGroup.length) {
       out.push({ id: 'dancers', text: `${plural(withoutGroup.length, 'dancer needs', 'dancers need')} an age group`, to: route('manage.dancers', { itemId: withoutGroup[0].id }) })
     }
-    const withoutCategory = groupsWithoutCategory.value
+    const withoutCategory = checks.value.groupsWithoutCategory
     if (withoutCategory.length) {
-      out.push({ id: 'groups-category', text: `${plural(withoutCategory.length, 'age group needs', 'age groups need')} a category`, to: route('manage.groups', { itemId: withoutCategory[0].id }) })
+      out.push({ id: 'groups-category', text: `${plural(withoutCategory.length, 'age group needs', 'age groups need')} a category`, to: route('manage.groups', { itemId: withoutCategory[0] }) })
     }
-    const withoutDances = groupsWithoutDances.value
+    const withoutDances = checks.value.groupsWithoutDances
     if (withoutDances.length) {
-      out.push({ id: 'groups', text: `${plural(withoutDances.length, 'age group has', 'age groups have')} no dances`, to: route('manage.groups', { itemId: withoutDances[0].id }) })
+      out.push({ id: 'groups', text: `${plural(withoutDances.length, 'age group has', 'age groups have')} no dances`, to: route('manage.groups', { itemId: withoutDances[0] }) })
     }
     const fixes = placeholders.value
     if (toFix.value) {

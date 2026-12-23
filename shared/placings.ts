@@ -93,3 +93,11 @@ export function ordinalSuffix(place: number): string {
       return "th";
   }
 }
+
+export type DanceState = "done" | "none" | "todo";
+
+/** done: placings entered; none: marked "none placed"; todo: nothing yet. */
+export function danceState(raw: string[] | false | null | undefined): DanceState {
+  if (raw === false) return "none";
+  return parsePlacings(raw).entries.length ? "done" : "todo";
+}

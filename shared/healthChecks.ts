@@ -1,18 +1,23 @@
-// What's missing from a competition, before and after it: the rules behind
-// Manage's Overview and the check emails (functions/src/healthChecks.ts, ADR 0023).
-import { danceLabel, groupHasOverall, groupLabel, trophyEventLabel } from "./labels";
-import { CALLBACKS, OVERALL, isPlaceholderId, parsePlacings } from "./placings";
+// What's still to do on a competition. `checkCompetition` finds all of it, once,
+// for both of its readers: Manage's Overview shows it, and the check emails
+// (functions/src/healthChecks.ts, ADR 0023) pick the parts worth an email. A new
+// check goes there, never in one of them.
+import { danceLabel, groupHasOverall, namer } from "./labels";
+import {
+  CALLBACKS,
+  OVERALL,
+  danceState,
+  isPlaceholderId,
+  parsePlacings,
+  type DanceState,
+} from "./placings";
 import {
   entriesOf,
   pointsOf,
   resultsOf,
-  type RawCategory,
-  type RawDance,
   type RawData,
-  type RawGroup,
   type RawInfo,
-  type RawStaff,
-  type WithId,
+  type RawTrophyEvent,
 } from "./plans/types";
 import { compareKeys } from "./util";
 
@@ -22,22 +27,30 @@ const byOrder = (a: { id: string; _order?: number }, b: { id: string; _order?: n
   return x === y ? compareKeys(a.id, b.id) : x - y;
 };
 
-type Group = WithId<RawGroup> & { category?: RawCategory };
+// --- What there is to enter
 
-/** Age groups in the organiser's order, each with its category. */
-function groupsOf(data: RawData): Group[] {
-  const categories = new Map(entriesOf(data.categories).map((c) => [c.id, c]));
-  return entriesOf(data.groups)
-    .sort(byOrder)
-    .map((g) => ({ ...g, category: categories.get(g.categoryId ?? "") }));
-}
+/** What an age group enters, in order: callbacks, its dances, then Overall (not Primary). */
+export const resultRows = (
+  group: { category?: { name?: string } | null },
+  dances: Array<{ id: string; label: string }>,
+) => [
+  { id: CALLBACKS, label: "Callbacks" },
+  ...dances.map(({ id, label }) => ({ id, label })),
+  ...(groupHasOverall(group) ? [{ id: OVERALL, label: "Overall" }] : []),
+];
 
-const dancesOf = (data: RawData, groupId: string): Array<WithId<RawDance>> =>
-  entriesOf(data.dances)
-    .filter((d) => d.groupIds?.[groupId])
-    .sort(byOrder);
-
-// --- Results
+/**
+ * What a trophy event enters, in order: a danced one's callbacks and its
+ * dance (`label`), as an age group's; otherwise its one list of placings.
+ * Its placings are stored as its Overall either way.
+ */
+export const trophyEventRows = (a: Pick<RawTrophyEvent, "danceId">, label?: string) =>
+  a.danceId
+    ? [
+        { id: CALLBACKS, label: "Callbacks" },
+        { id: OVERALL, label: label || "Placings" },
+      ]
+    : [{ id: OVERALL, label: "Placings" }];
 
 /** A result, by where it's entered: an age group's or trophy event's id, then a dance's (or callbacks or overall). */
 export interface ResultRef {
@@ -46,7 +59,7 @@ export interface ResultRef {
 }
 
 /** Whether one list of placings, or its judges' points, has a "?" stand-in to fix. */
-export function hasStandIn(data: RawData, { groupId, danceId }: ResultRef): boolean {
+function hasStandIn(data: RawData, { groupId, danceId }: ResultRef): boolean {
   const placed = resultsOf(data)[groupId]?.[danceId];
   if (parsePlacings(placed).entries.some((e) => isPlaceholderId(e.id))) return true;
   const points = pointsOf(data)[groupId]?.[danceId];
@@ -56,31 +69,104 @@ export function hasStandIn(data: RawData, { groupId, danceId }: ResultRef): bool
   );
 }
 
-/** Every result with a "?" stand-in (a number missed on the day), in Manage's order. */
-export function standIns(data: RawData): ResultRef[] {
-  const rows = [
-    ...groupsOf(data).flatMap((g) =>
-      [
-        CALLBACKS,
-        ...dancesOf(data, g.id).map((d) => d.id),
-        ...(groupHasOverall(g) ? [OVERALL] : []),
-      ].map((danceId) => ({ groupId: g.id, danceId })),
-    ),
-    ...entriesOf(data.trophyEvents)
-      .sort(byOrder)
-      .flatMap((a) =>
-        (a.danceId ? [CALLBACKS, OVERALL] : [OVERALL]).map((danceId) => ({
-          groupId: a.id,
-          danceId,
-        })),
-      ),
-  ];
-  return rows.filter((r) => hasStandIn(data, r));
+// --- The checks
+
+export interface ResultCheck extends ResultRef {
+  state: DanceState;
+  /** Has a "?" (a number missed on the day) to match to a dancer. */
+  standIn: boolean;
+  /** A trophy event's, rather than an age group's. */
+  trophyEvent: boolean;
+  /** Counts towards every result being in: not a trophy event nobody can win yet. */
+  expected: boolean;
 }
 
-/** Entered, or marked as having none. */
-const settled = (raw: string[] | false | null | undefined) =>
-  raw === false || parsePlacings(raw).entries.length > 0;
+export interface Checks {
+  /** Not listed, so families can't find it. */
+  unlisted: boolean;
+  noJudges: boolean;
+  noPiper: boolean;
+  /** Dancers whose age group isn't chosen, or is gone. */
+  dancersWithoutGroup: string[];
+  groupsWithoutCategory: string[];
+  groupsWithoutDances: string[];
+  /** Everything there is to enter, in Manage's order. */
+  results: ResultCheck[];
+  /** The Results tab is off, so none of them are waited on. */
+  resultsHidden: boolean;
+}
+
+/** Everything still to do, before or after it. Ids are in the organiser's order. */
+export function checkCompetition(
+  info: Pick<RawInfo, "listed"> | null | undefined,
+  data: RawData,
+): Checks {
+  const categories = new Map(entriesOf(data.categories).map((c) => [c.id, c]));
+  const groups = entriesOf(data.groups)
+    .sort(byOrder)
+    .map((g) => ({ ...g, category: categories.get(g.categoryId ?? "") }));
+  const dances = entriesOf(data.dances)
+    .sort(byOrder)
+    .map((d) => ({ ...d, label: danceLabel(d) }));
+  const dancesOf = new Map(groups.map((g) => [g.id, dances.filter((d) => d.groupIds?.[g.id])]));
+  const results = resultsOf(data);
+  const check = (
+    groupId: string,
+    danceId: string,
+    rest: Pick<ResultCheck, "trophyEvent" | "expected">,
+  ): ResultCheck => ({
+    groupId,
+    danceId,
+    state: danceState(results[groupId]?.[danceId]),
+    standIn: hasStandIn(data, { groupId, danceId }),
+    ...rest,
+  });
+  const staff = entriesOf(data.staff);
+
+  return {
+    unlisted: !info?.listed,
+    noJudges: !staff.some((s) => s.type === "Judge"),
+    noPiper: !staff.some((s) => s.type === "Piper"),
+    dancersWithoutGroup: entriesOf(data.dancers)
+      .filter((d) => !dancesOf.has(d.groupId ?? ""))
+      .map((d) => d.id),
+    groupsWithoutCategory: groups.filter((g) => !g.category).map((g) => g.id),
+    groupsWithoutDances: groups.filter((g) => !dancesOf.get(g.id)!.length).map((g) => g.id),
+    results: [
+      ...groups.flatMap((g) =>
+        resultRows(g, dancesOf.get(g.id)!).map((r) =>
+          check(g.id, r.id, { trophyEvent: false, expected: true }),
+        ),
+      ),
+      ...entriesOf(data.trophyEvents)
+        .sort(byOrder)
+        .flatMap((a) => {
+          const expected = groups.some((g) => a.groupIds?.[g.id]);
+          return trophyEventRows(a).map((r) => check(a.id, r.id, { trophyEvent: true, expected }));
+        }),
+    ],
+    resultsHidden: data.results === false,
+  };
+}
+
+// --- What the emails pick
+
+/**
+ * Two weeks before: only what families notice. `shared` is what it takes
+ * from its linked main competition, which can only be fixed there. A missing
+ * piper is only said alongside missing judges, as many never list one.
+ */
+export function setupToFinish(
+  checks: Pick<Checks, "unlisted" | "noJudges" | "noPiper">,
+  shared: { visibility?: boolean; staff?: boolean } = {},
+) {
+  const judges = checks.noJudges && !shared.staff;
+  return {
+    unlisted: checks.unlisted && !shared.visibility,
+    judges,
+    piper: judges && checks.noPiper,
+  };
+}
 
 export interface ResultToFinish {
   /** `stand-in`: a "?" to match; `dance`: nothing entered for it; `group`: nothing entered for any of its dances; `all`: nothing at all. */
@@ -93,86 +179,55 @@ export interface ResultToFinish {
 }
 
 /**
- * What's left to do in the results once it's over: the "?" stand-ins, and
- * the age groups with dancers that have dances with nothing entered. An
- * Overall or callbacks with nothing isn't counted (many never give one), nor
- * is a trophy event. Nothing when the Results tab is hidden, or nobody was entered.
+ * Once it's over: the "?" stand-ins, and the age groups with dancers that have
+ * dances with nothing entered. An Overall, callbacks or trophy event with
+ * nothing is left to the Overview, as many never give one.
  */
-export function resultsToFinish(data: RawData): ResultToFinish[] {
-  if (data.results === false) return [];
+export function resultsToFinish(
+  { results, resultsHidden }: Checks,
+  data: RawData,
+): ResultToFinish[] {
   const entered = new Set(entriesOf(data.dancers).map((d) => d.groupId));
-  const groups = groupsOf(data).filter((g) => entered.has(g.id));
-  if (!groups.length) return [];
-  const results = resultsOf(data);
-  if (!Object.values(results).some((rows) => Object.values(rows ?? {}).some(settled)))
-    return [{ kind: "all", label: "" }];
+  const theirs = results.filter((r) => !r.trophyEvent && entered.has(r.groupId));
+  if (resultsHidden || !theirs.length) return [];
+  if (results.every((r) => r.state === "todo")) return [{ kind: "all", label: "" }];
 
-  const dances = new Map(entriesOf(data.dances).map((d) => [d.id, d]));
-  const named = new Map(groupsOf(data).map((g) => [g.id, groupLabel(g, g.category)]));
-  const trophies = new Map(entriesOf(data.trophyEvents).map((a) => [a.id, a]));
-  const rowLabel = (danceId: string) =>
-    danceId === CALLBACKS
-      ? "Callbacks"
-      : danceId === OVERALL
-        ? "Overall"
-        : danceLabel(dances.get(danceId) ?? {});
-  const label = ({ groupId, danceId }: ResultRef) => {
-    const trophy = trophies.get(groupId);
-    if (trophy)
+  const names = namer(data);
+  const label = ({ groupId, danceId, trophyEvent }: ResultCheck) => {
+    const owner = trophyEvent ? names.trophyEventLabel(groupId) : names.groupLabel(groupId);
+    if (trophyEvent && danceId === OVERALL) return owner!;
+    const row =
+      danceId === CALLBACKS
+        ? "Callbacks"
+        : danceId === OVERALL
+          ? "Overall"
+          : names.danceLabel(danceId);
+    return `${owner}: ${row}`;
+  };
+  const started = new Set(theirs.filter((r) => r.state !== "todo").map((r) => r.groupId));
+
+  const missing = theirs.flatMap((r): ResultToFinish[] => {
+    const { groupId, danceId } = r;
+    // One line for a whole age group, where its first would go.
+    if (!started.has(groupId))
       return danceId === CALLBACKS
-        ? `${trophyEventLabel(trophy)}: Callbacks`
-        : trophyEventLabel(trophy);
-    return `${named.get(groupId)}: ${rowLabel(danceId)}`;
-  };
-
+        ? [{ kind: "group", label: names.groupLabel(groupId)!, groupId }]
+        : [];
+    return r.state === "todo" && danceId !== CALLBACKS && danceId !== OVERALL
+      ? [{ kind: "dance", label: label(r), groupId, danceId }]
+      : [];
+  });
   return [
-    ...standIns(data).map((r) => ({ kind: "stand-in" as const, label: label(r), ...r })),
-    ...groups.flatMap((g): ResultToFinish[] => {
-      const rows = results[g.id] ?? {};
-      if (!Object.values(rows).some(settled))
-        return [{ kind: "group", label: named.get(g.id)!, groupId: g.id }];
-      return dancesOf(data, g.id)
-        .filter((d) => !settled(rows[d.id]))
-        .map((d) => ({
-          kind: "dance",
-          label: label({ groupId: g.id, danceId: d.id }),
-          groupId: g.id,
-          danceId: d.id,
-        }));
-    }),
+    ...results
+      .filter((r) => r.standIn)
+      .map((r) => ({
+        kind: "stand-in" as const,
+        label: label(r),
+        groupId: r.groupId,
+        danceId: r.danceId,
+      })),
+    ...missing,
   ];
-}
-
-// --- Before it
-
-/** Staff who judge (sponsors, volunteers and pipers are staff too). */
-export const countStaff = (staff: Record<string, RawStaff> | null | undefined, type: string) =>
-  entriesOf(staff).filter((s) => s.type === type).length;
-
-export interface SetupToFinish {
-  /** Not listed, so families can't find it. */
-  unlisted: boolean;
-  /** No judges on it yet. */
-  judges: boolean;
-  /** No piper either: only said alongside missing judges, as many never list one. */
-  piper: boolean;
-}
-
-/**
- * What's worth checking a couple of weeks before. `shared` is what it takes
- * from its linked main competition, which can only be fixed there.
- */
-export function setupToFinish(
-  info: Pick<RawInfo, "listed">,
-  staff: Record<string, RawStaff> | null | undefined,
-  shared: { visibility?: boolean; staff?: boolean } = {},
-): SetupToFinish {
-  const judges = !shared.staff && !countStaff(staff, "Judge");
-  return {
-    unlisted: !shared.visibility && info.listed !== true,
-    judges,
-    piper: judges && !countStaff(staff, "Piper"),
-  };
 }
 
 // --- When

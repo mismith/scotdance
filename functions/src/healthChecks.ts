@@ -1,6 +1,6 @@
 import type { Reference } from 'firebase-admin/database';
 import {
-  AFTER, BEFORE, SETTLING_DAYS, daysBetween, daysInWords, lastDay, resultsToFinish, setupToFinish, type ResultToFinish,
+  AFTER, BEFORE, SETTLING_DAYS, checkCompetition, daysBetween, daysInWords, lastDay, resultsToFinish, setupToFinish, type ResultToFinish,
 } from '../../shared/healthChecks';
 import type { RawData, RawScheduleDay } from '../../shared/plans/types';
 import { compareKeys, pushIdTime } from '../../shared/util';
@@ -131,7 +131,7 @@ async function dueCheck(db: Reference, unit: Unit, today: string, now: number): 
 async function beforeSection(db: Reference, unit: Unit, { id, competition }: Unit['members'][number], manage: string): Promise<Section> {
   // What it takes from the main one is only fixed there, so it's only said there.
   const shared = unit.primary && unit.primary !== id ? await val(db, `competitionLinks:sync/${id}`) : null;
-  const todo = setupToFinish(competition, await val(db, `competitions:data/${id}/staff`), {
+  const todo = setupToFinish(checkCompetition(competition, { staff: await val(db, `competitions:data/${id}/staff`) }), {
     visibility: shared?.visibility === true,
     staff: shared?.staff === true,
   });
@@ -155,7 +155,8 @@ const RESULT_DETAIL: Record<ResultToFinish['kind'], string> = {
 };
 
 async function afterSection(db: Reference, { id, competition }: Unit['members'][number], manage: string): Promise<Section> {
-  const todo = resultsToFinish(((await val(db, `competitions:data/${id}`)) ?? {}) as RawData);
+  const data = ((await val(db, `competitions:data/${id}`)) ?? {}) as RawData;
+  const todo = resultsToFinish(checkCompetition(competition, data), data);
   const items = todo.map(({ kind, label, groupId, danceId }) => ({
     title: label || 'Add the results',
     detail: RESULT_DETAIL[kind],

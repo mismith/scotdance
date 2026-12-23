@@ -1,12 +1,14 @@
 import { scheduleIndex } from '@/lib/dancerDay'
-import { CALLBACKS, OVERALL, parsePlacings, serializePlacings, removeEntry, placeAt, isTied, isPlaceholderId, type Entry, type Placings } from '@shared/placings'
-import { isDanced, turnResultId } from '@/lib/trophyEvents'
-import { groupHasOverall, type DancePlacing, type Platform, type ResultsTree, type Schedule, type TrophyEvent } from '@/types/competition'
+import { CALLBACKS, OVERALL, parsePlacings, serializePlacings, removeEntry, placeAt, isTied, isPlaceholderId, danceState, type DanceState, type Entry, type Placings } from '@shared/placings'
+import { resultRows, trophyEventRows } from '@shared/healthChecks'
+import { turnResultId } from '@/lib/trophyEvents'
+import type { DancePlacing, Platform, ResultsTree, Schedule } from '@/types/competition'
 
 // Reading and writing one dance's placings in the stored format the public
-// pages read (lib/results.ts): see shared/placings.ts.
+// pages read (lib/results.ts): see shared/placings.ts, and
+// shared/healthChecks.ts for what there is to enter.
 
-export { CALLBACKS, OVERALL, parsePlacings, serializePlacings, removeEntry, placeAt, isTied, isPlaceholderId, type Entry, type Placings }
+export { CALLBACKS, OVERALL, parsePlacings, serializePlacings, removeEntry, placeAt, isTied, isPlaceholderId, danceState, resultRows, trophyEventRows, type DanceState, type Entry, type Placings }
 
 /**
  * Lets a tap through unless it's on the same thing as the last one, within
@@ -31,35 +33,9 @@ export const newPlaceholderId = () => String(Date.now())
 export const needsFixing = (raw: DancePlacing[] | false | null | undefined, pointed: string[] = []) =>
   parsePlacings(raw).entries.some((e) => isPlaceholderId(e.id)) || pointed.some(isPlaceholderId)
 
-export type DanceState = 'done' | 'none' | 'todo'
-
 /** The state in words, for screen readers. */
 export const stateLabel = (state: DanceState, fix = false) =>
   fix ? 'has a ? to fix' : state === 'done' ? 'entered' : state === 'none' ? 'no results' : 'not entered yet'
-
-/** done: placings entered; none: marked "none placed"; todo: nothing yet. */
-export function danceState(raw: DancePlacing[] | false | null | undefined): DanceState {
-  if (raw === false) return 'none'
-  return parsePlacings(raw).entries.length ? 'done' : 'todo'
-}
-
-/** What an age group enters, in order: callbacks, its dances, then Overall (not Primary). */
-export function resultRows(group: { category?: { name?: string } | null }, dances: { id: string; label: string }[]) {
-  return [
-    { id: CALLBACKS, label: 'Callbacks' },
-    ...dances.map((d) => ({ id: d.id, label: d.label })),
-    ...(groupHasOverall(group) ? [{ id: OVERALL, label: 'Overall' }] : []),
-  ]
-}
-
-/**
- * What a trophy event enters, in order: a danced one's callbacks and its
- * dance (`danceLabel`), as an age group's; otherwise its one list of placings.
- * Its placings are stored as its Overall either way.
- */
-export function trophyEventRows(a: Pick<TrophyEvent, 'danceId'>, danceLabel?: string) {
-  return isDanced(a) ? [{ id: CALLBACKS, label: 'Callbacks' }, { id: OVERALL, label: danceLabel || 'Placings' }] : [{ id: OVERALL, label: 'Placings' }]
-}
 
 /** One age group (or danced trophy event) dancing one dance on one platform. */
 export interface Turn {
