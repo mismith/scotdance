@@ -202,7 +202,7 @@ Since 2026-12-23 every page there redirects to the same one on scotdance.app (ho
 Since 2026-12-23 v4 is the main code. Steps above that say `next` were written before that.
 
 - `main`: all new work, tried locally first. A push puts the web app on scotdance.app in a couple of minutes, as long as it builds (`.github/workflows/deploy.yml`). The unit and E2E tests run alongside (about half an hour) and don't hold it up: if one fails, fix it or roll back. Changes to docs alone don't deploy
-  - Changed functions, database and storage rules go out first in the same push, then the web app, then Connect's website. The store apps still go out by hand, and so does deleting a function (`firebase functions:delete`): the push refuses to
+  - Changed functions, database and storage rules go out first in the same push, then the web app, then Connect's website. A push with any of those waits a few minutes for the unit and database rules tests, and none of it goes out if they fail. What changed is measured from what's live (`scotdance.web.app/commit.txt`), so a push that was held back is tested again with the next one The store apps still go out by hand, and so does deleting a function (`firebase functions:delete`): the push refuses to
   - After a version bump, once it's live, run `node publish-web-version.js` (or set `versions/web` in System admin › Tools): open tabs then offer to reload. GitHub's account can't write to the database, so its deploys skip this
   - To deploy by hand: `npm run build` at the root, then `firebase deploy --only hosting:production`
   - To undo a deploy: Firebase console › Hosting › the `scotdance` site › Release history › roll back. Then revert the commit, or the next push brings it back

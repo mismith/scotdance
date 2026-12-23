@@ -1,11 +1,16 @@
 name: Deploy and test
 
 # A push to main puts the web app on scotdance.app straight away (if it builds:
-# that includes the type check). The unit tests and the Playwright suite run
-# alongside and don't hold it up, so a failure means look at what's live. A push
-# to a ci/ branch, or a run by hand elsewhere, only tests. The functions, the
-# rules and Connect's website (built from web/src/portal) go with it; the store
-# apps go out by hand.
+# that includes the type check), then Connect's website, built from
+# web/src/portal. The unit tests and the Playwright suite run alongside and
+# don't hold it up, so a failure means look at what's live.
+#
+# When the functions or rules have changed since what's live, they go out first,
+# and all of it waits a few minutes for the backend job's quick tests: a mistake
+# in the rules can lock people out, or let them see what they shouldn't.
+#
+# A push to a ci/ branch, or a run by hand elsewhere, only tests. The store apps
+# go out by hand.
 on:
   push:
     branches:
@@ -127,9 +132,87 @@ jobs:
           path: web/test-results/
           retention-days: 7
 
+  # Whether the functions or rules differ from what's live, not just from the
+  # push before: that one may have failed its tests, or been skipped for this
+  # one. Each deploy leaves its commit at /commit.txt. Without one to compare
+  # (a deploy by hand), they're taken to have changed.
+  changes:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.compare.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        run: |
+          live=$(curl -fsS --max-time 20 https://scotdance.web.app/commit.txt || true)
+          backend=true
+          if [[ "$live" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$live" HEAD -- functions shared firebase.json firebase.rules.json storage.rules; then
+            backend=false
+          fi
+          echo "Live: ${live:0:40}. Functions or rules changed: $backend"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+
+  # What a change to the functions or rules waits for: the unit tests (some run
+  # the functions' own code) and the database rules'. The unit job can't do it:
+  # then every deploy would wait.
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    concurrency:
+      group: backend-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: |
+            web/package-lock.json
+            functions/package-lock.json
+      # The database emulator runs on Java.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Cache Firebase emulators
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-15
+      - name: Install dependencies
+        run: for d in web functions; do npm --prefix $d ci; done
+      - name: Unit tests
+        working-directory: web
+        run: npm test
+      - name: Build functions
+        run: npm --prefix functions run build
+      # Set up as in the e2e job, which says why. These tests go straight to
+      # the database, so no app or search: CI is blank to skip setting those up
+      # (web/playwright.config.ts).
+      - name: Functions secrets for the emulator
+        run: printf 'RUNTIME_CONFIG={}\nGOOGLE_GEOCODING_API_KEY=unused\n' > functions/.secret.local
+      - name: Database rules
+        env:
+          CI: ''
+          DATABASE_URL: https://scotdance.firebaseio.com
+          NODE_OPTIONS: --require ${{ github.workspace }}/web/scripts/emulator-no-keepalive.cjs
+        run: >-
+          npx --yes firebase-tools@15 emulators:exec
+          --project firebase-scotdance
+          --inspect-functions
+          --only auth,database,functions
+          'cd web && npx playwright test backend-rules --project=desktop'
+
   # One at a time, in order: a newer push waits for the one going out.
   deploy:
-    if: github.ref == 'refs/heads/main'
+    needs: [changes, backend]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.backend.result == 'success' || needs.backend.result == 'skipped') }}
     concurrency: deploy
     # Signs in to Google as this workflow, with no stored key: only main may
     permissions:
@@ -145,9 +228,11 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             functions/package-lock.json
-            auth-hooks/package-lock.json
       - name: Install dependencies
-        run: for d in web functions auth-hooks; do npm --prefix $d ci; done
+        run: npm --prefix web ci
+      - name: Install the functions' dependencies
+        if: needs.changes.outputs.backend == 'true'
+        run: npm --prefix functions ci
       - name: Build
         working-directory: web
         env:
@@ -158,9 +243,13 @@ jobs:
         with:
           workload_identity_provider: projects/635645850119/locations/global/workloadIdentityPools/github/providers/github
           service_account: github-deploy@firebase-scotdance.iam.gserviceaccount.com
+      - run: git rev-parse HEAD > web/dist/commit.txt
       # Backend first, then the site. Firebase runs the functions' lint and tests, and skips the functions that
       # haven't changed; deleting one is refused here, so do that by hand
-      - run: npx -y firebase-tools@15.36.0 deploy --only functions,database,storage,hosting:production --project firebase-scotdance --non-interactive
+      - name: Deploy
+        env:
+          ONLY: ${{ needs.changes.outputs.backend == 'true' && 'functions,database,storage,hosting:production' || 'hosting:production' }}
+        run: npx -y firebase-tools@15.36.0 deploy --only "$ONLY" --project firebase-scotdance --non-interactive
       - name: Build Connect's website
         working-directory: web
         env:
