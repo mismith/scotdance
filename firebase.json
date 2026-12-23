@@ -20,7 +20,7 @@
     {
       "source": "auth-hooks",
       "codebase": "auth-hooks",
-      "runtime": "nodejs22"
+      "runtime": "nodejs24"
     }
   ],
   "hosting": [

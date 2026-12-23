@@ -8,7 +8,7 @@ Only sign-in uses the existing embedded identity-origin form at `scotdance.app`.
 
 `Profile.vue` links to Connect while retaining competition roles, tools and assistant settings. The older production app has the same account link on the separate `main` branch. Never deploy the next build over the legacy production site. The retired `/account.html` entry is no longer built. `/account-test.html` is an emulator-only fixture, omitted from production inputs.
 
-Deletion follows the existing private-record cleanup and Firebase Auth deletion flow. The retried `entriesAccountDeleted` Auth hook calls Connect's service-only deletion route. Connect independently confirms Auth user absence, blocks in-flight writes, recursively removes private account data, and revokes sessions. No browser-selected account deletion is accepted by that service route.
+Deletion follows the existing private-record cleanup and Firebase Auth deletion flow. The retried `accountDeleted` Auth hook calls Connect's service-only deletion route. Connect independently confirms Auth user absence, blocks in-flight writes, recursively removes private account data, and revokes sessions. No browser-selected account deletion is accepted by that service route.
 
 Entries is a first-party interface to the same account. Signing in permits the owner to manage their dancers without a separate connection/consent screen. Explicit grants remain appropriate for studios and other people.
 

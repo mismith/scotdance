@@ -98,10 +98,10 @@ account; removes birthdays, contact/location data and correction history; and re
 categories and age at the competition plus the financial audit. Pending payments retain that minimal roster
 until reconciliation settles or expires them. Deletion never silently withdraws or refunds a paid entry.
 
-Firebase Auth deletion events are still first-generation and Node 24 is supported only for second-generation
-functions, so the tiny Auth hook uses Node 22 while the existing backend stays on Node 24. Its lockfile pins
-the compatible database dependency. See [Firebase Auth events](https://firebase.google.com/docs/functions/1st-gen/auth-events)
-and [Google's runtime support table](https://docs.cloud.google.com/functions/docs/runtime-support).
+The Auth hook, `accountDeleted`, is a second-generation `onUserDeleted` function on Node 24, like the main backend.
+An event can arrive more than once, and a failing one is retried for 24 hours. Deleting accounts in bulk with the
+Admin SDK's `deleteUsers()` sends no events, so delete them one at a time. The Auth emulator needs firebase-tools
+15.34.1 or later to send these events. See [Firebase Auth events](https://firebase.google.com/docs/functions/auth-events).
 
 ## Splits destination
 
@@ -141,7 +141,7 @@ ScotDance emulator with `ENTRIES_MEMBERSHIP_URL=http://127.0.0.1:5201/demo-entri
 The script sets its source URL only in its own process, leaving Entries' sample stub unchanged. It tests
 inspection, shared registration publication, atomic dance seeding, second-send refusal, and actual membership
 grant/removal triggers. Fixtures have unique IDs and are removed in `finally`; credentials are never printed.
-Install the isolated Auth hook with Node 22 and `npm --prefix auth-hooks ci`. The extended test also covers
+Install the isolated Auth hook with `npm --prefix auth-hooks ci`. The extended test also covers
 the actual Entries link/refresh services consuming the claim snapshot, service publishing after the editor loses
 access, unlink/reconnect replay protection, and the real
 Auth hook handler → durable queue → signed receiver deletion path. It invokes the Auth event handler directly

@@ -141,8 +141,8 @@ export const retryEntriesMembership = onSchedule({ schedule: 'every 5 minutes' }
 const entriesAccountDeleteUrl = () => isEmulator()
   ? process.env.ENTRIES_ACCOUNT_DELETE_URL || null
   : 'https://us-central1-scotdance-entries.cloudfunctions.net/deleteScotDanceAccount';
-// The small auth-hooks codebase records first-generation Auth deletions.
-// Delivery stays on the main Node 24 runtime and is durable after the user is gone.
+// The small auth-hooks codebase records Auth deletions.
+// Delivery happens here and is durable after the user is gone.
 export const deliverEntriesAccountDeletion = database({ retry: true })
   .ref(`/${env}/entries:accountDeletions/{uid}`).onCreate(async (_snapshot, ctx) => {
     const url = entriesAccountDeleteUrl();

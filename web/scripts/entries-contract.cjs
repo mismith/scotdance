@@ -17,7 +17,7 @@ const entriesApp = initializeApp({ projectId: project }, 'contract-test');
 const firestore = getFirestore(entriesApp);
 const auth = entriesRequire('firebase-admin/auth').getAuth(entriesApp);
 const sourceDb = entriesRequire('firebase-admin/database').getDatabase(initializeApp({ projectId: 'firebase-scotdance', databaseURL: 'http://127.0.0.1:9009/?ns=scotdance' }, 'contract-source')).ref('development');
-const deletionHook = require('../../auth-hooks').entriesAccountDeleted;
+const deletionHook = require('../../auth-hooks').accountDeleted;
 const { sendEntriesAccountDeletion } = require('../../functions/dist/functions/src/entriesBridge');
 const source = scotDanceSource(true);
 const entriesService = createEntriesService({ db: firestore, source, emulator: true, payments: () => { throw new Error('Contract test must not call Stripe'); } });
@@ -112,9 +112,9 @@ async function membership(allowed) {
   const dancer = { firstName: 'Ava', lastName: 'Ross', birthday: '2016-12-20', category: 'Beginner', studio: 'Thistle', registrationNumber: '1234' };
   await firestore.doc(`users/${uid}/dancers/ava`).set(dancer);
   await firestore.doc(`organisations/${org}/orders/privacy-test`).set({ uid, email: null, competition: comp, date: '2027-07-05', status: 'paid', total: 1200, currency: 'cad', paidAt: Date.now(), participants: [{ dancerId: 'ava', dancer, items: [{ id: 'fling', name: 'Fling', kind: 'dance', price: 1200 }], fees: [], refundAmount: 1200 }] });
-  // Exercise the actual Auth hook handler and Node24 delivery helper. The emulators can be
+  // Exercise the actual Auth hook handler and delivery helper. The emulators can be
   // running before the newly added auth-hooks codebase is registered, so invoke the event handler directly.
-  await deletionHook.run({ uid });
+  await deletionHook.run({ data: { uid } });
   await sendEntriesAccountDeletion(sourceDb, `http://127.0.0.1:5201/${project}/us-central1/deleteScotDanceAccount`, uid);
   assert.equal((await db('GET', `entries:accountDeletions/${uid}`)).state, 'complete');
   assert.equal((await firestore.doc(`users/${uid}`).get()).exists, false);
