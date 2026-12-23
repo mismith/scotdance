@@ -13,7 +13,7 @@ on now, v3 or the classic site, which all read the same database.
 
 ### 1. It never leaves the browser
 
-- "Sandra's Demo Championship" lives at `/demo`, under an id of its own (`sandras-demo`). Everything under that id is
+- The demo lives at `/demo`, under an id of its own (`demo-championship`). Everything under that id is
   read and written in the browser's own storage (`web/src/lib/demo/store.ts`), not the database.
 - The switch is made where the app already funnels its reads and writes: `lib/offline`, `lib/admin/write`,
   `lib/admin/upload`, `useManagedCompetition` and `useOnNow`. The screens are the real ones.
@@ -26,6 +26,11 @@ on now, v3 or the classic site, which all read the same database.
 - It's found where organisers already are: Add a competition, About (For organisers and its questions), and the
   Manage page. No new menu links.
 - A dark strip on every page of it says it's a demo and that only they can see it. Its pages are `noindex`.
+
+- It's named after whoever's signed in ("Sandra's Demo Championship"), from their account's first name, unless they've
+  renamed it. Signed out, or with no usable name, it's "Demo Championship".
+- It's held in a town roughly near them, and its dancers are from around there, by the device's time zone, then its
+  country. No one is asked for their location, and nothing is looked up.
 
 ### 3. It starts afresh each day
 

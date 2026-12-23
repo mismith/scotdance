@@ -1,13 +1,29 @@
 <script setup lang="ts">
 import { FlaskConical } from '@lucide/vue'
+import { watch } from 'vue'
 import { confirm, toast } from '@/lib/admin/feedback'
 import { forgetHistory } from '@/lib/admin/history'
 import { forgetCompetition } from '@/lib/competitionData'
 import { forgetCompetitionMeta } from '@/lib/competitionMeta'
-import { DEMO_ID, restartDemo } from '@/lib/demo/store'
+import { DEMO_ID, nameDemoAfter, restartDemo } from '@/lib/demo/store'
+import { useAuthStore } from '@/stores/auth'
+import { useMeStore } from '@/stores/me'
 
 // On every page of the demo competition: what it is, and the way to start it
 // again (lib/demo/store).
+
+// It's called after whoever's signed in, once that's known.
+const auth = useAuthStore()
+const me = useMeStore()
+watch(
+  () => (auth.authReady && (!auth.uid || me.record || me.displayName) ? me.displayName : undefined),
+  (name) => {
+    if (name === undefined) return
+    nameDemoAfter(name)
+    forgetCompetitionMeta(DEMO_ID)
+  },
+  { immediate: true },
+)
 
 async function restart() {
   const ok = await confirm({

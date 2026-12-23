@@ -39,9 +39,9 @@ beforeEach(() => {
 describe('the demo competition', () => {
   it('knows its own paths from everything else', async () => {
     const { isDemoPath } = await fresh()
-    for (const path of ['competitions/sandras-demo', 'competitions/sandras-demo/name', 'competitions:data/sandras-demo/dancers/a', 'competitions:changed/sandras-demo'])
+    for (const path of ['competitions/demo-championship', 'competitions/demo-championship/name', 'competitions:data/demo-championship/dancers/a', 'competitions:changed/demo-championship'])
       expect(isDemoPath(path), path).toBe(true)
-    for (const path of ['competitions/demo', 'competitions/sandras-demo2', 'competitions/real/sandras-demo', 'competitions', 'users/sandras-demo', 'dancers/sandras-demo'])
+    for (const path of ['competitions/demo', 'competitions/demo-championship2', 'competitions/real/demo-championship', 'competitions', 'users/demo-championship', 'dancers/demo-championship'])
       expect(isDemoPath(path), path).toBe(false)
   })
 
@@ -52,13 +52,13 @@ describe('the demo competition', () => {
     expect(canEdit.value).toBe(true)
 
     const seen: unknown[] = []
-    const stop = onValueSaved(query('competitions/sandras-demo/name'), (s) => seen.push(s.val()))
-    await write({ 'competitions/sandras-demo/name': 'Mine', 'competitions/sandras-demo/listed': true, 'competitions/sandras-demo/published': true })
-    expect((await getSaved(query('competitions/sandras-demo'))).val()).toMatchObject({ name: 'Mine', listed: true, published: true })
-    expect(await getStamp(query('competitions:changed/sandras-demo'))).toBeNull()
-    expect(seen).toEqual(['Sandra’s Demo Championship', 'Mine'])
+    const stop = onValueSaved(query('competitions/demo-championship/name'), (s) => seen.push(s.val()))
+    await write({ 'competitions/demo-championship/name': 'Mine', 'competitions/demo-championship/listed': true, 'competitions/demo-championship/published': true })
+    expect((await getSaved(query('competitions/demo-championship'))).val()).toMatchObject({ name: 'Mine', listed: true, published: true })
+    expect(await getStamp(query('competitions:changed/demo-championship'))).toBeNull()
+    expect(seen).toEqual(['Demo Championship', 'Mine'])
     stop()
-    await write({ 'competitions/sandras-demo/name': 'Again' })
+    await write({ 'competitions/demo-championship/name': 'Again' })
     expect(seen).toHaveLength(2)
 
     expect(saveState.lastSavedAt).not.toBeNull()
@@ -67,8 +67,8 @@ describe('the demo competition', () => {
 
   it('refuses a change that’s part demo, part real', async () => {
     const { write, readDemo } = await fresh()
-    await expect(write({ 'competitions/sandras-demo/name': 'Mine', 'competitions/real/name': 'Theirs' })).rejects.toThrow()
-    expect(readDemo('competitions/sandras-demo/name')).toBe('Sandra’s Demo Championship')
+    await expect(write({ 'competitions/demo-championship/name': 'Mine', 'competitions/real/name': 'Theirs' })).rejects.toThrow()
+    expect(readDemo('competitions/demo-championship/name')).toBe('Demo Championship')
     expect(server.calls).toEqual([])
   })
 
@@ -80,48 +80,99 @@ describe('the demo competition', () => {
 
   it('keeps values as the database does', async () => {
     const { writeDemo, readDemo } = await fresh()
-    writeDemo({ 'competitions:data/sandras-demo/x/a': { b: null, c: {}, d: [] }, 'competitions:data/sandras-demo/x/off': false, 'competitions:data/sandras-demo/x/list': ['a', 'b', 'c'] })
-    expect(readDemo('competitions:data/sandras-demo/x')).toEqual({ off: false, list: ['a', 'b', 'c'] })
-    writeDemo({ 'competitions:data/sandras-demo/x/list/1': null })
-    expect(readDemo('competitions:data/sandras-demo/x/list')).toEqual(['a', null, 'c'])
-    writeDemo({ 'competitions:data/sandras-demo/x/list': null, 'competitions:data/sandras-demo/x/off': null })
-    expect(readDemo('competitions:data/sandras-demo/x')).toBeNull()
+    writeDemo({ 'competitions:data/demo-championship/x/a': { b: null, c: {}, d: [] }, 'competitions:data/demo-championship/x/off': false, 'competitions:data/demo-championship/x/list': ['a', 'b', 'c'] })
+    expect(readDemo('competitions:data/demo-championship/x')).toEqual({ off: false, list: ['a', 'b', 'c'] })
+    writeDemo({ 'competitions:data/demo-championship/x/list/1': null })
+    expect(readDemo('competitions:data/demo-championship/x/list')).toEqual(['a', null, 'c'])
+    writeDemo({ 'competitions:data/demo-championship/x/list': null, 'competitions:data/demo-championship/x/off': null })
+    expect(readDemo('competitions:data/demo-championship/x')).toBeNull()
   })
 
   it('hands out copies, so nothing can change it by accident', async () => {
     const { readDemo } = await fresh()
-    ;(readDemo('competitions/sandras-demo') as { name: string }).name = 'Oops'
-    expect(readDemo('competitions/sandras-demo/name')).toBe('Sandra’s Demo Championship')
+    ;(readDemo('competitions/demo-championship') as { name: string }).name = 'Oops'
+    expect(readDemo('competitions/demo-championship/name')).toBe('Demo Championship')
   })
 
   it('is still there after a reload, until it’s started again', async () => {
-    ;(await fresh()).writeDemo({ 'competitions/sandras-demo/name': 'Mine' })
+    ;(await fresh()).writeDemo({ 'competitions/demo-championship/name': 'Mine' })
     const again = await fresh()
-    expect(again.readDemo('competitions/sandras-demo/name')).toBe('Mine')
+    expect(again.readDemo('competitions/demo-championship/name')).toBe('Mine')
     again.restartDemo()
-    expect(again.readDemo('competitions/sandras-demo/name')).toBe('Sandra’s Demo Championship')
-    expect((await fresh()).readDemo('competitions/sandras-demo/name')).toBe('Sandra’s Demo Championship')
+    expect(again.readDemo('competitions/demo-championship/name')).toBe('Demo Championship')
+    expect((await fresh()).readDemo('competitions/demo-championship/name')).toBe('Demo Championship')
   })
 
   it('starts afresh the next day, dancing that day', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 22, 10), toFake: ['Date'] })
-    ;(await fresh()).writeDemo({ 'competitions/sandras-demo/name': 'Mine' })
+    ;(await fresh()).writeDemo({ 'competitions/demo-championship/name': 'Mine' })
     vi.setSystemTime(new Date(2026, 11, 23, 10))
     const { readDemo } = await fresh()
-    expect(readDemo('competitions/sandras-demo')).toMatchObject({ name: 'Sandra’s Demo Championship', date: '2026-12-23', listed: false, published: false })
-    expect(readDemo('competitions:data/sandras-demo/schedule/days/day-1/name')).toBe('Wednesday')
+    expect(readDemo('competitions/demo-championship')).toMatchObject({ name: 'Demo Championship', date: '2026-12-23', listed: false, published: false })
+    expect(readDemo('competitions:data/demo-championship/schedule/days/day-1/name')).toBe('Wednesday')
     vi.useRealTimers()
   })
 
   it('takes up what another tab changed', async () => {
     const { watchDemo, readDemo } = await fresh()
     const seen: unknown[] = []
-    watchDemo('competitions/sandras-demo/name', (v) => seen.push(v))
+    watchDemo('competitions/demo-championship/name', (v) => seen.push(v))
     const theirs = await fresh()
-    theirs.writeDemo({ 'competitions/sandras-demo/name': 'From the other tab' })
+    theirs.writeDemo({ 'competitions/demo-championship/name': 'From the other tab' })
     window.dispatchEvent(new StorageEvent('storage', { key: 'demo-competition' }))
-    expect(readDemo('competitions/sandras-demo/name')).toBe('From the other tab')
-    expect(seen).toEqual(['Sandra’s Demo Championship', 'From the other tab'])
+    expect(readDemo('competitions/demo-championship/name')).toBe('From the other tab')
+    expect(seen).toEqual(['Demo Championship', 'From the other tab'])
+  })
+})
+
+describe('whose demo it is', () => {
+  const NAME = 'competitions/demo-championship/name'
+
+  it('is named after whoever’s signed in, and no one when signed out', async () => {
+    const { nameDemoAfter, readDemo, restartDemo, watchDemo } = await fresh()
+    const seen: unknown[] = []
+    watchDemo(NAME, (v) => seen.push(v))
+    nameDemoAfter('Sandra MacLeod')
+    restartDemo()
+    expect(readDemo(NAME)).toBe('Sandra’s Demo Championship')
+    nameDemoAfter(null)
+    expect(seen).toEqual(['Demo Championship', 'Sandra’s Demo Championship', 'Demo Championship'])
+    expect(server.calls).toEqual([])
+  })
+
+  it('leaves a name they gave it alone', async () => {
+    const { nameDemoAfter, readDemo, writeDemo } = await fresh()
+    writeDemo({ [NAME]: 'Mine' })
+    nameDemoAfter('Sandra')
+    expect(readDemo(NAME)).toBe('Mine')
+  })
+
+  it('only uses what looks like a first name', async () => {
+    const { firstNameOf } = await fresh()
+    const names = { 'Sandra MacLeod': 'Sandra', ' murray ': 'Murray', 'Anne-Marie O’Neil': 'Anne-Marie', Zoë: 'Zoë' }
+    for (const [from, first] of Object.entries(names)) expect(firstNameOf(from), from).toBe(first)
+    for (const none of [null, undefined, '', '  ', 'J Smith', 'J. Smith', 'Mrs Smith', 'Mrs. Smith', 'The Dance Studio', 'someone@example.com', '1234'])
+      expect(firstNameOf(none), String(none)).toBeNull()
+  })
+})
+
+describe('where it’s held', () => {
+  const held = async (timeZone: string, language = 'en-CA') => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions)
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue(language)
+    const { demoData } = await import('../data')
+    const { location, country } = demoData('2026-12-22').competition
+    vi.restoreAllMocks()
+    return `${location}, ${country}`
+  }
+
+  it('is roughly near them, by time zone, then country', async () => {
+    expect(await held('America/Edmonton')).toBe('Canmore, AB, CA')
+    expect(await held('America/Toronto')).toBe('Guelph, ON, CA')
+    expect(await held('Europe/London')).toBe('Stirling, GB')
+    expect(await held('Australia/Perth')).toBe('Ballarat, VIC, AU')
+    expect(await held('America/New_York', 'en-US')).toBe('Asheville, NC, US')
+    expect(await held('Asia/Tokyo', 'ja-JP')).toBe('Canmore, AB, CA')
   })
 })
 

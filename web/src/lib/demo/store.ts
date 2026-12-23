@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { demoData } from '@/lib/demo/data'
+import { demoData, demoName } from '@/lib/demo/data'
 import { today } from '@/lib/now'
 
 // The demo competition (ADR 0022), at /demo: a made-up one anyone can manage,
@@ -10,7 +10,7 @@ import { today } from '@/lib/now'
 // it's always dancing today.
 
 /** (Not plain `demo`: a real competition from the old app has that id.) */
-export const DEMO_ID = 'sandras-demo'
+export const DEMO_ID = 'demo-championship'
 
 /** A page of the demo is open (set by the router). Nothing there needs a connection. */
 export const demoOpen = ref(false)
@@ -30,9 +30,9 @@ const day = () =>
     .map((n) => n.padStart(2, '0'))
     .join('-')
 
-function fresh(): Tree {
-  const { competition, data } = demoData(day())
-  return { day: day(), competitions: { [DEMO_ID]: competition }, 'competitions:data': { [DEMO_ID]: data } }
+function fresh(firstName: string | null = null): Tree {
+  const { competition, data } = demoData(day(), firstName)
+  return { day: day(), firstName, competitions: { [DEMO_ID]: competition }, 'competitions:data': { [DEMO_ID]: data } }
 }
 
 function saved(): Tree | null {
@@ -126,6 +126,25 @@ export function writeDemo(updates: Record<string, unknown>) {
 
 /** Back to how it began. */
 export function restartDemo() {
-  change(fresh())
+  change(fresh(load().firstName as string | null))
+  keep()
+}
+
+/** Their first name, from what their account calls them. Null when there's none to use. */
+export function firstNameOf(displayName: string | null | undefined) {
+  const first = displayName?.trim().split(/\s+/)[0] ?? ''
+  // An initial, a title or an email address isn't one.
+  return /^\p{L}[\p{L}’'-]+$/u.test(first) && !/^(the|mr|mrs|ms|miss|dr)$/i.test(first) ? first[0].toUpperCase() + first.slice(1) : null
+}
+
+/** Name it after them, unless they've already changed what it's called. */
+export function nameDemoAfter(displayName: string | null | undefined) {
+  const firstName = firstNameOf(displayName)
+  const now = load()
+  const before = now.firstName as string | null
+  if (firstName === before) return
+  const path = ['competitions', DEMO_ID, 'name']
+  const untouched = at(path.join('/')) === demoName(before)
+  change({ ...((untouched ? put(now, path, demoName(firstName)) : now) as Tree), firstName })
   keep()
 }

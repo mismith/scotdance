@@ -1,3 +1,5 @@
+import { guessUserCountry } from '@/lib/locale'
+
 // What the demo competition starts with (lib/demo/store): one day, dancing
 // today, with the morning's results in and a few things left to do. Every
 // name is invented. Written as the database stores it, so Manage reads it like
@@ -7,7 +9,34 @@
 const FIRST = ['Ava', 'Olivia', 'Emily', 'Sophie', 'Grace', 'Mia', 'Ella', 'Lucy', 'Ruby', 'Chloe', 'Amelia', 'Lily', 'Eilidh', 'Kirsty', 'Maeve', 'Rowan', 'Ailsa', 'Niamh', 'Iona', 'Skye', 'Harper', 'Nora', 'Clara', 'Elise', 'Sadie', 'Callum', 'Ewan', 'Rory', 'Fiona', 'Tessa', 'Brynn', 'Leah', 'Abby', 'Zoe', 'Erin', 'Kate', 'Mairi', 'Jess', 'Molly', 'Anna', 'Isobel', 'Catriona', 'Morven', 'Heather', 'Kayleigh', 'Megan', 'Holly', 'Robyn']
 // prettier-ignore
 const LAST = ['MacLeod', 'Campbell', 'Stewart', 'Robertson', 'Thomson', 'Anderson', 'Fraser', 'Reid', 'Ross', 'Grant', 'Kerr', 'Mackenzie', 'Sinclair', 'Munro', 'Cameron', 'Wallace', 'Paterson', 'Gordon', 'Hamilton', 'Murdoch', 'Baird', 'Drummond', 'Ogilvie', 'Lindsay', 'Chen', 'Patel', 'Nguyen', 'Kowalski', 'Dubois', 'Okafor', 'Buchanan', 'McIntyre', 'Galbraith', 'Forsyth', 'Lamont', 'Sutherland']
-const TOWNS = ['Calgary, AB', 'Edmonton, AB', 'Canmore, AB', 'Red Deer, AB', 'Kelowna, BC', 'Regina, SK']
+
+// Where it's held (the first town) and where everyone's from, by the device's
+// time zone, or else its country. So it's roughly near them, with no need to
+// ask where they are.
+// prettier-ignore
+const PLACES: Record<string, { country: string; towns: string[] }> = {
+  CA: { country: 'CA', towns: ['Canmore, AB', 'Calgary, AB', 'Regina, SK', 'Edmonton, AB', 'Red Deer, AB', 'Kelowna, BC'] },
+  'America/Vancouver': { country: 'CA', towns: ['Chilliwack, BC', 'Vancouver, BC', 'Victoria, BC', 'Nanaimo, BC', 'Kelowna, BC', 'Kamloops, BC'] },
+  'America/Winnipeg': { country: 'CA', towns: ['Brandon, MB', 'Winnipeg, MB', 'Regina, SK', 'Selkirk, MB', 'Portage la Prairie, MB', 'Kenora, ON'] },
+  'America/Toronto': { country: 'CA', towns: ['Guelph, ON', 'Toronto, ON', 'Ottawa, ON', 'Hamilton, ON', 'London, ON', 'Kingston, ON'] },
+  'America/Halifax': { country: 'CA', towns: ['Truro, NS', 'Halifax, NS', 'Moncton, NB', 'New Glasgow, NS', 'Sydney, NS', 'Charlottetown, PE'] },
+  US: { country: 'US', towns: ['Asheville, NC', 'Richmond, VA', 'Columbus, OH', 'Charlotte, NC', 'Atlanta, GA', 'Pittsburgh, PA'] },
+  'America/Chicago': { country: 'US', towns: ['Madison, WI', 'Chicago, IL', 'Dallas, TX', 'Minneapolis, MN', 'Milwaukee, WI', 'St. Louis, MO'] },
+  'America/Denver': { country: 'US', towns: ['Fort Collins, CO', 'Denver, CO', 'Salt Lake City, UT', 'Boulder, CO', 'Colorado Springs, CO', 'Albuquerque, NM'] },
+  'America/Los_Angeles': { country: 'US', towns: ['Eugene, OR', 'Portland, OR', 'Sacramento, CA', 'Seattle, WA', 'San Diego, CA', 'Spokane, WA'] },
+  GB: { country: 'GB', towns: ['Stirling', 'Edinburgh', 'Inverness', 'Glasgow', 'Perth', 'Aberdeen'] },
+  IE: { country: 'IE', towns: ['Kilkenny', 'Dublin', 'Cork', 'Galway', 'Limerick', 'Waterford'] },
+  AU: { country: 'AU', towns: ['Ballarat, VIC', 'Melbourne, VIC', 'Sydney, NSW', 'Geelong, VIC', 'Brisbane, QLD', 'Adelaide, SA'] },
+  NZ: { country: 'NZ', towns: ['Timaru', 'Christchurch', 'Auckland', 'Dunedin', 'Invercargill', 'Hamilton'] },
+  ZA: { country: 'ZA', towns: ['Benoni', 'Johannesburg', 'Durban', 'Pretoria', 'Cape Town', 'Pietermaritzburg'] },
+}
+function near() {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  return PLACES[zone] ?? PLACES[guessUserCountry() ?? 'CA'] ?? PLACES.CA
+}
+
+/** What it's called: after whoever's looking, when their name is known. */
+export const demoName = (firstName: string | null) => (firstName ? `${firstName}’s Demo Championship` : 'Demo Championship')
 
 const DANCES: [string, string, string][] = [
   ['pdb', 'Pas de Basque', ''],
@@ -30,7 +59,8 @@ function random(seed: number) {
 }
 
 /** `date` is today's, YYYY-MM-DD. */
-export function demoData(date: string) {
+export function demoData(date: string, firstName: string | null = null) {
+  const { country, towns } = near()
   const rand = random(17)
   const pick = <T>(xs: T[]) => xs[Math.floor(rand() * xs.length)]
   const shuffled = <T>(xs: T[]) => xs.map((x) => [rand(), x] as const).sort((a, b) => a[0] - b[0]).map(([, x]) => x)
@@ -60,7 +90,7 @@ export function demoData(date: string) {
         while (used.has(`${firstName} ${lastName}`))
         used.add(`${firstName} ${lastName}`)
         const id = `dancer-${++number}`
-        dancers[id] = { firstName, lastName, number: String(number), groupId: gid, location: pick(TOWNS) }
+        dancers[id] = { firstName, lastName, number: String(number), groupId: gid, location: pick(towns) }
         ids.push(id)
       }
       draws[gid] = Object.fromEntries(c.dances.map((d) => [d, shuffled(ids).map((id) => id.replace('dancer-', ''))]))
@@ -87,11 +117,11 @@ export function demoData(date: string) {
   })
   const weekday = new Date(`${date}T12:00`).toLocaleDateString('en', { weekday: 'long' })
   // One late entry still to sort out: something for To fix to say.
-  dancers['dancer-late'] = { firstName: 'Orla', lastName: 'Finch', number: String(++number), location: 'Canmore, AB' }
+  dancers['dancer-late'] = { firstName: 'Orla', lastName: 'Finch', number: String(++number), location: towns[0] }
 
   const block = (name: string, description: string, order: number, keys: string[]) => ({ name, description, order, events: Object.fromEntries(keys.map((k) => [`event-${k}`, events[`event-${k}`]])) })
   return {
-    competition: { name: 'Sandra’s Demo Championship', date, venue: 'Thistle Hall', location: 'Canmore, AB', country: 'CA', description: 'A made-up competition, for trying things out. Every name in it is invented.', listed: false, published: false },
+    competition: { name: demoName(firstName), date, venue: 'Thistle Hall', location: towns[0], country, description: 'A made-up competition, for trying things out. Everyone in it is invented.', listed: false, published: false },
     data: {
       categories,
       groups,
@@ -99,8 +129,8 @@ export function demoData(date: string) {
       dancers,
       platforms: { 'platform-0': { name: 'Platform A', _order: 0 }, 'platform-1': { name: 'Platform B', _order: 1 } },
       staff: {
-        'judge-0': { firstName: 'Catriona', lastName: 'Bell', type: 'Judge', location: 'Calgary, AB', _order: 0 },
-        'judge-1': { firstName: 'Alasdair', lastName: 'Wyllie', type: 'Judge', location: 'Regina, SK', _order: 1 },
+        'judge-0': { firstName: 'Catriona', lastName: 'Bell', type: 'Judge', location: towns[1], _order: 0 },
+        'judge-1': { firstName: 'Alasdair', lastName: 'Wyllie', type: 'Judge', location: towns[2], _order: 1 },
         'piper-0': { firstName: 'Duncan', lastName: 'MacRae', type: 'Piper', _order: 2 },
       },
       schedule: { days: { 'day-1': { name: weekday, date, order: 0, blocks: { am: block('Morning', '9:00 am', 0, ['pri', 'beg', 'nov']), pm: block('Afternoon', '1:00 pm', 1, ['pre']) } } } },
