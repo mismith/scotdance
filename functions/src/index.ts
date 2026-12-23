@@ -180,7 +180,7 @@ export const unlinkTool = https().onCall(getOnUnlinkTool(
 // rules, never the Admin SDK (mcp/session.ts).
 oauthRuntime.store = rtdbStore(appConfig.db);
 let mcpHandler: ReturnType<typeof mcpApp> | undefined;
-export const mcp = request({ timeoutSeconds: 60, memory: '512MiB' }).onRequest((req, res) => {
+export const mcp = request({ timeoutSeconds: 60, memory: '512MiB', labels: { 'signed-out': 'allowed' } }).onRequest((req, res) => {
   mcpHandler ??= mcpApp({ auth: getAuth(app), env, createOrganisation: Organisations.getOnCreate(appConfig.db) });
   mcpHandler(req, res);
 });
@@ -395,7 +395,8 @@ export const backfillPiperBackPointers = adminHttps.onCall(
   Pipers.getOnBackfillBackPointers(appConfig.db),
 );
 
-export const searchAll = configHttps.onCall(getOnSearchAll(appConfig.db));
+export const searchAll = https({ secrets: [runtimeConfig], labels: { 'signed-out': 'allowed' } })
+  .onCall(getOnSearchAll(appConfig.db));
 
 // Push alerts (see notifications.ts).
 // Results: Manage saves every tap, so each save queues a task a minute on (5 s

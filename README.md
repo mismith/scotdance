@@ -21,6 +21,8 @@ Independent, not-for-profit and volunteer-run. Built by a Highland dance family,
 
 The app lives in `web/` (Vue 3 + Vite), the Cloud Functions in `functions/`, and the native shells (Capacitor) at the root. Use the Node version in `.nvmrc`.
 
+Firebase opens every web function (callables and HTTP) to the internet by itself, so check the caller inside each one. `functions/src/access.test.ts` calls them all signed out, and one meant for strangers carries the label `'signed-out': 'allowed'`.
+
 Command | Description
 --- | ---
 `npm i` (in the root, `web/` and `functions/`) | install dependencies

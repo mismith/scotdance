@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "npm run build -- --watch",
+    "test": "npm run build && node --test \"dist/functions/src/**/*.test.js\"",
     "lint": "eslint src",
     "lint:fix": "eslint src --fix"
   },
