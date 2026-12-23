@@ -98,7 +98,7 @@ stores release it. On a phone it replaces the v3 app (same app ID).
 ### New beta builds
 
 A new build goes to everyone who's joined and anyone who opens the links
-later; the links don't change. From the main checkout, on `develop`:
+later; the links don't change. From the main checkout, on `main`:
 
 1. Bump the patch: `npm run set-version` (no argument adds one), and
    `web/package.json` and its lockfile to match. Play never takes a version
