@@ -3,8 +3,9 @@ name: Deploy and test
 # A push to main puts the web app on scotdance.app straight away (if it builds:
 # that includes the type check). The unit tests and the Playwright suite run
 # alongside and don't hold it up, so a failure means look at what's live. A push
-# to a ci/ branch, or a run by hand elsewhere, only tests. Functions, rules and
-# the store apps go out by hand.
+# to a ci/ branch, or a run by hand elsewhere, only tests. The functions, the
+# rules and Connect's website (built from web/src/portal) go with it; the store
+# apps go out by hand.
 on:
   push:
     branches:
@@ -141,10 +142,12 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            functions/package-lock.json
+            auth-hooks/package-lock.json
       - name: Install dependencies
-        working-directory: web
-        run: npm ci
+        run: for d in web functions auth-hooks; do npm --prefix $d ci; done
       - name: Build
         working-directory: web
         env:
@@ -155,4 +158,16 @@ jobs:
         with:
           workload_identity_provider: projects/635645850119/locations/global/workloadIdentityPools/github/providers/github
           service_account: github-deploy@firebase-scotdance.iam.gserviceaccount.com
-      - run: npx -y firebase-tools@15.36.0 deploy --only hosting:production --project firebase-scotdance --non-interactive
+      # Backend first, then the site. Firebase runs the functions' lint and tests, and skips the functions that
+      # haven't changed; deleting one is refused here, so do that by hand
+      - run: npx -y firebase-tools@15.36.0 deploy --only functions,database,storage,hosting:production --project firebase-scotdance --non-interactive
+      - name: Build Connect's website
+        working-directory: web
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+        run: npm run build:connect
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/717048118230/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-website@scotdance-connect.iam.gserviceaccount.com
+      - run: npx -y firebase-tools@15.36.0 deploy --config firebase.connect.json --only hosting --project scotdance-connect --non-interactive

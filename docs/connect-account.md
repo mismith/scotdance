@@ -24,7 +24,7 @@ Entries is a first-party interface to the same account. Signing in permits the o
 
 Connect lives in `web/src/portal`, alongside the competition app, importing its Button, SidebarLink, EmptyState, LogoMark, Avatar, Dialog, theme and field styles. Routes are `/account`, `/dancers`, `/dancers/new`, `/dancers/:id`, `/privacy` and `/support`; old query links redirect to clean routes. The footer contains only privacy and support. Crisp shares `src/lib/crisp.ts`.
 
-`npm --prefix web run dev:connect` starts a standalone local site with no production API proxy. Use fictional browser fixtures. `npm run deploy:connect` builds and deploys only Connect Hosting via `firebase.connect.json`. Publish Connect before retiring the old identity-origin account entry with `npm --prefix web run build` and `firebase deploy --only hosting:next --project firebase-scotdance`. Do not deploy Hosting production or backend functions for this UI change.
+`npm --prefix web run dev:connect` starts a standalone local site with no production API proxy. Use fictional browser fixtures. A push to `main` deploys Connect Hosting too; `npm run deploy:connect` does only that, by hand, via `firebase.connect.json`. Publish Connect before retiring the old identity-origin account entry with `npm --prefix web run build` and `firebase deploy --only hosting:next --project firebase-scotdance`. Do not deploy Hosting production or backend functions for this UI change.
 
 The separate Connect repository owns API/rules deployment, which does not include Hosting. No identity migration, IAM changes or private-data boundary changes are part of this release.
 
