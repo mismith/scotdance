@@ -1,5 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { FirebaseInvites } from '@mismith/firebase-tools/dist/server';
+import { FirebaseInvites } from './utility/firebaseInvites';
 import { getPostmark } from './utility/email';
 import { V4_SITE, appModel, firstName, organisationMark, sendOptions, sentFrom } from './utility/emailModel';
 import { isEmulator } from './utility/env';
@@ -192,7 +192,7 @@ export class OrganisationInvites extends FirebaseInvites {
   }
 
   async attach(snap: any, ctx: any, value: true | null) {
-    const userId = snap.val()?.[FirebaseInvites.keys.acceptedBy];
+    const userId = snap.val()?.acceptedBy;
     if (userId) await attachUserToOrganisation({ db: this.config.db, userId, organisationId: ctx.params.organisationId, value });
   }
 

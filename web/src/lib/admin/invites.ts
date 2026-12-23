@@ -1,4 +1,4 @@
-// Admin invites, as stored since v3 (@mismith/firebase-tools' FirebaseInvites).
+// Admin invites, as stored since v3 (functions/src/utility/firebaseInvites.ts).
 // Accepting writes `accepted`; the server then checks the invite, sets
 // `acceptedBy` and gives access. An accept it turned down (the invite was
 // cancelled at that moment) or hasn't got to yet doesn't count.

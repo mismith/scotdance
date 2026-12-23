@@ -11,7 +11,7 @@ import { isAssistant } from './assistant';
 import { isEmulator } from './env';
 
 // 2nd gen functions, registered in the 1st gen shape the handlers (and
-// @mismith/firebase-tools' FirebaseInvites) are written against:
+// FirebaseInvites) are written against:
 // `database(options).ref(path).onCreate((snapshot, ctx) => …)` and
 // `https(options).onCall((data, ctx) => …)`. Database events carry their 1st
 // gen context (`params`, and `auth.uid` for a signed-in writer) as

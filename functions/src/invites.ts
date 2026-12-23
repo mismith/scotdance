@@ -1,4 +1,4 @@
-import { FirebaseInvites } from '@mismith/firebase-tools/dist/server';
+import { FirebaseInvites } from './utility/firebaseInvites';
 import { getPostmark } from './utility/email';
 import { attachUserToCompetition } from './utility/competition';
 import { isEmulator } from './utility/env';
@@ -52,7 +52,7 @@ class Invites extends FirebaseInvites {
 
   async attachUserToCompetition(snap, ctx, value) {
     const invite = snap.val();
-    const userId = invite[FirebaseInvites.keys.acceptedBy];
+    const userId = invite.acceptedBy;
     if (userId) {
       const { competitionId } = ctx.params;
       await attachUserToCompetition({
