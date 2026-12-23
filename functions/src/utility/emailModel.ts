@@ -4,25 +4,21 @@ import { isEmulator } from './env';
 // An email follows the app it came from. The v4 app stamps `origin` (its
 // location.origin) on what it writes; the v3 apps don't. So no stamp means
 // v3: its templates, and its #/ links on scotdance.app. A stamp means v4
-// (postmark/, outside v3/), linking back to the site it came from, or, for
-// the store apps (capacitor://localhost and the like), to V4_SITE.
-const SITES = ['https://scotdance.app', 'https://preview.scotdance.app'];
-// Where the v4 store apps link.
+// (postmark/, outside v3/). Both link to scotdance.app.
 export const V4_SITE = 'https://scotdance.app';
 
 export interface SentFrom {
   v4: boolean;
   url: string;
   host: string;
-  /** Not scotdance.app: the email's footer says where it was sent from. */
+  /** Not scotdance.app (the emulator): the email's footer says where it was sent from. */
   preview: boolean;
 }
 
 export function sentFrom(origin?: unknown): SentFrom {
   const v4 = typeof origin === 'string' && origin.length > 0;
   const url = isEmulator() ? 'http://localhost:5273'
-    : !v4 ? 'https://scotdance.app'
-      : SITES.includes(origin) ? origin : V4_SITE;
+    : V4_SITE;
   const { host } = new URL(url);
   return { v4, url, host, preview: host !== 'scotdance.app' };
 }

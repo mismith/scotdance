@@ -23,7 +23,7 @@ const comparison = computed(() => {
 
 const updateAvailable = computed(() => comparison.value === -1)
 
-// Ahead of the release: a TestFlight or Play testing build, or preview.scotdance.app
+// Ahead of the release: a TestFlight or Play testing build, or a local one
 // before a new version is on scotdance.app.
 // The stores ship that same build, so it stops being early when /versions catches
 // up: by hand for the apps (Tools), on deploy for the web (publish-web-version.js).

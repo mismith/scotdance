@@ -16,8 +16,8 @@ import { version } from '../../package.json'
 // Public by design (it only lets an app send errors), like the Firebase config.
 const DSN = 'https://99f89e740ab12cf943132e87b5a3a1b3@o4512641750663168.ingest.us.sentry.io/4512641767899136'
 
-// The site's own addresses. A local build or a copy of this public repo sends nothing.
-const SITES = ['scotdance.app', 'preview.scotdance.app']
+// The site's own address. A local build or a copy of this public repo sends nothing.
+const SITE = 'scotdance.app'
 
 // The connection dropping (often, at a venue) isn't a bug, and neither is a
 // browser reporting that a resize took two frames.
@@ -63,12 +63,12 @@ export function scrubBreadcrumb(crumb: Sentry.Breadcrumb): Sentry.Breadcrumb | n
 }
 
 export function startSentry() {
-  if (!DSN || (!isNative && !SITES.includes(window.location.hostname))) return
+  if (!DSN || (!isNative && window.location.hostname !== SITE)) return
   const tooOld = browserTooOld()
   Sentry.init({
     dsn: DSN,
     release: `scotdance@${version}`,
-    environment: window.location.hostname === 'preview.scotdance.app' ? 'preview' : 'production',
+    environment: 'production',
     initialScope: { tags: { platform } },
     sendDefaultPii: false,
     ignoreErrors: NOT_BUGS,

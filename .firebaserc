@@ -13,9 +13,6 @@
         "production": [
           "scotdance"
         ],
-        "preview": [
-          "scotdance-preview"
-        ],
         "next": [
           "scotdance-next"
         ]

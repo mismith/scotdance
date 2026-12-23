@@ -8,7 +8,7 @@ import { removeCompetition, seedCompetition, type SeededCompetition } from './su
 // is refused in a sentence.
 
 test.skip(({ isMobile }) => isMobile, 'Functions only: no need to run per device')
-// The functions emulator runs one worker (--inspect-functions: see .github/workflows/e2e.yml), so every request to a function, even
+// The functions emulator runs one worker (--inspect-functions: see .github/workflows/deploy.yml), so every request to a function, even
 // a route that does nothing, waits behind whatever triggers other tests have set off. Measured under a full run, `mcp`'s
 // well-known route (no database, no token) answered in 5 ms when quiet and took up to 51 s at the worst; it is not the tools' work.
 // So these specs allow for the queue instead of the default 30 s.

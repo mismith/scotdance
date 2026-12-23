@@ -1,20 +1,47 @@
-name: E2E
+name: Test and deploy
 
-# The app's Playwright suite (web/e2e) against the Firebase emulators and a
-# Typesense of its own, on develop (and ci/ branches, to try a change to this
-# without deploying). The old app's Cypress suite is on the classic branch.
+# A push to main runs the unit tests and the Playwright suite, and if both pass
+# puts the web app on scotdance.app. A push to a ci/ branch, or a run by hand
+# elsewhere, only tests. Functions, rules and the store apps go out by hand.
 on:
   push:
     branches:
-      - develop
+      - main
       - 'ci/**'
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
   workflow_dispatch:
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: |
+            web/package-lock.json
+            functions/package-lock.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+      # Some unit tests run the functions' own code (alerts, aggregates).
+      - name: Install the functions' dependencies
+        working-directory: functions
+        run: npm ci
+      - name: Unit tests
+        working-directory: web
+        run: npm test
+
+  # The app's Playwright suite (web/e2e) against the Firebase emulators and a
+  # Typesense of its own. The old app's Cypress suite is on the classic branch.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -98,3 +125,31 @@ jobs:
           name: playwright-traces
           path: web/test-results/
           retention-days: 7
+
+  deploy:
+    needs: [unit, e2e]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+      - name: Install dependencies
+        working-directory: web
+        run: npm ci
+      - name: Build
+        working-directory: web
+        env:
+          VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_API_KEY }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: npm run build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FIREBASE_SCOTDANCE }}
+          projectId: firebase-scotdance
+          channelId: live
+          target: production

@@ -15,7 +15,7 @@ and footer, with each template's body at `{{{ @content }}}`. Postmark inlines
 its styles as it sends. The icon and font it loads are in `web/public/email/`.
 
 This folder is the source of truth. Edit here, not in Postmark: merging to
-`develop` pushes changed templates (`.github/workflows/postmark.yml`). Deleting
+`main` pushes changed templates (`.github/workflows/postmark.yml`). Deleting
 a folder doesn't delete the template in Postmark; do that there too.
 
 To preview them as Postmark renders them, each in its layout with its test

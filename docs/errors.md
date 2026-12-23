@@ -1,6 +1,6 @@
 # Error reports
 
-v4 sends its errors and crashes to Sentry (org `murbot`, project `scotdance`, free Developer plan). Code: `web/src/lib/sentry.ts`, loaded after the app is up, in real builds only and only on scotdance.app, preview.scotdance.app and in the apps. `web/src/lib/errors.ts` holds errors until then; `reportError()` there is how anything reports one.
+v4 sends its errors and crashes to Sentry (org `murbot`, project `scotdance`, free Developer plan). Code: `web/src/lib/sentry.ts`, loaded after the app is up, in real builds only and only on scotdance.app and in the apps. `web/src/lib/errors.ts` holds errors until then; `reportError()` there is how anything reports one.
 
 One SDK (`@sentry/capacitor`) covers the web and both apps, native crashes included. It's in the root `package.json` too, so `cap sync` adds its native half.
 
@@ -26,4 +26,4 @@ Most of those are Google Play's automatic test phones, minutes after each Androi
 
 ## Readable errors
 
-Builds are minified, so each build's source maps go to Sentry (then come off disk) when `SENTRY_AUTH_TOKEN` is set: a GitHub Actions secret for preview.scotdance.app, and `web/.env.local` for store builds and production deploys. Without it the build works and errors still arrive, only harder to read.
+Builds are minified, so each build's source maps go to Sentry (then come off disk) when `SENTRY_AUTH_TOKEN` is set: a GitHub Actions secret for scotdance.app, and `web/.env.local` for store builds and deploys by hand. Without it the build works and errors still arrive, only harder to read.

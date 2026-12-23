@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test'
 // parallel runs sharing one would delete each other's traces.
 process.env.E2E_OUTPUT_DIR ??= `test-results/run-${Date.now()}`
 
-// CI (.github/workflows/e2e.yml) has the emulators up but no `npm run local`,
+// CI (.github/workflows/deploy.yml) has the emulators up but no `npm run local`,
 // so it serves the app itself. Its emulators start from web/e2e/seed (the
 // old app's data, anonymised), which tests tagged @seed read, and its search
 // is rebuilt from that before the tests (ciSetup).

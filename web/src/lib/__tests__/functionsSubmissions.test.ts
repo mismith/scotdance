@@ -377,7 +377,7 @@ describe('from the v4 app', () => {
 
   it('returns to Entries only after review has created the organisation and granted both permissions', async () => {
     const { submit, change, read, rtdb } = arrival()
-    await submit({}, { origin: 'https://preview.scotdance.app', returnTo: 'entries', newOrganisations: { new: { name: 'Coastal Highland Dancing Association' } } })
+    await submit({}, { origin: 'https://scotdance.app', returnTo: 'entries', newOrganisations: { new: { name: 'Coastal Highland Dancing Association' } } })
     expect(read().entriesReady).toBeUndefined()
     expect(read().approved).toBeUndefined()
     postmark.sent.length = 0
@@ -392,12 +392,12 @@ describe('from the v4 app', () => {
 
   it('never treats an arbitrary return address as an Entries return intent', async () => {
     const { submit, read } = arrival()
-    await submit({}, { origin: 'https://preview.scotdance.app', returnTo: 'https://evil.test/phishing' })
+    await submit({}, { origin: 'https://scotdance.app', returnTo: 'https://evil.test/phishing' })
     expect(read().entriesReady).toBeUndefined()
-    expect(postmark.sent[0].TemplateModel.admin.link).toBe(`https://preview.scotdance.app/competitions/${read().competitionId}/manage`)
+    expect(postmark.sent[0].TemplateModel.admin.link).toBe(`https://scotdance.app/competitions/${read().competitionId}/manage`)
   })
 
-  it('gets the v4 emails, linking back to the site it came from', async () => {
+  it('gets the v4 emails, linking to scotdance.app', async () => {
     const prod = arrival()
     await prod.submit({}, { origin: 'https://scotdance.app' })
     const [[competitionId]] = prod.competitions()
@@ -406,16 +406,9 @@ describe('from the v4 app', () => {
       expect(email.TemplateModel).toMatchObject({ app: { url: 'https://scotdance.app', host: 'scotdance.app', preview: null } })
       expect(email.TemplateModel.admin.link).toBe(`https://scotdance.app/competitions/${competitionId}/manage`)
     }
-
-    postmark.sent.length = 0
-    const next = arrival()
-    await next.submit({ location: '' }, { origin: 'https://preview.scotdance.app' })
-    expect(sentTemplates()).toEqual(['submission-received', 'admin-submission-review'])
-    expect(postmark.sent[0].TemplateModel).toMatchObject({ app: { url: 'https://preview.scotdance.app', host: 'preview.scotdance.app', preview: 'preview.scotdance.app' } })
-    expect(postmark.sent[1].TemplateModel.admin.link).toBe('https://preview.scotdance.app/admin/submissions/s1')
   })
 
-  it('from a store app (or anywhere else), links to the v4 site', async () => {
+  it('from a store app (or anywhere else), links to scotdance.app too', async () => {
     const { submit } = arrival()
     await submit({}, { origin: 'capacitor://localhost' })
     expect(sentTemplates()).toEqual(['submission-approved', 'admin-submission-auto-approved'])

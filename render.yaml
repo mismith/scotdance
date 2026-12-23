@@ -4,7 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile.typesense
     repo: https://github.com/mismith/scotdance.git
-    branch: develop
+    branch: main
     # Deploy by hand: a restart is a minute without search.
     autoDeployTrigger: 'off'
     plan: starter
