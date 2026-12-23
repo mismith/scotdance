@@ -22,7 +22,8 @@ describe('publish times', () => {
 
   it('is where the competition is held, through clock changes', () => {
     expect(clockInstant('2027-07-16T20:00', 'America/Edmonton')).toBe(Date.parse('2027-07-17T02:00:00Z'))
-    expect(clockInstant('2027-01-16T20:00', 'America/Edmonton')).toBe(Date.parse('2027-01-17T03:00:00Z'))
+    // Not Edmonton: Alberta stopped changing its clocks in 2026, which only newer Nodes know.
+    expect(clockInstant('2027-01-16T20:00', 'America/Denver')).toBe(Date.parse('2027-01-17T03:00:00Z'))
     expect(clockInstant('2027-07-16T20:00', 'Australia/Sydney')).toBe(Date.parse('2027-07-16T10:00:00Z'))
     // The night the clocks go forward in Toronto (March 14, 2027), either side.
     expect(clockInstant('2027-03-13T20:00', 'America/Toronto')).toBe(Date.parse('2027-03-14T01:00:00Z'))
