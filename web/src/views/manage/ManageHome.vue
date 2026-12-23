@@ -115,8 +115,8 @@ const results = computed(() => ({ name: 'manage.results', params: { competitionI
     </section>
 
     <p class="text-muted-foreground text-sm">
-      Used the old app?
-      <RouterLink :to="{ name: 'about', hash: '#faq-organisers-moved' }" class="text-primary font-semibold">See where everything went</RouterLink>
+      Used to the old app?
+      <RouterLink :to="{ name: 'about', hash: '#faq-organisers-moved' }" class="text-primary font-semibold">See what’s moved</RouterLink>
     </p>
     <SharedSheet />
   </div>
