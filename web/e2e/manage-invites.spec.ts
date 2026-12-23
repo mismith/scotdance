@@ -106,8 +106,7 @@ test('a cancelled invite says so, and sending it again lets them in', async ({ p
 
     await row.getByRole('button', { name: 'Send again' }).click()
     await expect(guest.getByRole('button', { name: 'Accept' })).toBeVisible()
-    // The server resets the invite as it re-sends it; the email takes longer than that.
-    await guest.waitForTimeout(3000)
+    // Straight away: the server may still be re-sending it, and the accept stands.
     await guest.getByRole('button', { name: 'Accept' }).click()
     await expect(guest).toHaveURL(new RegExp(`/competitions/${comp.id}/manage`))
   } finally {

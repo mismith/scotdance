@@ -49,9 +49,9 @@ description, its own admins).
 /users:permissions/{uid}/organisations/{id} = true     what you're an admin of
 ```
 
-The permission pair mirrors competitions' exactly, and invites reuse
-`FirebaseInvites` (functions `organisationInvite*`), so the Admins screen is
-one component for both (`AdminsPanel`).
+The permission pair mirrors competitions' exactly, and invites run
+on the same code (`functions/src/invites.ts`), so the Admins screen is one
+component for both (`AdminsPanel`).
 
 ### 3. Who can do what (rules)
 

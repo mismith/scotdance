@@ -1,10 +1,5 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { FirebaseInvites } from './utility/firebaseInvites';
-import { getPostmark } from './utility/email';
-import { V4_SITE, appModel, firstName, organisationMark, sendOptions, sentFrom } from './utility/emailModel';
-import { isEmulator } from './utility/env';
 import { isAssistant } from './utility/assistant';
-import { inviteRecipient } from './utility/recipients';
 
 // Organisations: the associations, games societies and series that run
 // competitions or bring them together. Each is one record at
@@ -153,54 +148,4 @@ export function getOnDelete(db: any) {
     }
     await db.update(updates);
   };
-}
-
-/** Invites to help run an organisation, emailed like a competition's. */
-export class OrganisationInvites extends FirebaseInvites {
-  async handleCreate(snap: any, ctx: any) {
-    // Organisations are v4's, so this is always the v4 email, linking to the
-    // site the invite was sent from (utility/emailModel.ts). An invite from
-    // before it said goes to V4_SITE.
-    const { organisationId, inviteId } = ctx.params;
-    const invite = snap.val();
-    const from = sentFrom(invite.origin || V4_SITE);
-    const link = `${from.url}/organisations/${organisationId}/invites/${inviteId}`;
-    const organisation = (await this.config.db.child(`organisations/${organisationId}`).once('value')).val();
-    const inviter = await firstName(this.config.db, invite.createdBy);
-    try {
-      const to = await inviteRecipient(this.config.inviteLimits, invite, ctx.auth.uid);
-      await getPostmark().sendEmailWithTemplate({
-        From: this.config.email,
-        To: isEmulator() ? this.config.email : to,
-        ...sendOptions('organisation-invite'),
-        TemplateModel: {
-          app: appModel(this.config, from),
-          organisation: { ...organisation, mark: organisationMark(organisation ?? undefined) },
-          inviter: inviter && { name: inviter },
-          invite: { ...invite, link },
-        },
-      });
-      if (invite.emailFailed) await snap.ref.update({ emailFailed: null });
-    } catch (err) {
-      console.error('organisation invite email failed', err);
-      // The invite stands without its email: flag it (unless it's gone) so
-      // its admins can send the link another way.
-      if ((await snap.ref.child('created').once('value')).exists()) {
-        await snap.ref.update({ emailFailed: new Date().toISOString() });
-      }
-    }
-  }
-
-  async attach(snap: any, ctx: any, value: true | null) {
-    const userId = snap.val()?.acceptedBy;
-    if (userId) await attachUserToOrganisation({ db: this.config.db, userId, organisationId: ctx.params.organisationId, value });
-  }
-
-  async handleAccept(snap: any, ctx: any) {
-    await this.attach(snap, ctx, true);
-  }
-
-  async handleDelete(snap: any, ctx: any) {
-    await this.attach(snap, ctx, null);
-  }
 }

@@ -3,7 +3,7 @@ import { getDatabase } from 'firebase-admin/database';
 import { getAuth } from 'firebase-admin/auth';
 import { getStorage } from 'firebase-admin/storage';
 import { app as functionsApp } from 'firebase-functions/v1';
-import Invites from './invites';
+import { inviteTriggers, toCompetition, toOrganisation } from './invites';
 import { getOnSendVerificationEmail } from './emailVerification';
 import Submissions from './submissions';
 import * as Dancers from './dancers';
@@ -76,11 +76,10 @@ export const sendVerificationEmail = https({ secrets: [runtimeConfig] }).onCall(
 
 const configDatabase = database({ secrets: [runtimeConfig] });
 
-const invites = new Invites(configDatabase, appConfig);
-const invitesHooks = invites.hook(`/${env}/competitions:data/{competitionId}/invites`);
-export const competitionInviteCreated = invitesHooks.onCreate;
-export const competitionInviteUpdated = invitesHooks.onUpdate;
-export const competitionInviteDeleted = invitesHooks.onDelete;
+const competitionInvites = inviteTriggers(toCompetition, `/${env}/competitions:data/{competitionId}/invites`, configDatabase, appConfig);
+export const competitionInviteCreated = competitionInvites.onCreate;
+export const competitionInviteUpdated = competitionInvites.onUpdate;
+export const competitionInviteDeleted = competitionInvites.onDelete;
 
 const submissions = new Submissions(configDatabase, appConfig);
 const submissionsHooks = submissions.hook(`/${env}/competitions:submissions`);
@@ -90,11 +89,10 @@ export const competitionSubmissionUpdated = submissionsHooks.onUpdate;
 // Organisations: anyone running a competition can start one; its admins
 // invite others to help, as a competition's do.
 export const createOrganisation = https({ secrets: [runtimeConfig] }).onCall(Organisations.getOnCreate(appConfig.db));
-const organisationInvites = new Organisations.OrganisationInvites(configDatabase, appConfig);
-const organisationInvitesHooks = organisationInvites.hook(`/${env}/organisations:data/{organisationId}/invites`);
-export const organisationInviteCreated = organisationInvitesHooks.onCreate;
-export const organisationInviteUpdated = organisationInvitesHooks.onUpdate;
-export const organisationInviteDeleted = organisationInvitesHooks.onDelete;
+const organisationInvites = inviteTriggers(toOrganisation, `/${env}/organisations:data/{organisationId}/invites`, configDatabase, appConfig);
+export const organisationInviteCreated = organisationInvites.onCreate;
+export const organisationInviteUpdated = organisationInvites.onUpdate;
+export const organisationInviteDeleted = organisationInvites.onDelete;
 export const organisationDeleted = appConfig.database.ref(`/${env}/organisations/{organisationId}`)
   .onDelete(Organisations.getOnDelete(appConfig.db));
 
