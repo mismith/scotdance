@@ -52,7 +52,7 @@
     "crisp-sdk-web": "^1.2.1",
     "docx": "^9.15.1",
     "dompurify": "^3.4.17",
-    "firebase": "^13.1.0",
+    "firebase": "^13.5.1",
     "fuse.js": "^7.5.0",
     "heic-to": "^1.6.7",
     "maplibre-gl": "^6.16.0",
