@@ -1,6 +1,6 @@
 import type { Request, RequestHandler, Response } from 'express';
 import { redirectUriMatches } from '@modelcontextprotocol/sdk/server/auth/handlers/authorize.js';
-import { issuer, resource } from '../mcp/config';
+import { issuer, resource, site } from '../mcp/config';
 import { getClient, summary } from './cimd';
 import { isKnownClient } from './known';
 import { REQUEST_TTL, SCOPE, later } from './common';
@@ -95,5 +95,5 @@ export const authorize: RequestHandler = async (req, res) => {
     createdAt: Date.now(),
     expiresAt: later(REQUEST_TTL),
   });
-  res.redirect(302, `${issuer()}/connect-ai?request=${id}`);
+  res.redirect(302, `${site()}/connect-ai?request=${id}`);
 };

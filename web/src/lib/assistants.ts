@@ -8,10 +8,10 @@ import { formatMonthDay, formatShortDate, isSameDay } from '@/lib/format'
 // functions do the rest.
 
 /**
- * The address people give their assistant. It stays at next.scotdance.app now the app is on scotdance.app, so ones
- * already connected keep working. Against the emulators it is the dev server, which proxies to the local `mcp` function.
+ * The address people give their assistant (the apps have no site of their own to go by). Against the emulators it is
+ * the dev server, which proxies to the local `mcp` function.
  */
-const ORIGIN = 'https://next.scotdance.app'
+const ORIGIN = 'https://scotdance.app'
 export const assistantAddress = () => `${useEmulators ? location.origin : ORIGIN}/mcp`
 
 /** An assistant that is connected */

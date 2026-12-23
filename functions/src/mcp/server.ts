@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import type { Request, Response } from 'express';
-import { issuer, SERVER_VERSION } from './config';
+import { SERVER_VERSION, site } from './config';
 import { INSTRUCTIONS } from './instructions';
 import { sessionFor, type Deps } from './session';
 import { registerTools } from './tools';
@@ -14,10 +14,10 @@ export async function handleMcp(req: Request, res: Response, deps: Deps, access:
       name: 'scotdance',
       title: 'ScotDance.app',
       version: SERVER_VERSION,
-      websiteUrl: `${issuer()}/ai`,
+      websiteUrl: `${site()}/ai`,
       icons: [
-        { src: `${issuer()}/img/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
-        { src: `${issuer()}/img/icon-512x512.png`, mimeType: 'image/png', sizes: ['512x512'] },
+        { src: `${site()}/img/favicon.svg`, mimeType: 'image/svg+xml', sizes: ['any'] },
+        { src: `${site()}/img/icon-512x512.png`, mimeType: 'image/png', sizes: ['512x512'] },
       ],
     },
     { instructions: INSTRUCTIONS },

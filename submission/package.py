@@ -18,7 +18,7 @@ assert len(interface['defaultPrompt']) <= 3 and all(len(p) <= 128 for p in inter
 assert len(review['test_cases']['positive']) == 5
 assert len(review['test_cases']['negative']) == 3
 assert not manifest.get('apps') and not settings.get('apps')
-assert mcp['mcpServers']['scotdance']['url'] == 'https://next.scotdance.app/mcp'
+assert mcp['mcpServers']['scotdance']['url'] == 'https://scotdance.app/mcp'
 files = sorted(p for p in source.rglob('*') if p.is_file())
 assert [p.relative_to(source).as_posix() for p in files] == ['assets/icon.png', 'mcp.json', 'plugin.json']
 assert not any(p.is_symlink() for p in source.rglob('*'))

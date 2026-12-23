@@ -189,19 +189,19 @@ For each store, as soon as its version is live:
 - [ ] Delete the old Maps key (v3's web), then close the repo's secret alert
 - [ ] When v3 is retired: the old site, `postmark/v3/`, `functions/src/utility/triggers.ts`, old favourites' keys, App Check enforcement
 
-### What stays on next.scotdance.app
+### next.scotdance.app
 
-It stays up as the preview of the next version, deploying from `develop`, and hidden from search engines.
+Since 2026-12-23 every page there redirects to the same one on scotdance.app (hosting target `next` in `firebase.json`; it has no pages of its own, and deploys by hand). The preview of the next version is preview.scotdance.app.
 
-- AI assistants keep connecting to `https://next.scotdance.app/mcp`: the ones already connected and both directory listings are for that address (`functions/src/mcp/config.ts`). The links they give people open scotdance.app
-- `embed.js` keeps working there, so a tool that hasn't moved yet isn't broken
+- Still answered there: `/mcp`, `/oauth/**` and `/.well-known/**`, for AI assistants connected before the move, and because the store apps up to 4.0.13 give out `https://next.scotdance.app/mcp`. An assistant won't follow a redirect there
 - The apps open links to both
+- To retire it, once an app update with the new address has been out a while and no connection uses the old one: delete the hosting site `scotdance-next`, its DNS record, its target in `firebase.json` and `.firebaserc`, `OLD_ORIGIN` in `functions/src/mcp/config.ts`, and its host in `web/src/lib/native.ts`, `App.entitlements` and `AndroidManifest.xml`. Or point it at a v5
 
 ### Branches
 
 Since 2026-12-23 v4 is the main code. Steps above that say `next` were written before that.
 
-- `develop`: all new work. A push deploys next.scotdance.app and runs the E2E suite. scotdance.app is still deployed by hand
+- `develop`: all new work. A push deploys preview.scotdance.app (real data, hidden from search engines) and runs the E2E suite. scotdance.app is still deployed by hand
 - `main`: what's released
 - `classic`: v3, for classic.scotdance.app
 - `next`: not used
@@ -227,7 +227,7 @@ http.host in {"scotdance.app" "www.scotdance.app"} and not ip.src.country in {"C
 - After the cutover, look at the rule's events, and open a dancer page through a VPN outside those countries: it should check, then load
 - If a country's dancers start using the app, add its code to the list
 - Leave Bot Fight Mode off: it can't skip a path, and AI assistants (`/mcp`, `/oauth`) are bots
-- It doesn't cover next.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
+- It doesn't cover preview.scotdance.app (DNS only, not through Cloudflare), the `*.web.app` addresses, or reading the database directly. Only App Check enforcement covers that last one, once v3 is retired
 
 ### Building the apps
 

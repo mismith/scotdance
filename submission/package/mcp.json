@@ -3,7 +3,7 @@
   "mcpServers": {
     "scotdance": {
       "type": "streamable-http",
-      "url": "https://next.scotdance.app/mcp"
+      "url": "https://scotdance.app/mcp"
     }
   }
 }

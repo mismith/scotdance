@@ -6,6 +6,7 @@
         "components": [
           { "/": "/__/*", "exclude": true },
           { "/": "/email/*", "exclude": true },
+          { "/": "/oauth/*", "exclude": true },
           { "/": "/*" }
         ]
       }

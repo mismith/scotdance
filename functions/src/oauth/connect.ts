@@ -1,5 +1,4 @@
 import { HttpsError } from 'firebase-functions/v2/https';
-import { issuer } from '../mcp/config';
 import type { ClientSummary } from './cimd';
 import {
   CODE_TTL, SCOPE, connectionPath, expired, later, sha256, str,
@@ -48,13 +47,16 @@ export async function describeRequest(request: string): Promise<ConnectionReques
   };
 }
 
-/** Where the browser goes back to the assistant: the redirect address plus these parameters */
-function backTo(redirectUri: string, params: Record<string, string | undefined>): string {
-  const url = new URL(redirectUri);
+/**
+ * Where the browser goes back to the assistant: the request's redirect address plus these parameters. `iss` is the
+ * address the assistant asked (the page that approves it is always on the app's own).
+ */
+function backTo(request: Doc, params: Record<string, string | undefined>): string {
+  const url = new URL(str(request, 'redirectUri'));
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined) url.searchParams.set(key, value);
   });
-  url.searchParams.set('iss', issuer());
+  url.searchParams.set('iss', new URL(str(request, 'resource')).origin);
   return url.href;
 }
 
@@ -73,7 +75,7 @@ async function takeRequest(request: string): Promise<Doc> {
 export async function decide(uid: string, { request, deny }: { request: string; deny?: boolean }): Promise<{ redirect: string }> {
   const doc = await takeRequest(request);
   if (deny) {
-    return { redirect: backTo(str(doc, 'redirectUri'), { error: 'access_denied', state: str(doc, 'state') || undefined }) };
+    return { redirect: backTo(doc, { error: 'access_denied', state: str(doc, 'state') || undefined }) };
   }
   const store = getStore();
   const code = randomToken();
@@ -93,7 +95,7 @@ export async function decide(uid: string, { request, deny }: { request: string; 
     resource: doc.resource,
     expiresAt: later(CODE_TTL),
   });
-  return { redirect: backTo(str(doc, 'redirectUri'), { code, state: str(doc, 'state') || undefined }) };
+  return { redirect: backTo(doc, { code, state: str(doc, 'state') || undefined }) };
 }
 
 /** The account holder ends a connection (or all of theirs): it and every token made for it go */

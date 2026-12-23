@@ -1,7 +1,7 @@
 import { Router, type Request, type RequestHandler } from 'express';
 import { revocationHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/revoke.js';
 import { tokenHandler } from '@modelcontextprotocol/sdk/server/auth/handlers/token.js';
-import { issuer, resource } from '../mcp/config';
+import { issuer, resource, site } from '../mcp/config';
 import { SCOPE } from './common';
 import { authorize } from './authorize';
 import { limit } from './limit';
@@ -19,7 +19,7 @@ export const protectedResourceMetadata = () => ({
   scopes_supported: SCOPES,
   bearer_methods_supported: ['header'],
   resource_name: 'ScotDance.app',
-  resource_documentation: `${issuer()}/ai`,
+  resource_documentation: `${site()}/ai`,
 });
 
 /** RFC 8414, plus Client ID Metadata Document support. No registration endpoint: clients aren't registered. */

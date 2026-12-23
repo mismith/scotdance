@@ -19,10 +19,10 @@
           "Draw every age group at random, with the reels in number order.",
           "Set up the age groups and dances from last year's program."
         ],
-        "websiteURL": "https://next.scotdance.app/ai",
-        "supportURL": "https://next.scotdance.app/ai#help",
-        "privacyPolicyURL": "https://next.scotdance.app/policies",
-        "termsOfServiceURL": "https://next.scotdance.app/terms",
+        "websiteURL": "https://scotdance.app/ai",
+        "supportURL": "https://scotdance.app/ai#help",
+        "privacyPolicyURL": "https://scotdance.app/policies",
+        "termsOfServiceURL": "https://scotdance.app/terms",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png"
       },

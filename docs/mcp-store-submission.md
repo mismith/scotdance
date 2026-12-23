@@ -4,8 +4,8 @@ The organiser MCP (ADR 0018) listed as **ScotDance.app for Organisers** in both 
 was on 25 November 2026 (its `docs/mcp-store-submission.md` has the full requirement tables, read from the official
 pages on 24 November 2026; they are summarised here).
 
-Server: `https://next.scotdance.app/mcp`. It stays at next.scotdance.app after the v4 launch, so listed connections
-never break; moving the listing to scotdance.app later is a new review, only if worth it.
+Server: `https://scotdance.app/mcp` since 2026-12-23 (next.scotdance.app before that, which still answers). Neither
+directory lists it (§6), so nothing public pointed at the old address.
 
 ## 1. What the directories check
 
@@ -91,11 +91,11 @@ ChatGPT default prompts: 1, 2 and 3. The `/ai` page shows the same jobs.
 
 | Field                   | URL                                                                 |
 | ----------------------- | ------------------------------------------------------------------- |
-| Website / documentation | https://next.scotdance.app/ai                                       |
-| Support                 | https://next.scotdance.app/ai#help (chat and admin@scotdance.app)  |
-| Privacy policy          | https://next.scotdance.app/policies                                 |
-| Terms                   | https://next.scotdance.app/terms                                    |
-| MCP server              | https://next.scotdance.app/mcp                                      |
+| Website / documentation | https://scotdance.app/ai                                       |
+| Support                 | https://scotdance.app/ai#help (chat and admin@scotdance.app)  |
+| Privacy policy          | https://scotdance.app/policies                                 |
+| Terms                   | https://scotdance.app/terms                                    |
+| MCP server              | https://scotdance.app/mcp                                      |
 
 **Icon**: `web/public/img/icon-512x512.png` (512×512 PNG), `web/public/img/favicon.svg`.
 
@@ -114,7 +114,7 @@ Steps for the reviewer:
 2. Ask "Which of my competitions are coming up?" The connector lists Test Competition.
 3. Try the test cases (in `submission/package/plugin.json`: list, read the dances, add a judge, undo it, read results;
    and refuse to add an admin, to delete the competition, or to give addresses and birthdates).
-4. To see what changed, sign in at https://next.scotdance.app with the same account: Account › AI assistants.
+4. To see what changed, sign in at https://scotdance.app with the same account: Account › AI assistants.
 
 ## 6. Submission status
 
@@ -132,6 +132,7 @@ Steps for the reviewer:
 - ChatGPT: **turned down 14 December 2026** (4.2b–c, tools that take children's names). Not resubmitting: the `/ai`
   page sends ChatGPT users to add the address as a custom MCP server instead.
 - Claude: **not approved, about 17 December 2026**, decided automatically ("needs a safety review by a person"). The
-  appeal is the way forward; editing the listing first rules the appeal out. Until it's approved the `/ai` page gives
+  appeal is the way forward; editing the listing first rules the appeal out. The listing still has the
+  next.scotdance.app addresses, so say in the appeal that they are now scotdance.app, or change them after it. Until it's approved the `/ai` page gives
   Claude users the custom connector steps too.
 - Murray's ChatGPT has a custom MCP app "ScotDance.app for Organisers" connected as the test account (for the demo).

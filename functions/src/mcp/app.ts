@@ -1,7 +1,7 @@
 import express from 'express';
 import { bearerMisses, oauthRouter, verifyAccessToken } from '../oauth';
 import { tooMany } from '../oauth/limit';
-import { issuer } from './config';
+import { answerAs, issuer } from './config';
 import { handleMcp } from './server';
 import type { Deps } from './session';
 
@@ -29,6 +29,9 @@ export function mcpApp(deps: Deps): express.Express {
   });
 
   app.use(express.json({ limit: '1mb' }));
+  // Hosting passes on the address that was asked for (the function's own is in Host). This comes after the body is
+  // read: what is remembered for a request doesn't reliably survive that.
+  app.use((req, _res, next) => answerAs(req.get('X-Forwarded-Host'), next));
   app.use(oauthRouter());
 
   app.all('/mcp', async (req, res) => {

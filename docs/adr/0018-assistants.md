@@ -14,10 +14,13 @@ asking. ScotDance Binder already does this (its ADR 0005); this ports that desig
 
 `mcp` (2nd gen `onRequest`, an Express app) serves the MCP endpoint (`/mcp`, Streamable HTTP, stateless, JSON
 responses) and a small OAuth 2.1 server. Hosting rewrites `/mcp`, `/mcp/**`, `/oauth/**` and
-`/.well-known/oauth-authorization-server|protected-resource[/**]` to it, on the `next` target only. The public origin
-is one value (`MCP_ORIGIN`, default `https://next.scotdance.app`; `functions/src/mcp/config.ts`, and
-`web/src/lib/assistants.ts` for the address Account shows). It stays there after the v4 launch, so connected assistants
-and the directory listings keep working; the pages it links people to are on scotdance.app.
+`/.well-known/oauth-authorization-server|protected-resource[/**]` to it. The public origin
+is one value (`MCP_ORIGIN`, default `https://scotdance.app`; `functions/src/mcp/config.ts`, and
+`web/src/lib/assistants.ts` for the address Account shows).
+
+It was next.scotdance.app until 2026-12-23. The same function still answers there, naming itself by that address
+(`answerAs`), for assistants connected to it and for the store apps up to 4.0.13, which give that address out. It ends
+when next.scotdance.app is retired.
 
 ### 2. OAuth
 

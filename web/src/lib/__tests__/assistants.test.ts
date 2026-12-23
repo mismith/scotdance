@@ -6,7 +6,7 @@ import { assistantAddress, changesFrom, connectionDate, connectionsFrom } from '
 
 describe('assistants', () => {
   it('gives the address people paste into their assistant', () => {
-    expect(assistantAddress()).toBe('https://next.scotdance.app/mcp')
+    expect(assistantAddress()).toBe('https://scotdance.app/mcp')
   })
 
   it('lists connections newest first, and copes with none', () => {

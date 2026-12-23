@@ -1,16 +1,29 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { V4_SITE } from '../utility/emailModel';
 
 /** The version the MCP server reports to assistants */
 export const SERVER_VERSION = '1.0.0';
 
 /**
+ * Where the server was until 2026-12-23. It still answers there, as that address, for assistants connected to it and
+ * for the store apps up to 4.0.13, which give it out. It goes when next.scotdance.app does.
+ */
+const OLD_ORIGIN = 'https://next.scotdance.app';
+
+const answering = new AsyncLocalStorage<string>();
+
+/** Handle a request as the address it came to: an assistant refuses a server that names itself as another */
+export const answerAs = (host: string | undefined, handle: () => void) => (
+  host === new URL(OLD_ORIGIN).host ? answering.run(OLD_ORIGIN, handle) : handle()
+);
+
+/**
  * The public origin the server and its sign-in are served from (Hosting rewrites to the `mcp` function), with no
- * trailing slash. It stays at next.scotdance.app now the app is on scotdance.app: assistants already connected, and
- * the directory listings, are for this address. In the emulator it is the local web app.
+ * trailing slash. In the emulator it is the local web app.
  */
 export const issuer = () => (
   process.env.MCP_ORIGIN
-  || (process.env.FUNCTIONS_EMULATOR ? 'http://localhost:5273' : 'https://next.scotdance.app')
+  || (process.env.FUNCTIONS_EMULATOR ? 'http://localhost:5273' : answering.getStore() ?? V4_SITE)
 ).replace(/\/+$/, '');
 
 /** The app itself, for links to its pages: what a person opens, not where the server is */

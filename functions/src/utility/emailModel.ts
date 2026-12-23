@@ -6,7 +6,7 @@ import { isEmulator } from './env';
 // v3: its templates, and its #/ links on scotdance.app. A stamp means v4
 // (postmark/, outside v3/), linking back to the site it came from, or, for
 // the store apps (capacitor://localhost and the like), to V4_SITE.
-const SITES = ['https://scotdance.app', 'https://next.scotdance.app'];
+const SITES = ['https://scotdance.app', 'https://preview.scotdance.app'];
 // Where the v4 store apps link.
 export const V4_SITE = 'https://scotdance.app';
 
