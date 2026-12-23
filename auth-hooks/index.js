@@ -15,6 +15,7 @@ const namespace = emulator ? 'development' : 'production';
 // Google may deliver an event more than once, so everything here is safe to repeat.
 // Retries stop after 24 hours. Runs as the same account as the main codebase (triggers.ts).
 exports.accountDeleted = onUserDeleted({
+  region: 'us-central1', // The CLI otherwise puts Auth triggers in us-east1.
   retry: true,
   maxInstances: 2,
   serviceAccount: 'firebase-scotdance@appspot.gserviceaccount.com',
