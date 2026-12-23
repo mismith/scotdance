@@ -16,7 +16,7 @@ import { byPath, fromTap, inverse, type Motion } from '@/lib/navMotion'
 import { trackCompetitionEntry } from '@/lib/competitionExit'
 import { useAuthStore } from '@/stores/auth'
 import { recordBackLabel } from '@/lib/backLabels'
-import { DEMO_ID, demoOpen } from '@/lib/demo/store'
+import { DEMO_ID, demoOpen, loadDemo } from '@/lib/demo/store'
 import { isNative } from '@/lib/native'
 import { pageLoaded } from '@/lib/pageLoaded'
 import { ROUTE_INFO_KEY, SCROLL_POSITIONS_KEY } from '@/lib/deviceHistory'
@@ -551,8 +551,10 @@ router.beforeEach(async (to) => {
 
 trackCompetitionEntry(router)
 
-router.beforeResolve((to) => {
-  demoOpen.value = to.params.competitionId === DEMO_ID
+router.beforeResolve(async (to) => {
+  const demo = to.params.competitionId === DEMO_ID
+  if (demo) await loadDemo()
+  demoOpen.value = demo
 })
 
 router.afterEach((to) => {

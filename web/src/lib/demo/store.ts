@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { demoData, demoName } from '@/lib/demo/data'
 import { today } from '@/lib/now'
 
 // The demo competition (ADR 0022), at /demo: a made-up one anyone can manage,
@@ -30,8 +29,14 @@ const day = () =>
     .map((n) => n.padStart(2, '0'))
     .join('-')
 
+// What's in it only loads when it's opened (the router waits for this), so no one else downloads it.
+let contents: typeof import('@/lib/demo/data')
+export async function loadDemo() {
+  contents ??= await import('@/lib/demo/data')
+}
+
 function fresh(firstName: string | null = null): Tree {
-  const { competition, data } = demoData(day(), firstName)
+  const { competition, data } = contents.demoData(day(), firstName)
   return { day: day(), firstName, competitions: { [DEMO_ID]: competition }, 'competitions:data': { [DEMO_ID]: data } }
 }
 
@@ -144,7 +149,7 @@ export function nameDemoAfter(displayName: string | null | undefined) {
   const before = now.firstName as string | null
   if (firstName === before) return
   const path = ['competitions', DEMO_ID, 'name']
-  const untouched = at(path.join('/')) === demoName(before)
-  change({ ...((untouched ? put(now, path, demoName(firstName)) : now) as Tree), firstName })
+  const untouched = at(path.join('/')) === contents.demoName(before)
+  change({ ...((untouched ? put(now, path, contents.demoName(firstName)) : now) as Tree), firstName })
   keep()
 }

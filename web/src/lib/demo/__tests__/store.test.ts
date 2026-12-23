@@ -24,8 +24,10 @@ const query = (path: string) => ({ path, toString: () => `https://db.test/develo
 
 const fresh = async () => {
   vi.resetModules()
+  const store = await import('../store')
+  await store.loadDemo()
   return {
-    ...(await import('../store')),
+    ...store,
     ...(await import('@/lib/offline')),
     ...(await import('@/lib/admin/write')),
   }

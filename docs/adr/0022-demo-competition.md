@@ -54,6 +54,7 @@ on now, v3 or the classic site, which all read the same database.
 - The data (`web/src/lib/demo/data.ts`) is written as the database stores it, so a change to what a competition holds
   may need a change there. `web/e2e/demo.spec.ts` opens the main pages, and fails if the demo sends anything to the
   server.
+- Everyone's first load carries only the switch to it. What's in it (`data.ts`) loads when it's opened.
 - A new feature in Manage that talks to the server without going through those files has to handle the demo too.
 - It doesn't follow someone to another device.
 - The apps get it with their next build. Links to `scotdance.app` open in the app, so on a phone with an older app
