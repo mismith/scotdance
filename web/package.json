@@ -51,7 +51,7 @@
     "compare-versions": "^6.1.1",
     "crisp-sdk-web": "^1.2.1",
     "docx": "^9.15.1",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.0",
     "firebase": "^13.1.0",
     "fuse.js": "^7.5.0",
     "heic-to": "^1.6.7",
