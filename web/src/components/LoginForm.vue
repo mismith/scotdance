@@ -45,7 +45,7 @@ async function go(next: LoginStep, animate = true) {
   })
 }
 
-// In the iPhone app, a saved password is offered as sign-in opens. Picking it signs in.
+// In the apps, a saved password is offered as sign-in opens. Picking it signs in.
 let saved: SavedPassword | null = null
 async function offerSaved() {
   const picked = await savedPassword()

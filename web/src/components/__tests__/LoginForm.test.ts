@@ -74,7 +74,7 @@ describe('password-manager sign-in', () => {
     w.unmount()
   })
 })
-describe('a password saved on the iPhone', () => {
+describe('a password saved on the phone', () => {
   const login = { email: 'demo@example.com', password: 'saved-password' }
   const offerSaved = (w: ReturnType<typeof render>) => (w.vm as unknown as { offerSaved(): Promise<void> }).offerSaved()
 

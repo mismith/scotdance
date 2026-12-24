@@ -1,11 +1,10 @@
 import { nativePlugin } from '@/lib/native'
 
-// The password saved for scotdance.app, in the iPhone app. iOS matches saved
-// passwords to a page's address, and the app's pages are at
-// capacitor://localhost, so the keyboard never offers it there (moving them to
-// scotdance.app would sign everyone out). The app asks for it instead
-// (ScotDancePlugin): iOS shows its own sheet, with Face ID. Browsers fill it in
-// themselves.
+// The password saved for scotdance.app, in the apps. Phones match saved
+// passwords to a page's address, and the app's pages are at localhost, so the
+// keyboard never offers it there (moving them to scotdance.app would sign
+// everyone out). The apps ask for it instead (ScotDancePlugin): the phone shows
+// its own sheet, with Face ID or a fingerprint. Browsers fill it in themselves.
 export interface SavedPassword {
   email: string
   password: string
@@ -22,7 +21,7 @@ export async function savedPassword(): Promise<SavedPassword | null> {
   return saved?.email && saved.password ? { email: saved.email, password: saved.password } : null
 }
 
-/** Offers to save one that just worked. iOS asks them first. */
+/** Offers to save one that just worked. The phone asks them first. */
 export function offerToSavePassword(login: SavedPassword) {
   void plugin()?.savePassword?.(login).catch(() => {})
 }
