@@ -40,8 +40,8 @@ android {
     defaultConfig {
         applicationId "info.mismith.scotdance"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 4000013
-        versionName "4.0.13"
+        versionCode 4000014
+        versionName "4.0.14"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

@@ -105,7 +105,7 @@ later; the links don't change. From the main checkout, on `main`:
    code twice, and Crisp tells the builds apart by version.
 2. `npm run build` at the root.
 3. What's new goes in `android/fastlane/metadata/android/en-CA/changelogs/default.txt`
-   (both stores read it; Play takes up to 500 characters): what's changed
+   for Google Play (up to 500 characters) and `ios/App/fastlane/metadata/en-CA/release_notes.txt` for the iPhone: what's changed
    is `git log v<last beta>..`. Commit, and tag the bump `v<version>`.
 4. iPhone: `fastlane beta` in `ios/App`. It archives, uploads and sends the
    build to Early Access with the notes. It signs with the distribution

@@ -1,7 +1,8 @@
-What's new
-- Smoother, especially on Android
-- Text follows your phone's text size
-- Two dancers with the same name can have their own profiles: use "Not my..." at the bottom of a profile
-- Fixes and improvements
+For organisers:
+- Try the demo, a made-up competition you can change however you like
+- Choose when your competition publishes itself
+- Get an email if something's missing
 
-Share your ideas from the More menu.
+Plus fixes and improvements for everyone.
+
+Questions or ideas? Help & feedback is in the More menu.
