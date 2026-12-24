@@ -79,6 +79,8 @@ const tokenKey = (t: string) => t.replace(/[.#$[\]/]/g, '_').slice(-120)
 const inApp = useLocalStorage('alerts:inApp', true)
 /** This phone's registered token, so signing out (or Off) can take it away again. */
 const deviceToken = useLocalStorage<string | null>('alerts:token', null)
+/** Whose notifications signing out turned off here: they come back when that account signs in again. */
+const resumeFor = useLocalStorage<string | null>('alerts:resume', null)
 const permission = ref<PermissionState | 'unknown'>('unknown')
 const prefs = reactive<Partial<Record<AlertKind | 'enabled', boolean>>>({})
 let started = false
@@ -115,6 +117,7 @@ function start() {
       // Firebase's advice: refresh the token now and then, so it's never
       // stale. Each launch re-saves it (with when), and picks up a new one.
       if (deviceToken.value) void plugin?.getToken().then(({ token }) => saveToken(uid, token)).catch(() => {})
+      else if (resumeFor.value === uid) void resume(uid).catch(() => {})
     },
     { immediate: true },
   )
@@ -124,11 +127,19 @@ function start() {
     if (auth.uid && deviceToken.value && token !== deviceToken.value) void saveToken(auth.uid, token)
   })
 
+  // Offline, this fails and the next launch tries again.
+  async function resume(uid: string) {
+    if (!plugin || (await plugin.checkPermissions()).receive !== 'granted') return
+    const { token } = await plugin.getToken()
+    if (auth.uid === uid) await saveToken(uid, token)
+  }
+
   // Signing out stops this phone getting the last account's alerts: its
   // token comes off the account, and is given up with Firebase too (which
   // still works if the first can't finish, offline).
   onBeforeSignOut(async () => {
     if (!auth.uid || !deviceToken.value) return
+    resumeFor.value = auth.uid
     void plugin?.deleteToken().catch(() => {})
     await removeToken(auth.uid).catch(() => {})
   })
@@ -138,6 +149,7 @@ async function saveToken(uid: string, token: string) {
   if (deviceToken.value && deviceToken.value !== token) await remove(dbRef(database, `${NAMESPACE}/users:tokens/${uid}/${tokenKey(deviceToken.value)}`)).catch(() => {})
   await set(dbRef(database, `${NAMESPACE}/users:tokens/${uid}/${tokenKey(token)}`), { token, platform: preview ? 'preview' : platform, updatedAt: Date.now() })
   deviceToken.value = token
+  resumeFor.value = null
 }
 async function removeToken(uid: string) {
   if (!deviceToken.value) return

@@ -140,6 +140,57 @@ test('favouriting a dancer offers notifications; turning them on registers the p
   }
 })
 
+test('signing out turns this phone’s notifications off, and signing in again brings them back, unless you’d turned them off', async ({ page }) => {
+  test.setTimeout(60_000)
+  const email = `${uid('alerts-resume')}@example.test`
+  const other = `${uid('alerts-other')}@example.test`
+  const parent = await ensureUser(email)
+  const otherParent = await ensureUser(other)
+  await fakePhone(page)
+  const registered = async (who = parent) => Object.keys((await dbGet<Record<string, unknown>>(`users:tokens/${who}`)) ?? {}).length
+  const notifications = page.getByRole('switch', { name: 'Notifications' })
+  const signOut = async () => {
+    await page.goto('/profile')
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  }
+  try {
+    await signIn(page, email)
+    await page.goto('/settings')
+    await notifications.click()
+    await expect.poll(() => registered()).toBe(1)
+
+    await signOut()
+    expect(await registered()).toBe(0)
+
+    // Someone else on this phone doesn't get theirs turned on.
+    await signIn(page, other)
+    await page.goto('/settings')
+    await expect(notifications).not.toBeChecked()
+    expect(await registered(otherParent)).toBe(0)
+    await signOut()
+
+    await signIn(page, email)
+    await expect.poll(() => registered()).toBe(1)
+    await page.goto('/settings')
+    await expect(notifications).toBeChecked()
+
+    // Off by choice stays off.
+    await notifications.click()
+    await expect.poll(() => registered()).toBe(0)
+    await signOut()
+    await signIn(page, email)
+    await page.goto('/settings')
+    await expect(notifications).not.toBeChecked()
+    expect(await registered()).toBe(0)
+  } finally {
+    for (const who of [parent, otherParent]) {
+      await dbRemove(`users/${who}/alerts`)
+      await dbRemove(`users:tokens/${who}`)
+    }
+  }
+})
+
 test('when the phone can’t be registered, the sheet says so and closes, and nothing is saved', async ({ page }) => {
   test.setTimeout(90_000)
   const comp = await seedCompetition({ dancersPerGroup: 1, resultsForGroups: 0, uniqueNames: true })
