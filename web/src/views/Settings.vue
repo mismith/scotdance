@@ -40,7 +40,7 @@ const pushHint = computed(() => {
   if (alerts.push.value === 'blocked')
     return platform === 'android' ? 'Off for ScotDance in your phone’s settings. Turn them on under Apps › ScotDance › Notifications.' : 'Off for ScotDance in your iPhone’s settings. Turn them on under Settings › ScotDance › Notifications.'
   if (alerts.push.value === 'on') return 'On for this phone, even with ScotDance closed'
-  return 'Results, the morning of, and when dancers are listed, even with ScotDance closed'
+  return 'When dancers are listed, the morning of, and results, even with ScotDance closed'
 })
 const pushId = useId()
 
@@ -101,8 +101,9 @@ async function clearHistory() {
         <h2 class="text-section">Alerts</h2>
         <div class="rows-engraved -mx-4 [--inset:3rem] [--inset-end:1rem]">
           <!-- Notifications, in the apps: on for this phone, then which kinds
-               (those go with your account, so every phone you use agrees). -->
-          <div v-if="alerts.push.value !== 'unavailable'" class="rows-engraved">
+               (those go with your account, so every phone you use agrees), on a
+               guide line from its icon as in the sidebar (nav/SidebarBranch). -->
+          <div v-if="alerts.push.value !== 'unavailable'">
             <label :for="pushId" :class="rowClass">
               <component :is="alerts.push.value === 'blocked' ? BellOff : BellRing" class="text-primary" />
               <span class="min-w-0 flex-1">
@@ -127,17 +128,19 @@ async function clearHistory() {
               leave-to-class="grid-rows-[0fr] opacity-0"
             >
               <div v-if="alerts.push.value === 'on'" class="grid">
-                <ul class="rows-engraved min-h-0 overflow-hidden pl-12 [--inset:0px]" aria-label="Which notifications">
-                  <li v-for="k in ALERT_KINDS" :key="k.id">
-                    <label :for="`${pushId}-${k.id}`" class="press-row focus-inset flex min-h-14 w-full items-center gap-3 py-2 pr-4 text-left">
-                      <span class="min-w-0 flex-1">
-                        <span :id="`${pushId}-${k.id}-label`" class="block text-base font-medium">{{ k.label }}</span>
-                        <span class="text-muted-foreground block text-sm">{{ k.hint }}</span>
-                      </span>
-                      <Switch :id="`${pushId}-${k.id}`" v-model="alerts.kinds[k.id].value" :aria-labelledby="`${pushId}-${k.id}-label`" />
-                    </label>
-                  </li>
-                </ul>
+                <div class="min-h-0 overflow-hidden">
+                  <ul class="mb-3 ml-[1.5625rem] border-foreground/15 border-l-2" aria-label="Which notifications">
+                    <li v-for="k in ALERT_KINDS" :key="k.id">
+                      <label :for="`${pushId}-${k.id}`" class="press-row focus-inset flex min-h-14 w-full items-center gap-3 py-2 pr-4 pl-[1.3125rem] text-left">
+                        <span class="min-w-0 flex-1">
+                          <span :id="`${pushId}-${k.id}-label`" class="block text-base font-medium">{{ k.label }}</span>
+                          <span class="text-muted-foreground block text-sm">{{ k.hint }}</span>
+                        </span>
+                        <Switch :id="`${pushId}-${k.id}`" v-model="alerts.kinds[k.id].value" :aria-labelledby="`${pushId}-${k.id}-label`" />
+                      </label>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </Transition>
           </div>

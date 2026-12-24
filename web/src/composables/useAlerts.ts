@@ -20,11 +20,11 @@ import { onBeforeSignOut, useAuthStore } from '@/stores/auth'
 //    every phone you sign in on.
 
 export type AlertKind = 'results' | 'morning' | 'published'
-/** `importance` is the Android channel's (4 high, 3 default, 2 low: no sound), as iOS interrupts for each (functions/src/notifications.ts). */
+/** In the order they reach you: the list goes up, the morning of, then results. `importance` is the Android channel's (4 high, 3 default, 2 low: no sound), as iOS interrupts for each (functions/src/notifications.ts). */
 export const ALERT_KINDS: Array<{ id: AlertKind; label: string; hint: string; importance: 2 | 3 | 4 }> = [
-  { id: 'results', label: 'Results', hint: 'The moment your dancers’ placings are posted', importance: 4 },
-  { id: 'morning', label: 'Morning of', hint: 'Who’s dancing today, first thing on competition day', importance: 3 },
   { id: 'published', label: 'Dancer list is up', hint: 'When a competition you get alerts for posts its dancers and schedule', importance: 2 },
+  { id: 'morning', label: 'Morning of', hint: 'Who’s dancing today, first thing on competition day', importance: 3 },
+  { id: 'results', label: 'Results', hint: 'The moment your dancers’ placings are posted', importance: 4 },
 ]
 
 // @capacitor-firebase/messaging, as the native shell exposes it. It hands
