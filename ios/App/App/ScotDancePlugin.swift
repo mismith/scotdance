@@ -1,3 +1,4 @@
+import AuthenticationServices
 import Foundation
 import Capacitor
 
@@ -8,7 +9,10 @@ public class ScotDancePlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "setAppearance", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPaper", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "savedPassword", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "savePassword", returnType: CAPPluginReturnPromise),
     ]
+    private var asking: SavedPasswordRequest?
     private let paperAbove = UIImageView()
     private let paperBelow = UIImageView()
     private var paperTile: CGFloat = 1
@@ -81,5 +85,68 @@ public class ScotDancePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let size = paperBelow.image?.size else { return }
         let top = (scrollView.contentSize.height / paperTile).rounded(.down) * paperTile
         paperBelow.frame = CGRect(x: 0, y: top, width: size.width, height: size.height)
+    }
+
+    // The password saved for scotdance.app (the webcredentials entitlement),
+    // in iOS's own sheet, with Face ID. Nothing shows when there's none.
+    // Resolves empty then, and when it's closed.
+    @objc func savedPassword(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.asking == nil, let window = self.bridge?.viewController?.view.window else { return call.resolve() }
+            self.asking = SavedPasswordRequest(window: window) { credential in
+                self.asking = nil
+                guard let credential else { return call.resolve() }
+                call.resolve(["email": credential.user, "password": credential.password])
+            }
+        }
+    }
+
+    // Offers to save one that just worked, or to update the one that's saved.
+    @objc func savePassword(_ call: CAPPluginCall) {
+        guard let email = call.getString("email"), let password = call.getString("password") else {
+            return call.reject("No password")
+        }
+        let host = "scotdance.app"
+        DispatchQueue.main.async {
+            if #available(iOS 26.2, *) {
+                guard let window = self.bridge?.viewController?.view.window else { return call.resolve() }
+                Task { @MainActor in
+                    // Throws when they'd rather not.
+                    try? await ASCredentialDataManager().save(
+                        password: ASPasswordCredential(user: email, password: password),
+                        for: ASAutoFillURLScope(host: host),
+                        anchor: window
+                    )
+                    call.resolve()
+                }
+            } else {
+                SecAddSharedWebCredential(host as CFString, email as CFString, password as CFString) { _ in call.resolve() }
+            }
+        }
+    }
+}
+
+private final class SavedPasswordRequest: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private let window: UIWindow
+    private let done: (ASPasswordCredential?) -> Void
+
+    init(window: UIWindow, done: @escaping (ASPasswordCredential?) -> Void) {
+        self.window = window
+        self.done = done
+        super.init()
+        let controller = ASAuthorizationController(authorizationRequests: [ASAuthorizationPasswordProvider().createRequest()])
+        controller.delegate = self
+        controller.presentationContextProvider = self
+        controller.performRequests(options: .preferImmediatelyAvailableCredentials)
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor { window }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        done(authorization.credential as? ASPasswordCredential)
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        done(nil)
     }
 }

@@ -41,7 +41,10 @@ watch(
     if (!open) return
     opening = true
     form.value?.reset()
-    void nextTick(() => (opening = false))
+    void nextTick(() => {
+      opening = false
+      void form.value?.offerSaved()
+    })
   },
 )
 

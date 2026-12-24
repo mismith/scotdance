@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from 'vue'
 import { Check, Eye, EyeOff } from '@lucide/vue'
+import { offerToSavePassword, savedPassword, type SavedPassword } from '@/lib/savedPassword'
 import { useAuthStore } from '@/stores/auth'
 import Button from '@/components/ui/Button.vue'
 
@@ -43,12 +44,26 @@ async function go(next: LoginStep, animate = true) {
     easing: 'ease-out',
   })
 }
-/** Back to a fresh sign-in, as when the form is shown again. */
+
+// In the iPhone app, a saved password is offered as sign-in opens. Picking it signs in.
+let saved: SavedPassword | null = null
+async function offerSaved() {
+  const picked = await savedPassword()
+  if (!picked || step.value !== 'signin') return
+  saved = picked
+  email.value = picked.email
+  password.value = picked.password
+  await nextTick()
+  await submit()
+}
+
 defineExpose({
+  /** Back to a fresh sign-in, as when the form is shown again. */
   reset: () => {
     password.value = ''
     return go('signin', false)
   },
+  offerSaved,
 })
 
 function friendly(e: unknown): string {
@@ -91,7 +106,10 @@ async function submit() {
     else {
       await auth.resetPassword(email.value)
       infoMessage.value = `A reset link is on its way to ${email.value}.`
+      return
     }
+    const login = { email: email.value, password: password.value }
+    if (login.email !== saved?.email || login.password !== saved.password) offerToSavePassword(login)
   } catch (e) {
     errorMessage.value = friendly(e)
   } finally {
