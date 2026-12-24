@@ -131,3 +131,25 @@ test('a new page starts at its heading, and Back returns to the link you opened'
   // (By now it's listed twice: under Recently viewed as well.)
   await expect(page.locator(`main a[href="${href}"]:focus`)).toHaveCount(1)
 })
+
+for (const swiped of [true, false]) {
+  test(`Back ${swiped ? 'by a swipe the browser animates doesn’t slide the page in again' : 'slides the page in'}`, async ({ page }) => {
+    await page.addInitScript((swiped) => {
+      Object.defineProperty(PopStateEvent.prototype, 'hasUAVisualTransition', { get: () => swiped })
+    }, swiped)
+    await page.goto('/judges')
+    await page.locator('main a[href^="/judges/"]').nth(2).click()
+    // Landed.
+    await expect(page.locator('main h1:focus')).toHaveCount(1)
+    await page.evaluate(() => {
+      const slides: string[] = ((window as Window & { slides?: string[] }).slides = [])
+      new MutationObserver(() => {
+        const way = document.documentElement.dataset.slide
+        if (way) slides.push(way)
+      }).observe(document.documentElement, { attributeFilter: ['data-slide'] })
+    })
+    await page.goBack()
+    await expect(page.locator('main a[href^="/judges/"]:focus')).toHaveCount(1)
+    expect(await page.evaluate(() => (window as Window & { slides?: string[] }).slides)).toEqual(swiped ? [] : ['back'])
+  })
+}

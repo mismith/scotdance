@@ -20,6 +20,7 @@ import { DEMO_ID, demoOpen, loadDemo } from '@/lib/demo/store'
 import { isNative } from '@/lib/native'
 import { pageLoaded } from '@/lib/pageLoaded'
 import { ROUTE_INFO_KEY, SCROLL_POSITIONS_KEY } from '@/lib/deviceHistory'
+import { keepSwipePicture } from '@/lib/swipePicture'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -450,6 +451,18 @@ function whenTallEnough(top: number, timeout = 2000): Promise<void> {
 // here. Must run before createWebHistory() reads the location below.
 if (location.hash.startsWith('#/')) history.replaceState(history.state, '', location.hash.slice(1) || '/')
 
+// Both before the router's own listeners.
+keepSwipePicture()
+
+// Swiping back (or anything else the browser animates itself) has already
+// shown the page arriving: sliding it in on top would play the change twice.
+// (popstate says so since Safari 18; the Navigation API only since 26.2, and
+// not on the first swipe after the page reloads.)
+let skipNextSlide = false
+addEventListener('popstate', (event) => {
+  if (event.hasUAVisualTransition) skipNextSlide = true
+})
+
 export const router = createRouter({
   history: createWebHistory(),
   routes,
@@ -584,18 +597,6 @@ router.afterEach((_to, _from, failure) => {
   if (!isNavigationFailure(failure, NavigationFailureType.duplicated)) return
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' })
-})
-
-// iOS swipe-back (and any other UA-driven traverse animation) already paints
-// the destination before our guards run. Sliding the pages on top would play
-// the change twice. The Navigation API tells us this happened via
-// hasUAVisualTransition.
-let skipNextSlide = false
-const nav = (window as Window & { navigation?: EventTarget }).navigation
-nav?.addEventListener('navigate', (event) => {
-  if ((event as Event & { hasUAVisualTransition?: boolean }).hasUAVisualTransition) {
-    skipNextSlide = true
-  }
 })
 
 // Which way a navigation goes (lib/navMotion): toward what you tapped,
