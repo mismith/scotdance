@@ -58,6 +58,11 @@ export async function focusPage(path: string, { hash = '', back = false } = {}) 
   const before = document.activeElement
   const since = inputs
   await whenLanded()
+  // Drawn first (two frames: the first is still being laid out). Swiped back
+  // to, a page lands at once, and Safari takes a skipped-when-off-screen group
+  // (content-visibility) that has focus before it's drawn to be off screen: the
+  // next tap moved focus, and the group vanished from under it.
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame)
   const start = Date.now()
   // (Once they've tapped or typed again, it's too late: taking focus could close the menu they opened.)
   while (turn === latest && inputs === since && Date.now() - start < PATIENCE_MS) {
