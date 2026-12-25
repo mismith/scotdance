@@ -63,7 +63,7 @@ async function remove() {
     v-slot="{ describedby }"
     :label="label"
     :for="id"
-    :hint="hint ?? 'JPEG, PNG or WebP. Big photos are shrunk automatically.'"
+    :hint="hint ?? 'JPEG, PNG, or WebP. Big photos are shrunk automatically.'"
     :error="error"
   >
     <div class="flex items-center gap-4">

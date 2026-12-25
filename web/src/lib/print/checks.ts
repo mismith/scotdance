@@ -16,7 +16,7 @@ export interface PrintCheck {
 }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-const listed = (names: string[], max = 3) => (names.length > max ? `${names.slice(0, max).join(', ')} and ${names.length - max} more` : names.join(', '))
+const listed = (names: string[], max = 3) => (names.length > max ? `${names.slice(0, max).join(', ')}, and ${names.length - max} more` : names.join(', '))
 
 export function printChecks(src: PrintSource, doc: DocId): PrintCheck[] {
   const checks: PrintCheck[] = []

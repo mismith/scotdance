@@ -3,9 +3,9 @@ Hello {{ contact.name }}!
 You can now manage {{ competition.name }}.
 Some of the first things you could do:
   - add a logo or photo, and a link to registration
-  - add its judges, pipers and sponsors
+  - add its judges, pipers, and sponsors
   - list it, so it shows in the competitions list
-  - then its dances, age groups, dancers and schedule
+  - then its dances, age groups, dancers, and schedule
 
 Manage it via the link below:
 {{ admin.link }}

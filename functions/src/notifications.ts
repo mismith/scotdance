@@ -209,10 +209,10 @@ export function resultMessage(ctx: ResultContext, firstName: string | null | und
   return { title: `${danceTitle(ctx.danceName)} results are in`, body: where };
 }
 
-/** "Ailsa", "Ailsa and Mairi", "Ailsa, Mairi and Iona". */
-const listNames = (names: string[]) => (names.length > 1
-  ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-  : names[0]);
+/** "Ailsa", "Ailsa and Mairi", "Ailsa, Mairi, and Iona". */
+const listNames = (names: string[]) => (names.length > 2
+  ? `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
+  : names.join(' and '));
 
 /** "Isla’s duet", "Isla and Mairi’s group". */
 function teamWho(firstNames: string[], size: number) {

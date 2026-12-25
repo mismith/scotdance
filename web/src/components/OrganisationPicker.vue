@@ -162,7 +162,7 @@ const ROW = 'press-row focus-inset flex min-h-15 w-full items-center gap-3 px-4 
   <Dialog :open="morph.open" :morph="morph" variant="sheet" size="md" @close="morph.hide()">
     <template #header>
       <h2 class="text-title">{{ creating ? 'New organisation' : title }}</h2>
-      <p v-if="!creating" class="text-muted-foreground text-sm">An association, games society or series it’s run by or part of.</p>
+      <p v-if="!creating" class="text-muted-foreground text-sm">An association, games society, or series it’s run by or part of.</p>
     </template>
 
     <form v-if="creating" class="space-y-4 p-4 pb-[calc(1rem+var(--safe-bottom))]" novalidate @submit.prevent="create">

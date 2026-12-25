@@ -100,7 +100,7 @@ describe('notes and confirms', () => {
   it('agrees the verb with what’s replaced', () => {
     expect(ownReplaced([{ id: 'venue', own: 'venue' }])).toBe('Its own venue is replaced.')
     expect(ownReplaced([{ id: 'links', own: 'links' }])).toBe('Its own links are replaced.')
-    expect(ownReplaced([{ id: 'venue', own: 'venue' }, { id: 'links', own: 'links' }, { id: 'staff', own: 'staff' }])).toBe('Its own venue, links and staff are replaced.')
+    expect(ownReplaced([{ id: 'venue', own: 'venue' }, { id: 'links', own: 'links' }, { id: 'staff', own: 'staff' }])).toBe('Its own venue, links, and staff are replaced.')
   })
 })
 

@@ -306,7 +306,7 @@ async function deleteCompetition() {
   const name = c.value.name || 'this competition'
   const ok = await confirm({
     title: `Delete ${name}?`,
-    message: 'Its dancers, schedule and results are deleted too, for everyone. This can’t be undone.',
+    message: 'Its dancers, schedule, and results are deleted too, for everyone. This can’t be undone.',
     confirmLabel: 'Delete competition',
     destructive: true,
   })
@@ -399,7 +399,7 @@ async function deleteCompetition() {
             :model-value="c.space"
             label="Space"
             placeholder="e.g. Main Hall"
-            hint="The hall, theatre, gym or stage it’s in, if the venue has more than one. The venue name stays the building’s."
+            hint="The hall, theatre, gym, or stage it’s in, if the venue has more than one. The venue name stays the building’s."
             :save="save('space')"
           />
           <TextField :model-value="c.address" label="Address" placeholder="e.g. 120 9th Ave SE" :save="save('address')" />
@@ -553,14 +553,14 @@ async function deleteCompetition() {
           <SwitchField
             :model-value="!!c.listed"
             label="Listed"
-            description="Shows in the competitions list with its date, venue and judges."
+            description="Shows in the competitions list with its date, venue, and judges."
             :shared="shared('visibility') ? 'visibility' : undefined"
             :save="(on) => m.writePlan(planListed(on))"
           />
           <SwitchField
             :model-value="!!c.published"
             label="Published"
-            description="Also shows dancers, the schedule and results."
+            description="Also shows dancers, the schedule, and results."
             :shared="shared('visibility') ? 'visibility' : undefined"
             :save="(on) => m.writePlan(planPublished(on))"
           />
@@ -588,7 +588,7 @@ async function deleteCompetition() {
       <section v-else-if="!demo" class="space-y-3">
         <div>
           <h2 class="text-heading">Organisations</h2>
-          <p class="text-muted-foreground text-sm">The association, games society or series it’s run by or part of. Each has a page listing its competitions.</p>
+          <p class="text-muted-foreground text-sm">The association, games society, or series it’s run by or part of. Each has a page listing its competitions.</p>
         </div>
         <MovingList v-if="linked.length" class="rows-engraved -mx-4 [--inset:4.25rem] [--inset-end:1rem]">
           <li v-for="org in linked" :key="org.id" class="flex min-h-15 items-center gap-3 py-2 pr-2 pl-4">

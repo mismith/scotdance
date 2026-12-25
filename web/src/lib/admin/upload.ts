@@ -107,7 +107,7 @@ async function send(path: string, blob: Blob): Promise<string> {
 
 /** Upload an image (shrunk to fit) and return its public URL. */
 export async function uploadImage(file: File, folder: UploadFolder, ownerId: string, owner: UploadOwner = 'competitions'): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Choose an image (JPEG, PNG or WebP).')
+  if (!file.type.startsWith('image/')) throw new Error('Choose an image (JPEG, PNG, or WebP).')
   const blob = await shrinkImage(file)
   return put(folder, ownerId, file.name, blob, owner)
 }

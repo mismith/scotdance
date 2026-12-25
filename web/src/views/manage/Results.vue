@@ -397,7 +397,7 @@ function exportCsv() {
           v-if="!hideTab.hidden.value && m.groups.value.length"
           :icon="Trophy"
           :title="m.trophyEvents.value.length ? 'Choose an age group or trophy event' : 'Choose an age group'"
-          :description="m.trophyEvents.value.length ? 'Enter callbacks, placings and points here, and who won each trophy event.' : 'Enter its callbacks, placings and points here.'"
+          :description="m.trophyEvents.value.length ? 'Enter callbacks, placings, and points here, and who won each trophy event.' : 'Enter its callbacks, placings, and points here.'"
         />
       </div>
     </template>

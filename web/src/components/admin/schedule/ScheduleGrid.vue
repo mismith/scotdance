@@ -120,7 +120,7 @@ async function fillSchedule() {
     !(await confirm({
       title: 'Replace the schedule?',
       message:
-        'Autofill starts over with a morning and afternoon built from the categories, dances, judges and platforms. You can undo this straight after.',
+        'Autofill starts over with a morning and afternoon built from the categories, dances, judges, and platforms. You can undo this straight after.',
       confirmLabel: 'Replace',
       destructive: true,
     }))

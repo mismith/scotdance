@@ -132,7 +132,7 @@ watch(state, (s) => {
         v-else-if="state === 'open'"
         :icon="MailOpen"
         :title="`Help manage ${name}`"
-        :description="isOrganisation ? 'Accept to change its page and add its competitions.' : 'Accept to edit its details, dancers, schedule and results.'"
+        :description="isOrganisation ? 'Accept to change its page and add its competitions.' : 'Accept to edit its details, dancers, schedule, and results.'"
       >
         <Button variant="primary" size="lg" @click="accept">Accept</Button>
         <template v-if="error" #footer>

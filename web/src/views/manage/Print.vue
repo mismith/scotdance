@@ -217,7 +217,7 @@ const to = (name: string, itemId?: string) => ({ name, params: { competitionId: 
         <Button variant="primary" size="lg" block :disabled="!pages.length || downloading" @click="download">
           <Download aria-hidden="true" />
           <template v-if="downloading">Downloading…</template>
-          <template v-else>Download <span class="font-normal opacity-80">for Word, Docs or Pages</span></template>
+          <template v-else>Download <span class="font-normal opacity-80">for Word, Docs, or Pages</span></template>
         </Button>
         <Button size="lg" block :disabled="!pages.length || measuring" @click="print"><Printer aria-hidden="true" />Print</Button>
       </div>

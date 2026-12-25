@@ -84,7 +84,7 @@ for (const startOffset of [0, 14]) {
     try {
       await page.goto(`/competitions/${comp.id}/info`)
       const waiting = page.getByText(
-        'Dancers, the schedule and results show here once they’re published.',
+        'Dancers, the schedule, and results show here once they’re published.',
       )
       await expect(waiting).toBeVisible()
       await dbSet(`competitions/${comp.id}/published`, true)

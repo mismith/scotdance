@@ -139,7 +139,7 @@ export const SHOTS: Shot[] = [
   {
     scene: 'schedule',
     title: 'Know when\nthey’re on',
-    sub: 'Their platform, start time and place in the draw.',
+    sub: 'Their platform, start time, and place in the draw.',
     phone: { dx: 0.04, dy: 0.05, tilt: { y: 11, z: 2 } },
     decor: [when],
   },

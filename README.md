@@ -7,13 +7,13 @@ Browse Highland dance competitions, favourite your dancers, and see results as t
 **For families**
 
 - **Favourite your dancers.** Your own, or your whole studio, at a glance on Home.
-- **Know when they’re on.** Their platform, dancing order and session, straight from the organisers’ schedule.
+- **Know when they’re on.** Their platform, dancing order, and session, straight from the organisers’ schedule.
 - **Results as they happen.** Placings show up as soon as they’re entered, even when you can’t be there.
 - **Every result, on record.** All their placings, season after season.
 
 **For organisers**
 
-Run the day without the paper. Build the schedule, import your dancers and post results as they’re announced. It keeps every result on record for later. Free, for any competition: [add yours](https://scotdance.app/competitions/add).
+Run the day without the paper. Build the schedule, import your dancers, and post results as they’re announced. It keeps every result on record for later. Free, for any competition: [add yours](https://scotdance.app/competitions/add).
 
 Independent, not-for-profit and volunteer-run. Built by a Highland dance family, for Highland dance families. More on the [About page](https://scotdance.app/about).
 

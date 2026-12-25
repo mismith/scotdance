@@ -442,7 +442,7 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
       >
         <Hourglass class="text-primary size-5 shrink-0" />
         <span v-if="publishTime">Dancers and the schedule will be published <span class="text-foreground font-semibold">{{ publishTime.replace(/\.?$/, '.') }}</span></span>
-        <span v-else>Dancers, the schedule and results show here once they’re published.</span>
+        <span v-else>Dancers, the schedule, and results show here once they’re published.</span>
       </p>
     </Transition>
 

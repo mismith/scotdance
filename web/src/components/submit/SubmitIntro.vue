@@ -31,9 +31,9 @@ defineEmits<{ startOver: [] }>()
 
 // What happens, in order: the quick part here, then the rest in Manage.
 const STOPS = [
-  { icon: SquarePlus, title: 'Add it', text: 'When, where and what it’s called. That’s all for now.' },
+  { icon: SquarePlus, title: 'Add it', text: 'When, where, and what it’s called. That’s all for now.' },
   { icon: MailCheck, title: 'Approved', text: 'Usually overnight. You’ll get an email with a link.' },
-  { icon: ListChecks, title: 'Add the rest', text: 'Dancers, the schedule and results, whenever you’re ready.' },
+  { icon: ListChecks, title: 'Add the rest', text: 'Dancers, the schedule, and results, whenever you’re ready.' },
 ]
 
 const NEEDS = [

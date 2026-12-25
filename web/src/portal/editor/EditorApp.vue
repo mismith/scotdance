@@ -62,6 +62,6 @@ onBeforeUnmount(() => {
     @close="send('closed', { result })"
   />
   <p v-else-if="!allowed" role="alert">
-    Open this editor from ScotDance Connect, Entries or your studio’s parent portal.
+    Open this editor from ScotDance Connect, Entries, or your studio’s parent portal.
   </p>
 </template>

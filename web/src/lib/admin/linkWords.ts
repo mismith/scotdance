@@ -46,7 +46,7 @@ export function replacesSentence(name: string, p: PartPreview, from: string): st
 
 const OWN_PLURAL = new Set<LinkPart>(['links', 'organisations'])
 
-/** "Its own venue is replaced.", "Its own venue, links and staff are replaced." */
+/** "Its own venue is replaced.", "Its own venue, links, and staff are replaced." */
 export function ownReplaced(parts: Array<{ id: LinkPart; own: string }>): string {
   const plural = parts.length > 1 || OWN_PLURAL.has(parts[0].id)
   return `Its own ${listNames(parts.map((p) => p.own))} ${plural ? 'are' : 'is'} replaced.`

@@ -19,16 +19,16 @@ export interface ManageSection {
 }
 
 export const MANAGE_STEPS: ManageSection[] = [
-  { id: 'details', route: 'manage.details', title: 'Details', icon: Info, blurb: 'Name, date, venue, links and who can see it' },
-  { id: 'staff', route: 'manage.staff', title: 'Staff', icon: Gavel, blurb: 'Judges, pipers, helpers and sponsors' },
+  { id: 'details', route: 'manage.details', title: 'Details', icon: Info, blurb: 'Name, date, venue, links, and who can see it' },
+  { id: 'staff', route: 'manage.staff', title: 'Staff', icon: Gavel, blurb: 'Judges, pipers, helpers, and sponsors' },
   { id: 'dances', route: 'manage.dances', title: 'Dances', icon: Music, blurb: 'The dances performed, with their steps' },
-  { id: 'categories', route: 'manage.categories', title: 'Categories', icon: Layers, blurb: 'Primary, Beginner, Premier and so on' },
+  { id: 'categories', route: 'manage.categories', title: 'Categories', icon: Layers, blurb: 'Primary, Beginner, Premier, and so on' },
   { id: 'groups', route: 'manage.groups', title: 'Age groups', icon: UsersRound, blurb: 'Which dances each group does, and draws' },
   { id: 'trophyEvents', route: 'manage.trophyEvents', title: 'Trophy events', icon: Medal, blurb: 'Dancer of the Day and other trophies across age groups', optional: true },
   { id: 'dancers', route: 'manage.dancers', title: 'Dancers', icon: Users, blurb: 'Entries and numbers, usually from Excel or Google Sheets' },
   { id: 'platforms', route: 'manage.platforms', title: 'Platforms', icon: SquareStack, blurb: 'Where dancing happens' },
-  { id: 'schedule', route: 'manage.schedule', title: 'Schedule', icon: CalendarClock, blurb: 'Days, sessions, events and who dances where' },
-  { id: 'results', route: 'manage.results', title: 'Results', icon: Trophy, blurb: 'Callbacks, placings and championship points' },
+  { id: 'schedule', route: 'manage.schedule', title: 'Schedule', icon: CalendarClock, blurb: 'Days, sessions, events, and who dances where' },
+  { id: 'results', route: 'manage.results', title: 'Results', icon: Trophy, blurb: 'Callbacks, placings, and championship points' },
 ]
 
 export const PRINT_SECTION: ManageSection = { id: 'print', route: 'manage.print', title: 'Print', icon: Printer, blurb: 'Program and platform sheets' }

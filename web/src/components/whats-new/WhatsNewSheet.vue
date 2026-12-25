@@ -58,7 +58,7 @@ const SLIDES: Slide[] = [
     visual: WnSeason,
     shots: [
       ['Judges’ sheets', 'See how each judge placed the dancers in Championships and Premierships.'],
-      ['Trophies and teams', 'Trophies like Dancer of the Day are in the results, and so are duets, trios and groups.'],
+      ['Trophies and teams', 'Trophies like Dancer of the Day are in the results, and so are duets, trios, and groups.'],
       ['Map and calendar', 'Find competitions on a map or a calendar, near you or anywhere.'],
     ],
   },

@@ -159,7 +159,7 @@ test.describe('a listed competition, not yet published', () => {
 
     await page.goto(`/competitions/${listed.id}/info`)
     await expect(page.getByRole('heading', { name: listed.name, level: 1 })).toBeVisible()
-    await expect(page.getByText('Dancers, the schedule and results show here once they’re published.')).toBeVisible()
+    await expect(page.getByText('Dancers, the schedule, and results show here once they’re published.')).toBeVisible()
     await expect(page.getByText('Aileen Robertson').first()).toBeVisible()
     await expect(page.getByText('Is your dancer here?')).toHaveCount(0)
 

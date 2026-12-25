@@ -84,7 +84,7 @@ async function submit() {
         <p class="text-muted-foreground text-base">
           <template v-if="hidden">Signed-in people see all of {{ firstName }}’s competitions again.</template>
           <template v-else>
-            Everyone sees {{ firstName }}’s profile as if signed out: the latest {{ BASIC_LATEST }} competitions only. {{ firstName }} stays in Search, Dancers and every competition’s results.
+            Everyone sees {{ firstName }}’s profile as if signed out: the latest {{ BASIC_LATEST }} competitions only. {{ firstName }} stays in Search, Dancers, and every competition’s results.
           </template>
         </p>
         <FormInput v-if="!hidden" v-model="note" label="Note for admins" placeholder="A parent asked by email" />

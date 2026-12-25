@@ -18,7 +18,7 @@ export const REASONS: ReadonlyArray<{ value: RejectReason; label: string; reply:
   {
     value: 'invalid',
     label: 'Invalid or incomplete',
-    reply: 'Some of the details looked incomplete or mistyped. If you submit it again with its full name, date and town, it’ll get another look.',
+    reply: 'Some of the details looked incomplete or mistyped. If you submit it again with its full name, date, and town, it’ll get another look.',
   },
   {
     value: 'duplicate',

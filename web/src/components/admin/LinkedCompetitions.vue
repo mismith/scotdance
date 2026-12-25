@@ -296,7 +296,7 @@ const TAG = { main: 'bg-blue-paper text-primary', own: 'bg-next text-next-foregr
           </div>
         </div>
         <p v-if="isMain && !managesAll" class="text-muted-foreground text-sm">Changing these needs you to manage all {{ set?.ids.length }} competitions.</p>
-        <p class="text-muted-foreground text-sm">Names, dates and registration numbers are always each one’s own.</p>
+        <p class="text-muted-foreground text-sm">Names, dates, and registration numbers are always each one’s own.</p>
       </div>
     </Dialog>
 

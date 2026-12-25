@@ -16,10 +16,10 @@ export const LINK_PARTS = [
   { id: 'about', label: 'Description and logo', detail: 'What families read, and its picture', own: 'description' },
   { id: 'venue', label: 'Where', detail: 'Venue and address', own: 'venue' },
   { id: 'registration', label: 'Registration', detail: 'The link, and when it opens and closes', own: 'registration' },
-  { id: 'links', label: 'Links and files', detail: 'Programs, forms and other links', own: 'links' },
+  { id: 'links', label: 'Links and files', detail: 'Programs, forms, and other links', own: 'links' },
   { id: 'visibility', label: 'Listed and published', detail: 'Who can find it, and see its dancers and results', own: 'listing' },
   { id: 'organisations', label: 'Organisations', detail: 'Who runs it', own: 'organisations' },
-  { id: 'staff', label: 'Staff', detail: 'Judges, pipers, helpers and sponsors', own: 'staff' },
+  { id: 'staff', label: 'Staff', detail: 'Judges, pipers, helpers, and sponsors', own: 'staff' },
 ] as const
 
 export type LinkPart = (typeof LINK_PARTS)[number]['id']
@@ -182,9 +182,9 @@ export function withOthersLine(self: Dated, members: Dated[]): string | null {
 
 const sameVenue = (a?: string | null, b?: string | null) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
 
-/** "Ailsa", "Ailsa and Mairi", "Ailsa, Mairi and Iona". */
+/** "Ailsa", "Ailsa and Mairi", "Ailsa, Mairi, and Iona". */
 export const listNames = (names: string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '')
+  names.length > 2 ? `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}` : names.join(' and ')
 
 /**
  * The line under one of a set, in the switcher and on Overview: Yesterday,

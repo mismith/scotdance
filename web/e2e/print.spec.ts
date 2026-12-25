@@ -106,7 +106,7 @@ test('platform sheets: one per platform, numbers in the order they dance', async
   await page.goto(`/competitions/${comp.id}/manage/print/day`)
   await pagesShown(page)
   const shown = preview(page)
-  await expect(shown.getByText('For the judge, steward, announcer and piper: numbers in the order they dance.').first()).toBeVisible()
+  await expect(shown.getByText('For the judge, steward, announcer, and piper: numbers in the order they dance.').first()).toBeVisible()
   await expect(shown.getByRole('columnheader', { name: 'Order', exact: true }).first()).toBeVisible()
 })
 
@@ -114,7 +114,7 @@ test('downloading a document as a Word file', async ({ page }) => {
   await signIn(page, email)
   await page.goto(`/competitions/${comp.id}/manage/print`)
   await pagesShown(page)
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download for Word, Docs or Pages' }).click()])
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download for Word, Docs, or Pages' }).click()])
   expect(file.suggestedFilename()).toBe(`${comp.name} program.docx`)
   const chunks: Buffer[] = []
   for await (const chunk of await file.createReadStream()) chunks.push(chunk as Buffer)

@@ -230,7 +230,7 @@ const COMPETITIONS: CompetitionSpec[] = [
     country: 'GB',
     lat: 55.9496,
     lng: -4.9262,
-    description: 'Home of the World Highland Dancing Championships, with pipe bands, heavy events and dancers from all over the world.',
+    description: 'Home of the World Highland Dancing Championships, with pipe bands, heavy events, and dancers from all over the world.',
     programme: COWAL,
     full: true,
     stars: [

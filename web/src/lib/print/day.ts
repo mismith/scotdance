@@ -72,7 +72,7 @@ export function platformUnits(src: PrintSource): Unit[] {
         level: 1,
         title: name,
         aside: [s.title, s.time].filter(Boolean).join(' · '),
-        note: 'For the judge, steward, announcer and piper: numbers in the order they dance.',
+        note: 'For the judge, steward, announcer, and piper: numbers in the order they dance.',
         breakBefore: true,
         keepWithNext: true,
       })

@@ -56,7 +56,7 @@ watch(() => route.hash, toSection)
           <li>
             If something breaks, a report of the error (the page, device and app version, and your
             account’s ID if you’re signed in) goes to Sentry so it can be fixed. It leaves out your
-            name, your email and anything you’ve typed.
+            name, your email, and anything you’ve typed.
           </li>
           <li>Cookies keep you signed in.</li>
           <li>
@@ -69,7 +69,7 @@ watch(() => route.hash, toSection)
         <ul class="ml-6 list-disc space-y-1">
           <li>Your email, and a public display name if you set one.</li>
           <li>
-            Your favourites, alerts and dancer colours, which are private to you.
+            Your favourites, alerts, and dancer colours, which are private to you.
           </li>
           <li>When you last opened the demo competition, if you have. What you do in it stays on your device.</li>
           <li>
@@ -86,14 +86,14 @@ watch(() => route.hash, toSection)
         </p>
         <ul class="ml-6 list-disc space-y-1">
           <li>
-            dancers: name, competitor number, where they’re from (a town, province, state or
-            country), dance studio, age group, any duets, groups and routines, dances and
+            dancers: name, competitor number, where they’re from (a town, province, state, or
+            country), dance studio, age group, any duets, groups, and routines, dances, and
             placings
           </li>
-          <li>judges and pipers: name, plus any photo, bio or website the organisers add</li>
+          <li>judges and pipers: name, plus any photo, bio, or website the organisers add</li>
         </ul>
         <p>
-          There’s nowhere to put a dancer’s birthdate, home address or contact details. Each
+          There’s nowhere to put a dancer’s birthdate, home address, or contact details. Each
           dancer’s competitions are gathered onto one profile, matched by name. Search engines
           are asked not to list dancer pages, and unpublished competitions stay private.
           Competitions stay up for as long as they’re listed.
@@ -137,7 +137,7 @@ watch(() => route.hash, toSection)
           the competition’s organisers, since they entered it. If that doesn’t work,
           <button v-if="crisp.available" type="button" class="hover:text-foreground underline underline-offset-4" @click="crisp.open()">get in touch by live chat</button
           ><template v-else>email <a href="mailto:admin@scotdance.app" class="hover:text-foreground underline underline-offset-4">admin@scotdance.app</a></template>
-          and it’ll be sorted within a month. Data protection law gives everyone the right to see, fix or
+          and it’ll be sorted within a month. Data protection law gives everyone the right to see, fix, or
           remove what’s kept about them, and your local data protection office can help if you
           ever need it.
         </p>

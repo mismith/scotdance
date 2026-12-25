@@ -2,7 +2,7 @@ Manage dancers together
 
 {{ inviter.name }} has invited you to share dancer profiles in ScotDance Connect.
 
-You’ll both be able to edit the dancers’ details, enter competitions on their behalf and manage who can access their profiles. Your personal account details stay separate.
+You’ll both be able to edit the dancers’ details, enter competitions on their behalf, and manage who can access their profiles. Your personal account details stay separate.
 
 Accept invitation:
 {{ invite.link }}

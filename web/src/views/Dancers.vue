@@ -152,7 +152,7 @@ async function openLate(name: string) {
             size="inline"
             scott
             title="Favourite your dancers"
-            description="Search for a dancer above, open their page and tap Favourite. Your favourites show up here and on Home."
+            description="Search for a dancer above, open their page, and tap Favourite. Your favourites show up here and on Home."
           />
           <ul v-else :class="['rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]', settle]">
             <li v-for="d in followed" :key="d.id" class="flex items-center pr-1">

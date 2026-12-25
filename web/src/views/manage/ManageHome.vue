@@ -74,14 +74,14 @@ const detail = computed(() => {
       <SwitchField
         :model-value="!!c?.listed"
         label="Listed"
-        description="Shows in the competitions list with its date, venue and judges."
+        description="Shows in the competitions list with its date, venue, and judges."
         :shared="shared('visibility') ? 'visibility' : undefined"
         :save="(on) => saveVisibility(planListed(on))"
       />
       <SwitchField
         :model-value="!!c?.published"
         label="Published"
-        description="Also shows dancers, the schedule and results."
+        description="Also shows dancers, the schedule, and results."
         :shared="shared('visibility') ? 'visibility' : undefined"
         :more="publishLine"
         :save="(on) => saveVisibility(planPublished(on))"

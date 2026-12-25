@@ -973,7 +973,7 @@ useIntersectionObserver(end, ([entry]) => (atEnd.value = !!entry?.isIntersecting
                 <template v-if="at === 'date'">If it runs over a few days, pick the first.</template>
                 <template v-else-if="at === 'match'">Pick it to fill in what’s known.</template>
                 <template v-else-if="at === 'name'">As dancers and families will see it.</template>
-                <template v-else-if="at === 'organisation'">An association, games society or series. Its page on ScotDance.app lists everything it runs.</template>
+                <template v-else-if="at === 'organisation'">An association, games society, or series. Its page on ScotDance.app lists everything it runs.</template>
                 <template v-else-if="at === 'venue'">{{ venueHelp }}</template>
                 <template v-else-if="at === 'registration'">From {{ registration.body }}. If you don’t have it handy, add it later.</template>
                 <template v-else-if="at === 'contact'">So replies reach the right person. It’s never shown publicly.</template>

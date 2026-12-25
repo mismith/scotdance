@@ -20,7 +20,7 @@ export const VISIBILITY = {
   unpublished: {
     label: 'Unpublished',
     icon: Hourglass,
-    line: 'only admins can see its dancers, schedule and results.',
+    line: 'only admins can see its dancers, schedule, and results.',
   },
   published: { label: 'Published', icon: Eye, line: 'everyone can see everything.' },
 } as const

@@ -9,9 +9,9 @@ Thanks for adding it. It’s yours to set up now, and until you list it, only it
 
 Where to start:
   1. Details: a description, a logo or photo, and a link to registration
-  2. Staff: its judges, pipers and sponsors
+  2. Staff: its judges, pipers, and sponsors
   3. List it, so it shows in the competitions list
-  4. Then the rest: dances, age groups, dancers and the schedule
+  4. Then the rest: dances, age groups, dancers, and the schedule
 
 Set it up:
 {{ admin.link }}

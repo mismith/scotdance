@@ -106,8 +106,8 @@ const unpublishedNote = computed(() =>
   publishTime.value
     ? `Dancers and the schedule will be published ${publishTime.value.replace(/\.?$/, '.')}`
     : competitionPhase(competition.value?.date) === 'before'
-      ? 'Dancers, the schedule and results show here once they’re published. Check back closer to the day.'
-      : 'Dancers, the schedule and results show here once they’re published. The organisers haven’t published these here yet.',
+      ? 'Dancers, the schedule, and results show here once they’re published. Check back closer to the day.'
+      : 'Dancers, the schedule, and results show here once they’re published. The organisers haven’t published these here yet.',
 )
 
 // Its alerts say when it's up: worth having until it's over. (Nothing on the server to send the demo's.)

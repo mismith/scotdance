@@ -14,7 +14,7 @@ const crisp = useCrisp()
     <h2 id="demo-welcome" class="flex items-center gap-3 text-lg font-bold"><FlaskConical aria-hidden="true" />Welcome to the demo</h2>
     <p>This is a made-up competition, halfway through its day. You can’t break anything: only you can see it, and it starts afresh each day.</p>
     <ul class="space-y-2 [&>li]:flex [&>li]:gap-3">
-      <li><Pencil aria-hidden="true" /><span>Have a go: enter the next result, add a dancer or move a dance on the schedule.</span></li>
+      <li><Pencil aria-hidden="true" /><span>Have a go: enter the next result, add a dancer, or move a dance on the schedule.</span></li>
       <li><Eye aria-hidden="true" /><span>The eye at the top shows it as everyone else would see it.</span></li>
       <li>
         <LifeBuoy aria-hidden="true" />

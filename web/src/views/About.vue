@@ -37,7 +37,7 @@ const platformLabel = platform === 'ios' ? 'iOS' : platform === 'android' ? 'And
 // What families get, each beside the real thing they'll see in the app.
 const forFamilies = [
   { piece: 'favourite', title: 'Favourite your dancers', body: 'Your own, or your whole studio, at a glance on Home.' },
-  { piece: 'number', title: 'Know when they’re on', body: 'Their platform, dancing order and session, straight from the organisers’ schedule.' },
+  { piece: 'number', title: 'Know when they’re on', body: 'Their platform, dancing order, and session, straight from the organisers’ schedule.' },
   { piece: 'ribbon', title: 'Results as they happen', body: 'Placings show up as soon as they’re entered, even when you can’t be there.' },
   { piece: 'record', title: 'Every result, on record', body: 'All their placings, season after season.' },
 ] as const
@@ -47,7 +47,7 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'free',
     q: 'Does it cost anything?',
-    a: '<p>No! It’s free for families and organisers alike, anywhere in the world, and there’s no plan for that to ever change.</p><p>There are no ads, no subscriptions and no paid extras. Everyone gets everything, whether you’re following one dancer or running a whole competition. It’s a not-for-profit, volunteer-run project, and its code is open for anyone to read on <a href="https://github.com/mismith/scotdance" target="_blank" rel="noopener" class="text-primary underline">GitHub</a>.</p>',
+    a: '<p>No! It’s free for families and organisers alike, anywhere in the world, and there’s no plan for that to ever change.</p><p>There are no ads, no subscriptions, and no paid extras. Everyone gets everything, whether you’re following one dancer or running a whole competition. It’s a not-for-profit, volunteer-run project, and its code is open for anyone to read on <a href="https://github.com/mismith/scotdance" target="_blank" rel="noopener" class="text-primary underline">GitHub</a>.</p>',
   },
   {
     id: 'worldwide',
@@ -56,22 +56,22 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'download',
     q: 'Do I need to download anything?',
-    a: '<p>No. Everything works in any web browser at <a href="https://scotdance.app" class="text-primary underline">scotdance.app</a>, on a phone, tablet or computer, with nothing to install.</p><p>The App Store and Google Play apps are optional, but handy: ScotDance.app sits on your home screen, opens straight to your dancers, and can send a notification the moment they place, even when it’s closed. A browser can only show new placings while the page is open.</p><p>Sign in with the same account on each device and your favourites come with you.</p>',
+    a: '<p>No. Everything works in any web browser at <a href="https://scotdance.app" class="text-primary underline">scotdance.app</a>, on a phone, tablet, or computer, with nothing to install.</p><p>The App Store and Google Play apps are optional, but handy: ScotDance.app sits on your home screen, opens straight to your dancers, and can send a notification the moment they place, even when it’s closed. A browser can only show new placings while the page is open.</p><p>Sign in with the same account on each device and your favourites come with you.</p>',
   },
   {
     id: 'alerts',
     q: 'Can I get an alert when my dancer places?',
-    a: '<p>Yes. Sign in, find your dancer and tap Favourite. Every dancer you favourite gets alerts, and the bell beside Favourite turns them off (or back on) for just that dancer.</p><p>In the App Store and Google Play apps, turn on Notifications in Settings, then choose which ones you want: <strong>Results</strong>, the moment your dancers’ placings are posted; <strong>Morning of</strong>, who’s dancing today, first thing on competition day; and <strong>Dancer list is up</strong>, when a competition you get alerts for posts its dancers and schedule.</p><p>In a web browser, a banner pops up when one of your dancers places, as long as ScotDance.app is open.</p>',
+    a: '<p>Yes. Sign in, find your dancer, and tap Favourite. Every dancer you favourite gets alerts, and the bell beside Favourite turns them off (or back on) for just that dancer.</p><p>In the App Store and Google Play apps, turn on Notifications in Settings, then choose which ones you want: <strong>Results</strong>, the moment your dancers’ placings are posted; <strong>Morning of</strong>, who’s dancing today, first thing on competition day; and <strong>Dancer list is up</strong>, when a competition you get alerts for posts its dancers and schedule.</p><p>In a web browser, a banner pops up when one of your dancers places, as long as ScotDance.app is open.</p>',
   },
   {
     id: 'results',
     q: 'Where do the schedules and results come from?',
-    a: '<p>From each competition’s own organisers. They add the competition, import their entry list, build the schedule and enter the results on the day, so what you see matches the program and what’s announced.</p><p>Results show up as soon as they’re entered. At most competitions that’s soon after they’re read out, but it’s up to the organisers: some enter them as the day goes, others afterwards. Some don’t add a schedule, and a few choose not to share results here at all.</p><p>If a name, number or placing looks wrong, the competition’s organisers can fix it. Let them know, and once it’s fixed it changes for everyone.</p>',
+    a: '<p>From each competition’s own organisers. They add the competition, import their entry list, build the schedule, and enter the results on the day, so what you see matches the program and what’s announced.</p><p>Results show up as soon as they’re entered. At most competitions that’s soon after they’re read out, but it’s up to the organisers: some enter them as the day goes, others afterwards. Some don’t add a schedule, and a few choose not to share results here at all.</p><p>If a name, number, or placing looks wrong, the competition’s organisers can fix it. Let them know, and once it’s fixed it changes for everyone.</p>',
   },
   {
     id: 'add',
     q: 'My competition isn’t here. Can it be added?',
-    a: '<p>Yes, for free. Its organisers, or someone helping them, can add it from <a href="/competitions/add" class="text-primary underline">Add a competition</a>: a few questions about when and where it is, and who runs it. Many go live straight away; others just need a quick look first, and you’ll hear by email once it’s live.</p><p>From there it’s theirs to run. They can invite other admins, import the entry list from a spreadsheet (which sets up the categories and age groups too), build the schedule platform by platform, and post results on the day. It can stay private until it’s ready.</p><p>To see how it works first, <a href="/demo" class="text-primary underline">try the demo</a>: a made-up competition you can change however you like. Only you can see it. You’ll need to sign in first.</p><p>If you’re a parent, dancer or teacher, pass the link along to your organisers.</p>',
+    a: '<p>Yes, for free. Its organisers, or someone helping them, can add it from <a href="/competitions/add" class="text-primary underline">Add a competition</a>: a few questions about when and where it is, and who runs it. Many go live straight away; others just need a quick look first, and you’ll hear by email once it’s live.</p><p>From there it’s theirs to run. They can invite other admins, import the entry list from a spreadsheet (which sets up the categories and age groups too), build the schedule platform by platform, and post results on the day. It can stay private until it’s ready.</p><p>To see how it works first, <a href="/demo" class="text-primary underline">try the demo</a>: a made-up competition you can change however you like. Only you can see it. You’ll need to sign in first.</p><p>If you’re a parent, dancer, or teacher, pass the link along to your organisers.</p>',
   },
   {
     id: 'old-app',
@@ -86,12 +86,12 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'organisers-moved',
     q: 'I run competitions. Where did everything go?',
-    a: '<p>The pencil at the top of your competition still opens its admin side, now called Manage. There’s also a list of everything you run under <a href="/manage" class="text-primary underline">Manage</a>, in the More menu. Most things kept their name; these ones moved:</p><ul class="ml-6 list-disc space-y-1"><li><strong>Info</strong> is now Details.</li><li><strong>Permissions</strong> is now Admins, where you invite people to help.</li><li><strong>Attribution</strong> is now Staff: judges, pipers, helpers and sponsors.</li><li><strong>Dance Groups</strong> is now part of Age groups: tap one to choose its dances and set its draws.</li><li><strong>Import</strong> is in Dancers.</li><li><strong>Export</strong> is in Results, as Download all results.</li><li>The <strong>Championship</strong> switch for placings is now Lowest place first.</li></ul><p>To look around without touching your own competition, <a href="/demo" class="text-primary underline">try the demo</a>.</p><p>Everything still saves as you go. If something isn’t where you’d expect, use Help &amp; feedback in the More menu and you’ll get a real person.</p>',
+    a: '<p>The pencil at the top of your competition still opens its admin side, now called Manage. There’s also a list of everything you run under <a href="/manage" class="text-primary underline">Manage</a>, in the More menu. Most things kept their name; these ones moved:</p><ul class="ml-6 list-disc space-y-1"><li><strong>Info</strong> is now Details.</li><li><strong>Permissions</strong> is now Admins, where you invite people to help.</li><li><strong>Attribution</strong> is now Staff: judges, pipers, helpers, and sponsors.</li><li><strong>Dance Groups</strong> is now part of Age groups: tap one to choose its dances and set its draws.</li><li><strong>Import</strong> is in Dancers.</li><li><strong>Export</strong> is in Results, as Download all results.</li><li>The <strong>Championship</strong> switch for placings is now Lowest place first.</li></ul><p>To look around without touching your own competition, <a href="/demo" class="text-primary underline">try the demo</a>.</p><p>Everything still saves as you go. If something isn’t where you’d expect, use Help &amp; feedback in the More menu and you’ll get a real person.</p>',
   },
   {
     id: 'independence',
-    q: 'Is ScotDance.app affiliated with any association, governing body or competition?',
-    a: '<p>No, it’s completely independent: a not-for-profit, volunteer-run endeavour, built by a Highland dance family. No association, governing body or competition runs it, pays for it or decides what goes in it.</p><p>Each competition’s details and results come from its own organisers, who choose to add it here.</p>',
+    q: 'Is ScotDance.app affiliated with any association, governing body, or competition?',
+    a: '<p>No, it’s completely independent: a not-for-profit, volunteer-run endeavour, built by a Highland dance family. No association, governing body, or competition runs it, pays for it, or decides what goes in it.</p><p>Each competition’s details and results come from its own organisers, who choose to add it here.</p>',
   },
   {
     id: 'ai',
@@ -101,12 +101,12 @@ const faqs: { id: string; q: string; a?: string }[] = [
   {
     id: 'favourites',
     q: 'Can anyone see which dancers I’ve favourited?',
-    a: '<p>No. Your favourites, and the colours or tartans you choose for them, are private to your account. Nobody else can see who you follow, not the dancers, their teachers or the organisers.</p><p>They’re saved with your account, so they’re the same on every device you sign in on.</p>',
+    a: '<p>No. Your favourites, and the colours or tartans you choose for them, are private to your account. Nobody else can see who you follow, not the dancers, their teachers, or the organisers.</p><p>They’re saved with your account, so they’re the same on every device you sign in on.</p>',
   },
   {
     id: 'privacy',
     q: 'Is it safe to use? What about privacy?',
-    a: '<p>Yes, it’s completely legitimate. ScotDance.app isn’t a business and never will be. It’s free, it has no ads and nothing to upsell, and nobody’s information is ever sold, shared or used to make money. It was built by a Highland dance family, and it’s kept running for the community, not for profit.</p><p>It checks all the security boxes you’d expect: every connection is encrypted, and your email address and favourites can only be read by you.</p><p>Organisers enter the same details that are already in the program and the results they post afterwards: names, competitor numbers, towns, studios, routines, age groups and placings. The difference is it’s all in one place, so each dancer’s results gather onto one profile, season after season. It never asks for a birthdate, home address or contact details, and search engines are asked not to list dancer pages.</p><p>Your own account is just an email address and a password, plus a display name if you want one. You can delete it, and everything that goes with it, any time from your Account page. There’s more on the <a href="/policies" class="text-primary underline">privacy and terms</a> page.</p>',
+    a: '<p>Yes, it’s completely legitimate. ScotDance.app isn’t a business and never will be. It’s free, it has no ads and nothing to upsell, and nobody’s information is ever sold, shared, or used to make money. It was built by a Highland dance family, and it’s kept running for the community, not for profit.</p><p>It checks all the security boxes you’d expect: every connection is encrypted, and your email address and favourites can only be read by you.</p><p>Organisers enter the same details that are already in the program and the results they post afterwards: names, competitor numbers, towns, studios, routines, age groups, and placings. The difference is it’s all in one place, so each dancer’s results gather onto one profile, season after season. It never asks for a birthdate, home address, or contact details, and search engines are asked not to list dancer pages.</p><p>Your own account is just an email address and a password, plus a display name if you want one. You can delete it, and everything that goes with it, any time from your Account page. There’s more on the <a href="/policies" class="text-primary underline">privacy and terms</a> page.</p>',
   },
 ]
 
@@ -189,7 +189,7 @@ watch(() => route.hash, applyHash)
         <div class="space-y-3">
           <p class="text-base">
             <span class="font-semibold">Run the day without the paper.</span>
-            Build the schedule, import your dancers and post results as they’re announced. It keeps every result on record for later. Free, for any competition.
+            Build the schedule, import your dancers, and post results as they’re announced. It keeps every result on record for later. Free, for any competition.
           </p>
           <div class="flex flex-wrap gap-2">
             <RouterLink
@@ -252,7 +252,7 @@ watch(() => route.hash, applyHash)
                 <div v-if="f.id === 'worldwide'" class="space-y-3 pb-4">
                   <p>Yes, anywhere in the world. Any competition, in any country, can be added for free, and families anywhere can follow along.</p>
                   <p>
-                    If you’d like to bring it to your country, city or town, please
+                    If you’d like to bring it to your country, city, or town, please
                     <button v-if="crisp.available" type="button" class="text-primary font-semibold underline" @click="crisp.open()">get in touch</button><template v-else>get in touch</template>
                     for a hand getting your first competition set up.
                   </p>

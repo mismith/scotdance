@@ -1,6 +1,6 @@
 Hello!
 
-Will you help manage {{ competition.name }} on {{ app.name }}? You’ll be able to edit its details, dancers, schedule and results.
+Will you help manage {{ competition.name }} on {{ app.name }}? You’ll be able to edit its details, dancers, schedule, and results.
 
 Sign in, or make an account, to accept:
 {{ invite.link }}

@@ -58,7 +58,7 @@ const GROUPS: Array<{ title: string; sections: AdminSection[] }> = [
     title: 'Data',
     sections: [
       { route: 'admin.cleanup', title: 'Cleanup', blurb: 'Venues typed more than one way, leftover entries, whole names in First name', icon: BrushCleaning },
-      { route: 'admin.backfills', title: 'Backfills', blurb: 'Search, profiles, alerts and map positions', icon: RefreshCw },
+      { route: 'admin.backfills', title: 'Backfills', blurb: 'Search, profiles, alerts, and map positions', icon: RefreshCw },
     ],
   },
   { title: 'App', sections: [{ route: 'admin.versions', title: 'Versions', blurb: 'The versions people are asked to update to', icon: Smartphone }] },

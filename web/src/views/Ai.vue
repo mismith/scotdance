@@ -26,12 +26,12 @@ const uses = [
   {
     icon: Users,
     title: 'It’s not there to replace anyone',
-    body: 'Highland dancing is its people: the dancers, teachers, judges, pipers and organisers. The app is here to support them, and if you ask for help, a real person answers.',
+    body: 'Highland dancing is its people: the dancers, teachers, judges, pipers, and organisers. The app is here to support them, and if you ask for help, a real person answers.',
   },
   {
     icon: Smartphone,
     title: 'There’s no AI in the app',
-    body: 'No chatbots, no AI summaries, no predictions. The dancers, schedules and results you see come from each competition’s own organisers.',
+    body: 'No chatbots, no AI summaries, no predictions. The dancers, schedules, and results you see come from each competition’s own organisers.',
   },
 ]
 
@@ -49,13 +49,13 @@ const ideas = [
   },
   {
     icon: FileSpreadsheet,
-    ask: '“Here are this year’s entries” (a spreadsheet, PDF or photo of the forms)',
+    ask: '“Here are this year’s entries” (a spreadsheet, PDF, or photo of the forms)',
     does: 'Turns it into an entry list you check and import, numbers and age groups included.',
   },
   {
     icon: ClipboardList,
     ask: '“Set up the age groups and dances from last year’s program.”',
-    does: 'Categories, age bands, steps and trophies, read from the PDF and saved in order.',
+    does: 'Categories, age bands, steps, and trophies, read from the PDF and saved in order.',
   },
   {
     icon: Trophy,
@@ -65,7 +65,7 @@ const ideas = [
   {
     icon: Megaphone,
     ask: '“Add our competition from this poster.”',
-    does: 'Date, venue and organisation read off the flyer and sent to ScotDance.app.',
+    does: 'Date, venue, and organisation read off the flyer and sent to ScotDance.app.',
   },
 ]
 
@@ -201,7 +201,7 @@ watch(() => route.hash, applyHash)
                 </ul>
                 <p class="text-muted-foreground text-callout">
                   Your AI reads the photo or file in the chat itself and sends ScotDance.app what it read. The file stays in
-                  your chat: judges’ sheets, photos and logos are still uploaded in the app.
+                  your chat: judges’ sheets, photos, and logos are still uploaded in the app.
                 </p>
               </section>
 
@@ -210,7 +210,7 @@ watch(() => route.hash, applyHash)
                 <div class="text-muted-foreground [&_:is(strong)]:text-foreground space-y-3 text-base leading-relaxed">
                   <p>
                     <strong>It sees and changes only what you can:</strong> the competitions and organisations you’re an admin
-                    of. It can change details, age groups, dances, trophy events, entries, staff, platforms, the schedule, draws
+                    of. It can change details, age groups, dances, trophy events, entries, staff, platforms, the schedule, draws,
                     and results, publish a competition, add one, or start an organisation.
                   </p>
                   <p>

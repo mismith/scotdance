@@ -155,7 +155,7 @@ const sections = computed(() => [
     key: 'capitals',
     list: capitals,
     title: 'In capitals',
-    description: 'Names, locations, categories, age groups, dances and staff typed in capitals, as they’re spelled elsewhere. Untick any to leave as is.',
+    description: 'Names, locations, categories, age groups, dances, and staff typed in capitals, as they’re spelled elsewhere. Untick any to leave as is.',
   },
 ])
 </script>

@@ -77,7 +77,7 @@ const rowClass =
 async function clearHistory() {
   const ok = await confirm({
     title: 'Clear history on this device?',
-    message: 'Recent searches, recently viewed, and the copies kept for offline use. Your account, your favourites and your settings stay.',
+    message: 'Recent searches, recently viewed, and the copies kept for offline use. Your account, your favourites, and your settings stay.',
     confirmLabel: 'Clear history',
     destructive: true,
   })

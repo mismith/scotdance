@@ -5,7 +5,7 @@ export const PHOTO_HEIGHT = 1000
 export const MAX_PHOTO_FILE = 30 * 1024 * 1024
 export function photoFileProblem(file: Pick<File, 'size' | 'type'> & { name?: string }): string {
   if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'].includes(file.type) && !((!file.type || file.type === 'application/octet-stream') && /\.hei[cf]$/i.test(file.name || '')))
-    return 'Choose a JPG, PNG, WebP or HEIC photo.'
+    return 'Choose a JPG, PNG, WebP, or HEIC photo.'
   if (file.size > MAX_PHOTO_FILE) return 'Choose a photo up to 30 MB.'
   if (!file.size) return 'This photo is empty. Choose another file.'
   return ''

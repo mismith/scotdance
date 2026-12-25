@@ -54,7 +54,7 @@ function commitPending(): boolean {
     model.value.studio = tidyStudio(value.value)
     emit('changed', key)
   } else if (key === 'location' && (location.value.town.trim() || value.value.trim())) {
-    if (!complete()) { issue.value = manual.value ? 'Enter a city, country and region where required.' : 'Choose a city or enter it manually.'; return false }
+    if (!complete()) { issue.value = manual.value ? 'Enter a city, country, and region where required.' : 'Choose a city or enter it manually.'; return false }
     model.value.location = { ...location.value, town: tidy(location.value.town) }
     emit('changed', key)
   }

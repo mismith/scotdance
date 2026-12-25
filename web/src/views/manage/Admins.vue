@@ -68,7 +68,7 @@ const panel = ref<{ count: number } | null>(null)
     <SectionHeader
       title="Admins"
       :count="panel?.count || null"
-      description="People who can change this competition: its details, dancers, schedule and results."
+      description="People who can change this competition: its details, dancers, schedule, and results."
     />
     <!-- Inviting sends a real email, so the demo doesn't. -->
     <EmptyState

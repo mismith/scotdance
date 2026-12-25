@@ -77,7 +77,7 @@ function settle() {
 const search = ref<InstanceType<typeof VenueField> | null>(null)
 const busy = computed(() => !!search.value?.loading)
 defineExpose({ settle, mode, busy })
-const SPACE = { placeholder: 'e.g. Main Hall', hint: 'The hall, theatre, gym or stage, if the venue has more than one.' }
+const SPACE = { placeholder: 'e.g. Main Hall', hint: 'The hall, theatre, gym, or stage, if the venue has more than one.' }
 </script>
 
 <template>

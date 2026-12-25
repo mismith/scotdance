@@ -397,7 +397,7 @@ async function doImport() {
         <FileSpreadsheet class="text-primary pointer-events-none mx-auto size-10" />
         <div class="pointer-events-none space-y-1">
           <h2 class="text-heading">Drop your entry list here</h2>
-          <p class="text-muted-foreground text-sm">An Excel, Google Sheets or CSV file. Or paste the cells.</p>
+          <p class="text-muted-foreground text-sm">An Excel, Google Sheets, or CSV file. Or paste the cells.</p>
         </div>
         <div class="flex flex-wrap justify-center gap-2">
           <Button variant="primary" size="lg" :disabled="!canEdit" :busy="reading" @click="fileInput?.click()">
@@ -476,7 +476,7 @@ async function doImport() {
           </div>
           <p v-if="missingColumns.length" class="text-destructive text-sm font-medium">
             Choose the {{ missingColumns.length === 1 ? 'column' : 'columns' }} with the dancers’
-            {{ missingColumns.length > 1 ? `${missingColumns.slice(0, -1).join(', ')} and ${missingColumns.at(-1)}` : missingColumns[0] }}.
+            {{ missingColumns.length > 2 ? `${missingColumns.slice(0, -1).join(', ')}, and ${missingColumns.at(-1)}` : missingColumns.join(' and ') }}.
           </p>
           <button
             v-if="wholeNames"

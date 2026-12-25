@@ -522,7 +522,7 @@ async function remove(s: Submission) {
               </Button>
             </template>
             <p v-if="selecting" class="text-muted-foreground text-sm" aria-live="polite">
-              {{ pickedCount ? `${pickedCount} selected` : 'Choose the ones to approve, reject or delete.' }}
+              {{ pickedCount ? `${pickedCount} selected` : 'Choose the ones to approve, reject, or delete.' }}
             </p>
           </SectionHeader>
         </div>

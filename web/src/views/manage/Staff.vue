@@ -35,7 +35,7 @@ const spec: CollectionSpec<MStaff> = {
   subtitle: (s) => [s.type ?? 'No role', s.location].filter(Boolean).join(' · '),
   defaults: (prev) => ({ type: prev?.type ?? '' }),
   searchText: (s) => [s.type, s.location].join(' '),
-  emptyHint: 'Add the judges, pipers, volunteers and sponsors to credit them on the competition page.',
+  emptyHint: 'Add the judges, pipers, volunteers, and sponsors to credit them on the competition page.',
 }
 
 const items = computed(() => m.staff.value)

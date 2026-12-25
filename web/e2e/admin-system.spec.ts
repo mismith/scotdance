@@ -227,7 +227,7 @@ test('Submissions: select several to reject (and undo), approve or delete togeth
 
     // Reject two quietly, then take it back.
     await select()
-    await expect(page.getByText('Choose the ones to approve, reject or delete.')).toBeVisible()
+    await expect(page.getByText('Choose the ones to approve, reject, or delete.')).toBeVisible()
     await row('a').click()
     await row('b').click()
     await expect(page.getByText('2 selected')).toBeVisible()

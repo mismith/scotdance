@@ -239,7 +239,7 @@ onScopeDispose(() => { if (displayNameTimer) clearTimeout(displayNameTimer) })
       </template>
       <form class="space-y-3 p-4 pb-[calc(1.5rem+var(--safe-bottom))]" @submit.prevent="submitModal">
         <p v-if="modal === 'delete'" class="text-base">
-          This removes your account, your favourites and your settings. It can’t be undone. Competition results
+          This removes your account, your favourites, and your settings. It can’t be undone. Competition results
           aren’t affected. It also removes your private dancer profiles and signs you out of linked ScotDance apps. Submitted entries and payments are handled separately.
         </p>
 

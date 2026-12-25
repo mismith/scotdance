@@ -188,7 +188,7 @@ describe('messages', () => {
   it('says a competition is live', () => {
     expect(competitionMessage('published', 'Calgary Highland Games', ['Ailsa', 'Mairi', 'Iona'])).toEqual({
       title: 'Calgary Highland Games is live',
-      body: 'Ailsa, Mairi and Iona are on the dancer list. See platforms and dancing order.',
+      body: 'Ailsa, Mairi, and Iona are on the dancer list. See platforms and dancing order.',
     })
     expect(competitionMessage('published', 'Calgary Highland Games', ['Ailsa']).body).toBe('Ailsa is on the dancer list. See platforms and dancing order.')
     expect(competitionMessage('published', 'Calgary Highland Games', []).body).toBe('The dancer list and schedule are up.')

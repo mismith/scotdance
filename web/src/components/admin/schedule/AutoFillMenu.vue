@@ -68,7 +68,7 @@ const row =
   <button
     v-if="b.dances.value.length"
     type="button"
-    title="Place dances, age groups and judges for you"
+    title="Place dances, age groups, and judges for you"
     aria-haspopup="dialog"
     :aria-expanded="menu.open"
     class="press text-muted-foreground hover:text-foreground flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3 text-sm font-semibold @max-2xs:w-11 @max-2xs:px-0"

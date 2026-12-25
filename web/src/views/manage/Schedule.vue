@@ -196,7 +196,7 @@ const missing = computed(() =>
               :to="{ name: x.route, params: { competitionId: m.competitionId.value } }"
               class="font-semibold underline"
               >{{ x.label }}</RouterLink
-            >{{ i < missing.length - 2 ? ', ' : i === missing.length - 2 ? ' and ' : '' }}
+            >{{ i < missing.length - 2 ? ', ' : i === missing.length - 2 ? (missing.length > 2 ? ', and ' : ' and ') : '' }}
           </template>
           first.
         </p>
