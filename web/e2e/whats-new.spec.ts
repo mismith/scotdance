@@ -9,7 +9,7 @@ const PICTURES = [
   ['On the day', 'Push notifications', /Know when your dancers place/],
   ['On the day', 'On now', /when people at the competition say so/],
   ['The Highland season', 'Judges’ sheets', /how each judge placed/],
-  ['The Highland season', 'Trophies and teams', /duets, trios and groups/],
+  ['The Highland season', 'Trophies and teams', /duets, trios, and groups/],
   ['The Highland season', 'Map and calendar', /on a map or a calendar/],
   ['For organisers', 'Schedule builder', /onto platforms/],
   ['For organisers', 'Printed program', /platform sheets/],
