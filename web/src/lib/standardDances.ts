@@ -26,7 +26,7 @@ export const STANDARD_DANCES: StandardDance[] = [
   { name: 'Pas de basques & High Cuts', shortName: 'PDB/HC' },
   { name: 'Highland Fling', shortName: 'Fling', steps: ['4', '6'] },
   { name: 'Sword Dance', shortName: 'Sword', steps: ['2+1', '3+1'] },
-  { name: 'Seann Truibhas', shortName: 'ST', steps: ['3+1', '4+2'], aka: ['truibhas'] },
+  { name: 'Seann Triubhas', shortName: 'ST', steps: ['3+1', '4+2'], aka: ['triubhas'] },
   {
     name: 'Strathspey & Highland Reel',
     shortName: 'Reel',
@@ -75,8 +75,8 @@ export const STANDARD_DANCES: StandardDance[] = [
 
 // Misspellings and other spellings, word by word, after `key` lowers the case.
 const WORDS: Record<string, string> = {
-  triubhas: 'truibhas',
-  tribuhas: 'truibhas',
+  truibhas: 'triubhas',
+  tribuhas: 'triubhas',
   sean: 'seann',
   hullachan: 'tulloch',
   hulluchan: 'tulloch',
@@ -146,7 +146,7 @@ export function tidySteps(steps: unknown): string {
 
 /**
  * The standard dance a name is, with any steps it carries ("Fling (4)" is the
- * Highland Fling in 4 steps, "S.T (3&1)" the Seann Truibhas in 3+1), or null
+ * Highland Fling in 4 steps, "S.T (3&1)" the Seann Triubhas in 3+1), or null
  * for anything else.
  */
 export function standardDance(name: unknown): { dance: StandardDance; steps?: string } | null {

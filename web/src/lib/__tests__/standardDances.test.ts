@@ -9,9 +9,10 @@ describe('standardDance', () => {
   it.each([
     ['FLING', 'Highland Fling'],
     ['HIghland Fling', 'Highland Fling'],
-    ['S.T', 'Seann Truibhas'],
-    ['SEAN TRIUBHAS', 'Seann Truibhas'],
-    ['Seann Tribuhas', 'Seann Truibhas'],
+    ['S.T', 'Seann Triubhas'],
+    ['SEAN TRIUBHAS', 'Seann Triubhas'],
+    ['Seann Tribuhas', 'Seann Triubhas'],
+    ['Seann Truibhas', 'Seann Triubhas'],
     ["PDB'S & HIGHCUTS", 'Pas de basques & High Cuts'],
     ['Pas de Basque w/ High Cuts', 'Pas de basques & High Cuts'],
     ['PDB & H/C', 'Pas de basques & High Cuts'],
@@ -73,7 +74,7 @@ describe('tidySteps', () => {
     ['2+4 parts', '2+4'],
   ])('%j is %s', (typed, tidy) => expect(tidySteps(typed)).toBe(tidy))
 
-  it.each(['4X', 'x4', '6x4x4', 'Intro & 8 Bars', '4 and 5', 'all', 'Scottish Lilt 4 step', '3&1 Seann Truibhas', 'NOVICE', ''])(
+  it.each(['4X', 'x4', '6x4x4', 'Intro & 8 Bars', '4 and 5', 'all', 'Scottish Lilt 4 step', '3&1 Seann Triubhas', 'NOVICE', ''])(
     'leaves %j as typed',
     (typed) => expect(tidySteps(typed)).toBe(typed),
   )
@@ -123,7 +124,7 @@ describe('tidyDance', () => {
 
   it('tidies steps, in the name and in Steps', () => {
     expect(tidyDance({ name: 'S.T (3&1)' })).toEqual({
-      name: 'Seann Truibhas',
+      name: 'Seann Triubhas',
       steps: '3+1',
       shortName: 'ST',
     })
@@ -131,9 +132,17 @@ describe('tidyDance', () => {
     expect(tidyDance({ name: 'FLING', steps: '4 steps' })).toMatchObject({ name: 'Highland Fling', steps: '4' })
   })
 
+  it('corrects the spelling the list used to offer', () => {
+    expect(tidyDance({ name: 'Seann Truibhas', steps: '3+1', shortName: 'ST' })).toEqual({
+      name: 'Seann Triubhas',
+      steps: '3+1',
+      shortName: 'ST',
+    })
+  })
+
   it('tidies the steps of a standard name, leaving its name and short name', () => {
-    expect(tidyDance({ name: 'Seann Truibhas', steps: '3 & 1' })).toEqual({
-      name: 'Seann Truibhas',
+    expect(tidyDance({ name: 'Seann Triubhas', steps: '3 & 1' })).toEqual({
+      name: 'Seann Triubhas',
       steps: '3+1',
       shortName: '',
     })
@@ -158,6 +167,6 @@ describe('tidyDance', () => {
     expect(tidyDance({ name: 'Highland Fling', shortName: 'Fling', steps: '4' })).toBeNull()
     expect(tidyDance({ name: "Flora MacDonald's Fancy", shortName: 'Flora' })).toBeNull()
     expect(tidyDance({ name: 'Trophy Fling' })).toBeNull()
-    expect(tidyDance({ name: 'Seann Truibhas' })).toBeNull()
+    expect(tidyDance({ name: 'Seann Triubhas' })).toBeNull()
   })
 })
