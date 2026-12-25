@@ -18,7 +18,7 @@ A Vue 3 web app at scotdance.app, also shipped in the App Store and Google Play 
 
 ## Product Purpose
 
-Highland dance competitions run on paper: printed programs, schedules on a wall, results read out and posted later as PDFs. ScotDance.app puts the program, schedule and results on everyone's phone, live as they're announced, and keeps every result on record afterwards. For organisers it cuts the paper, though setting it up is extra work for them.
+Highland dance competitions run on paper: printed programs, schedules on a wall, results read out and posted later as PDFs. ScotDance.app puts the program, schedule and results on everyone's phone, live as they're announced, and keeps every result on record afterwards. For organisers it is meant to save work, not add a job: the entry list pastes in, the schedule is dragged together, and the program and platform sheets print from what is already there. Making the day easier for organisers, volunteers, and dancers is the direction for the app and its whole family of tools.
 
 Success: a family at a competition can find their dancer, see when they're on next and watch placings arrive, without asking anyone; an organiser can run the day's results from a laptop or a phone without errors.
 
