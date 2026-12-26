@@ -212,9 +212,13 @@ const lineOn = (platformId: string, turn: string) => {
 const askDone = ref(false)
 // The question answered on this visit, for Undo.
 const asked = ref<{ platformId: string; turn: string } | null>(null)
+// The question on screen ("platform|turn"). It was noted as asked the moment
+// it showed, and must outlive that note until its card folds.
+let asking = ''
 const resetAsk = () => {
   askDone.value = false
   asked.value = null
+  asking = ''
 }
 watch(showing, (on) => on && resetAsk())
 watch(() => route.params.eventId, resetAsk)
@@ -226,7 +230,12 @@ const question = computed<(OnNowQuestion & { platformId: string; turn: string })
   const eventId = String(route.params.eventId)
   const candidates = onNowPlatforms.value
     .map((x) => ({ ...x, target: x.ask != null ? x.turns[x.ask] : null }))
-    .filter((x) => x.target && x.target.eventId === eventId && !wasAsked(competitionId.value, x.platform.id, x.target.key))
+    .filter(
+      (x) =>
+        x.target &&
+        x.target.eventId === eventId &&
+        (`${x.platform.id}|${x.target.key}` === asking || !wasAsked(competitionId.value, x.platform.id, x.target.key)),
+    )
   const inView = (x: (typeof candidates)[number]) => {
     const s = sections.value.find((s) => s.sd.id === x.target!.scheduleDanceId)
     return (activePlatform[s?.sd.id ?? ''] ?? s?.platforms[0]?.id) === x.platform.id
@@ -245,7 +254,11 @@ const question = computed<(OnNowQuestion & { platformId: string; turn: string })
   }
 })
 // Asked once: shown is asked, whatever the answer.
-watch(question, (q) => q && markAsked(competitionId.value, q.platformId, q.turn))
+watch(question, (q) => {
+  if (!q) return
+  asking = q.id
+  markAsked(competitionId.value, q.platformId, q.turn)
+})
 function answerQuestion(vote: 'yes' | 'no') {
   const q = question.value ?? asked.value
   if (!q) return
