@@ -81,8 +81,8 @@ function authorizeUrl(baseURL: string, state = 'st-1') {
 const assistantsSection = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'AI assistants' }) })
 
 // The approval page asks the server about the request first, and Disconnect waits on it too: on CI's busy
-// emulator either can take well over 5s.
-const LOOKUP = 20_000
+// emulator either can sit in the queue above for up to 51 s.
+const LOOKUP = 60_000
 
 test('allowing an AI assistant sends it back with a code, and Account lists it until Disconnect', async ({ page, baseURL }) => {
   await signIn(page, organiserEmail)
