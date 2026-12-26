@@ -14,6 +14,7 @@ const PICTURES = [
   ['For organisers', 'Schedule builder', /onto platforms/],
   ['For organisers', 'Printed program', /platform sheets/],
   ['For organisers', 'ScotDance Toolkit', /Splits makes age groups/],
+  ['That’s everything', 'Where to next\\?', /again any time from About/],
 ] as const
 
 test('What’s new steps through every picture, and back', async ({ page }) => {
@@ -31,7 +32,19 @@ test('What’s new steps through every picture, and back', async ({ page }) => {
     if (i < PICTURES.length - 1) await reel.getByRole('button', { name: 'Next' }).first().click({ position: { x: 60, y: 200 } })
   }
   await reel.getByRole('button', { name: 'Back' }).click({ position: { x: 20, y: 200 } })
-  await expect(showing(/^\s*Printed program\s*$/)).toBeVisible()
+  await expect(showing(/^\s*ScotDance Toolkit\s*$/)).toBeVisible()
+  await reel.getByRole('button', { name: 'Next' }).last().click()
   await reel.getByRole('button', { name: 'Done' }).click()
   await expect(reel).toBeHidden()
 })
+
+for (const [label, path] of [['See your dancers', /\/dancers$/], ['Practise on a demo', /demo-championship/]] as const)
+  test(`What’s new ends with a way on: ${label}`, async ({ page }) => {
+    await page.goto('/about')
+    await page.getByRole('button', { name: /What’s new/ }).click()
+    const reel = page.getByRole('dialog', { name: 'What’s new' })
+    for (let i = 0; i < 4; i++) await reel.getByRole('button', { name: 'Next' }).last().click()
+    await reel.getByRole('link', { name: label }).click()
+    await expect(page).toHaveURL(path)
+    await expect(reel).toBeHidden()
+  })

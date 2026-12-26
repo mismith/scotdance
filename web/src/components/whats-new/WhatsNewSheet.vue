@@ -7,11 +7,12 @@ import Button from '@/components/ui/Button.vue'
 import { useWhatsNew } from '@/composables/useWhatsNew'
 import WnDancers from './WnDancers.vue'
 import WnDay from './WnDay.vue'
+import WnNext from './WnNext.vue'
 import WnOrganisers from './WnOrganisers.vue'
 import WnSeason from './WnSeason.vue'
 
 // What's new, as a reel: four slides, each a few pictures that play on their
-// own. The headline is on the picture, so a glance is enough; the line under
+// own, then where to go next. The headline is on the picture, so a glance is enough; the line under
 // it is for anyone who pauses or taps through (the picture's left and right
 // edges step back and on, playing or not).
 const whatsNew = useWhatsNew()
@@ -73,6 +74,14 @@ const SLIDES: Slide[] = [
       ['Printed program', 'Print the program and platform sheets, ready for the day.'],
       ['ScotDance Toolkit', 'Splits makes age groups and numbers from entries. Challenge is for practising.'],
     ],
+  },
+  {
+    eyebrow: 'That’s everything',
+    dark: true,
+    stage: 'radial-gradient(130% 100% at 25% 0%, #3fc7a4 0%, #08775f 48%, #02302a 100%)',
+    pattern: tartan('rgb(255 255 255 / 0.7)'),
+    visual: WnNext,
+    shots: [['Where to next?', 'You can watch this again any time from About.']],
   },
 ]
 const SHOT_MS = 2800
@@ -151,12 +160,13 @@ function toggle() {
         <div class="absolute inset-x-[-20%] -bottom-[45%] h-4/5 bg-[radial-gradient(closest-side,rgb(255_255_255/0.28),transparent)]" aria-hidden="true" />
 
         <!-- Smaller on a short phone, so it clears the headline. -->
-        <div class="absolute inset-x-0 top-36 bottom-2.5 [@media(max-height:44rem)]:scale-75">
-          <component :is="current.visual" :key="slide" :shot="shot" />
+        <div :class="['absolute inset-x-0 top-36 bottom-2.5 [@media(max-height:44rem)]:scale-75', slide === last && 'pointer-events-none z-10']">
+          <component :is="current.visual" :key="slide" :shot="shot" @leave="whatsNew.close()" />
         </div>
 
         <button type="button" class="absolute inset-y-0 left-0 w-1/3" aria-label="Back" @click="step(-1)" />
-        <button type="button" class="absolute inset-y-0 right-0 w-1/3" aria-label="Next" @click="step(1)" />
+        <!-- (None at the end: a tap just missing a button there would close it.) -->
+        <button v-if="slide < last" type="button" class="absolute inset-y-0 right-0 w-1/3" aria-label="Next" @click="step(1)" />
 
         <!-- One headline at a time (a list of them read as a title and its
              subtitles), and a bar per picture under it. -->
@@ -175,7 +185,7 @@ function toggle() {
               {{ headline }}
             </p>
           </div>
-          <div class="mt-1 flex gap-1.5" aria-hidden="true">
+          <div v-if="current.shots.length > 1" class="mt-1 flex gap-1.5" aria-hidden="true">
             <span v-for="(_, i) in current.shots" :key="i" class="h-1 w-7 overflow-hidden rounded-full bg-current/30">
               <span class="block h-full rounded-full bg-current" :style="{ width: `${i < shot ? 100 : i > shot ? 0 : progress * 100}%` }" />
             </span>
