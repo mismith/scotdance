@@ -22,7 +22,7 @@ import { onBeforeSignOut, useAuthStore } from '@/stores/auth'
 export type AlertKind = 'results' | 'morning' | 'published'
 /** In the order they reach you: the list goes up, the morning of, then results. `importance` is the Android channel's (4 high, 3 default, 2 low: no sound), as iOS interrupts for each (functions/src/notifications.ts). */
 export const ALERT_KINDS: Array<{ id: AlertKind; label: string; hint: string; importance: 2 | 3 | 4 }> = [
-  { id: 'published', label: 'Dancer list is up', hint: 'When a competition you get alerts for posts its dancers and schedule', importance: 2 },
+  { id: 'published', label: 'Dancer list is up', hint: 'When a competition you get notifications for posts its dancers and schedule', importance: 2 },
   { id: 'morning', label: 'Morning of', hint: 'Who’s dancing today, first thing on competition day', importance: 3 },
   { id: 'results', label: 'Results', hint: 'The moment your dancers’ placings are posted', importance: 4 },
 ]
@@ -100,7 +100,7 @@ function start() {
     // Results coming in quickly update one alert; the updates go here, without a
     // sound (QUIET_RESULTS_CHANNEL in functions/src/notifications.ts).
     void plugin
-      ?.createChannel?.({ id: 'results-quiet', name: 'Results, more coming in', description: 'Updates to a results alert, without a sound', importance: 2, visibility: 1 })
+      ?.createChannel?.({ id: 'results-quiet', name: 'Results, more coming in', description: 'Updates to a results notification, without a sound', importance: 2, visibility: 1 })
       .catch(() => {})
   }
 

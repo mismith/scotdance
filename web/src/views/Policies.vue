@@ -69,7 +69,7 @@ watch(() => route.hash, toSection)
         <ul class="ml-6 list-disc space-y-1">
           <li>Your email, and a public display name if you set one.</li>
           <li>
-            Your favourites, alerts, and dancer colours, which are private to you.
+            Your favourites, notifications, and dancer colours, which are private to you.
           </li>
           <li>When you last opened the demo competition, if you have. What you do in it stays on your device.</li>
           <li>

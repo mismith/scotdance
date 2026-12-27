@@ -124,12 +124,12 @@ test('favouriting a dancer offers notifications; turning them on registers the p
     expect(await dbGet(`users/${parent}/alerts/enabled`)).toBe(true)
 
     await page.goto('/settings')
-    await expect(page.getByRole('switch', { name: 'Notifications' })).toBeChecked()
+    await expect(page.getByRole('switch', { name: 'Push notifications' })).toBeChecked()
     await page.getByRole('switch', { name: 'Morning of' }).click()
     await expect.poll(() => dbGet(`users/${parent}/alerts/morning`)).toBe(false)
 
     // Off for this phone: its token goes.
-    await page.getByRole('switch', { name: 'Notifications' }).click()
+    await page.getByRole('switch', { name: 'Push notifications' }).click()
     await expect.poll(() => dbGet(`users:tokens/${parent}`)).toBeNull()
   } finally {
     await person.remove()
@@ -148,7 +148,7 @@ test('signing out turns this phone’s notifications off, and signing in again b
   const otherParent = await ensureUser(other)
   await fakePhone(page)
   const registered = async (who = parent) => Object.keys((await dbGet<Record<string, unknown>>(`users:tokens/${who}`)) ?? {}).length
-  const notifications = page.getByRole('switch', { name: 'Notifications' })
+  const notifications = page.getByRole('switch', { name: 'Push notifications' })
   const signOut = async () => {
     await page.goto('/profile')
     await page.getByRole('button', { name: 'Sign out' }).click()
@@ -223,7 +223,7 @@ test('a favourite dancer’s alerts turn off and on from their page, and they st
   const email = `${uid('alerts-bell')}@example.test`
   const parent = await ensureUser(email)
   const favourite = (pressed: boolean) => page.getByRole('button', { name: `Favourite ${person.name}`, pressed })
-  const bell = page.getByRole('button', { name: /^Alerts (on|off) for Eilidh$/ })
+  const bell = page.getByRole('button', { name: /^Notifications (on|off) for Eilidh$/ })
   try {
     await signIn(page, email)
     await page.goto(`/dancers/${person.id}/info`)
@@ -233,14 +233,14 @@ test('a favourite dancer’s alerts turn off and on from their page, and they st
 
     await favourite(false).click()
     await expect(favourite(true)).toBeVisible()
-    await expect(bell).toHaveAccessibleName('Alerts on for Eilidh')
-    await expect(bell).toHaveText('Alerts')
+    await expect(bell).toHaveAccessibleName('Notifications on for Eilidh')
+    await expect(bell).toHaveText('Notifications')
     await expect.poll(() => dbGet(`users:favorites/${parent}/dancers/${person.id}`)).toBe(person.name)
     expect(await dbGet(`users:alertsOff/${parent}/dancers/${person.id}`)).toBeNull()
 
     // Off: still a favourite.
     await bell.click()
-    await expect(bell).toHaveText('Alerts off')
+    await expect(bell).toHaveText('Notifications off')
     await expect.poll(() => dbGet(`users:alertsOff/${parent}/dancers/${person.id}`)).toBe(true)
     await expect(favourite(true)).toBeVisible()
     expect(await dbGet(`users:favorites/${parent}/dancers/${person.id}`)).toBe(person.name)
@@ -248,14 +248,14 @@ test('a favourite dancer’s alerts turn off and on from their page, and they st
     // The Dancers page lists them with the star, and says so.
     await page.goto('/dancers')
     const row = page.getByRole('listitem').filter({ hasText: person.name })
-    await expect(row).toContainText('Alerts off')
+    await expect(row).toContainText('Notifications off')
     await expect(row.getByRole('button', { name: `Favourite ${person.name}`, pressed: true })).toBeVisible()
 
     // Back on.
     await page.goto(`/dancers/${person.id}/info`)
-    await expect(bell).toHaveText('Alerts off')
+    await expect(bell).toHaveText('Notifications off')
     await bell.click()
-    await expect(bell).toHaveText('Alerts')
+    await expect(bell).toHaveText('Notifications')
     await expect.poll(() => dbGet(`users:alertsOff/${parent}/dancers/${person.id}`)).toBeNull()
 
     // Off, then taken off favourites: nothing of them is left.
@@ -278,7 +278,7 @@ test.describe('a competition’s alerts', () => {
   // A Canadian visitor, so the Competitions list shows the seeded one.
   test.use({ timezoneId: 'America/Edmonton' })
 
-  test('Alerts is its only button: it offers notifications, and lists say “Alerts on”', async ({ page }) => {
+  test('Notify is its only button: it offers notifications, and lists say “Notifications on”', async ({ page }) => {
     test.setTimeout(90_000)
     const comp = await seedCompetition({ dancersPerGroup: 1, resultsForGroups: 0, uniqueNames: true, startOffset: 3 })
     const email = `${uid('alerts-comp')}@example.test`
@@ -287,8 +287,8 @@ test.describe('a competition’s alerts', () => {
     try {
       await signIn(page, email)
       await page.goto(`/competitions/${comp.id}/info`)
-      const alerts = page.getByRole('main').getByRole('button', { name: /^Alerts/ })
-      await expect(alerts).toHaveText('Alerts')
+      const alerts = page.getByRole('main').getByRole('button', { name: /^Notif/ })
+      await expect(alerts).toHaveText('Notify')
       await expect(alerts).toHaveAttribute('aria-pressed', 'false')
       // Nothing to favourite on a competition.
       await expect(page.getByRole('main').getByRole('button', { name: 'Favourite', exact: true })).toHaveCount(0)
@@ -298,14 +298,14 @@ test.describe('a competition’s alerts', () => {
       await expect(sheet(page)).toContainText(`${comp.name} is live`)
       await sheet(page).getByRole('button', { name: 'Not now' }).click()
       await expect(sheet(page)).toHaveCount(0)
-      await expect(alerts).toHaveText('Alerts on')
+      await expect(alerts).toHaveText('Notifications on')
       await expect(alerts).toHaveAttribute('aria-pressed', 'true')
       await expect.poll(() => dbGet(`users:favorites/${parent}/competitions/${comp.id}`)).toBeTruthy()
       await expect.poll(() => dbGet(`competitions:followers/${comp.id}/${parent}`)).toBe(true)
 
       await page.goto('/competitions')
       const row = page.getByRole('link', { name: new RegExp(comp.name) })
-      await expect(row).toContainText('Alerts on')
+      await expect(row).toContainText('Notifications on')
     } finally {
       await dbRemove(`users:favorites/${parent}`)
       await removeCompetition(comp.id)

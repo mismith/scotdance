@@ -257,7 +257,7 @@ usePageTitle(() => [
         <template v-if="canAlert" #default>
           <FavoriteButton :id="competitionId" type="competitions" :name="competition?.name" labelled ask class="mx-auto px-5!" />
         </template>
-        <template v-if="canAlert" #footer>{{ alertsOn ? 'You’ll get an alert as soon as they’re up.' : 'Get an alert as soon as they’re up.' }}</template>
+        <template v-if="canAlert" #footer>{{ alertsOn ? 'You’ll get a notification as soon as they’re up.' : 'Get a notification as soon as they’re up.' }}</template>
       </EmptyState>
       <EmptyState
         v-else-if="hiddenHere"

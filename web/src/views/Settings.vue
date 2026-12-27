@@ -98,7 +98,7 @@ async function clearHistory() {
 
       <!-- Alerts -->
       <section class="space-y-2">
-        <h2 class="text-section">Alerts</h2>
+        <h2 class="text-section">Notifications</h2>
         <div class="rows-engraved -mx-4 [--inset:3rem] [--inset-end:1rem]">
           <!-- Notifications, in the apps: on for this phone, then which kinds
                (those go with your account, so every phone you use agrees), on a
@@ -107,7 +107,7 @@ async function clearHistory() {
             <label :for="pushId" :class="rowClass">
               <component :is="alerts.push.value === 'blocked' ? BellOff : BellRing" class="text-primary" />
               <span class="min-w-0 flex-1">
-                <span :id="`${pushId}-label`" class="block text-base font-medium">Notifications</span>
+                <span :id="`${pushId}-label`" class="block text-base font-medium">Push notifications</span>
                 <span :id="`${pushId}-hint`" class="text-muted-foreground block text-sm">{{ pushHint }}</span>
               </span>
               <Switch
@@ -149,7 +149,7 @@ async function clearHistory() {
           <label :for="alertsId" :class="rowClass">
             <Bell class="text-primary" />
             <span class="min-w-0 flex-1">
-              <span :id="`${alertsId}-label`" class="block text-base font-medium">{{ alerts.push.value === 'unavailable' ? 'Live result alerts' : 'While the app is open' }}</span>
+              <span :id="`${alertsId}-label`" class="block text-base font-medium">{{ alerts.push.value === 'unavailable' ? 'Live results' : 'While the app is open' }}</span>
               <span :id="`${alertsId}-hint`" class="text-muted-foreground block text-sm">{{ alerts.push.value === 'unavailable' ? 'A banner when one of your dancers places, while ScotDance.app is open' : 'A banner when one of your dancers places' }}</span>
             </span>
             <Switch

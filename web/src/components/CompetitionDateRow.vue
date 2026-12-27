@@ -103,7 +103,7 @@ const hidden = computed(() => (props.preview ? null : hiddenAs(id.value, props.c
             :class="['text-sm font-medium', noteTone === 'live' ? 'text-live' : noteTone === 'venue' ? 'text-next-foreground' : 'text-muted-foreground']"
           >{{ note }}</span>
           <span v-if="alerts && !dancers.length" class="text-muted-foreground inline-flex items-center gap-1 text-sm">
-            <Bell class="text-primary size-3.5 fill-current" aria-hidden="true" /> Alerts on
+            <Bell class="text-primary size-3.5 fill-current" aria-hidden="true" /> Notifications on
           </span>
         </span>
         <!-- Yours somewhere in it: a pill, part of the row. -->

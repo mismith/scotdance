@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AsyncButton from '@/components/AsyncButton.vue'
 import { computed, nextTick, ref } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { Bell, BellOff, Star } from '@lucide/vue'
 import { useFollowing, type FollowableDancer } from '@/composables/useFollowing'
 import { toast } from '@/lib/admin/feedback'
@@ -31,6 +32,8 @@ const on = computed(() => following.isFollowing(props.dancer))
 const alerts = computed(() => following.alertsOn(props.dancer))
 const popping = ref(false)
 const ringing = ref(false)
+// The whole word beside Favourite wherever both fit (a 375pt phone and up).
+const roomy = useMediaQuery('(min-width: 375px)')
 const name = computed(
   () => props.dancer.fullName ?? `${props.dancer.firstName ?? ''} ${props.dancer.lastName ?? ''}`.trim(),
 )
@@ -118,7 +121,7 @@ async function onBell(e: Event) {
       <AsyncButton
         v-if="on"
         type="button"
-        :aria-label="`${alerts ? 'Alerts on' : 'Alerts off'} for ${first || name}`"
+        :aria-label="`${alerts ? 'Notifications on' : 'Notifications off'} for ${first || name}`"
         class="bg-blue-paper text-primary press inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-base font-semibold"
         @click="onBell"
       >
@@ -129,7 +132,7 @@ async function onBell(e: Event) {
           aria-hidden="true"
           @animationend="ringing = false"
         />
-        {{ alerts ? 'Alerts' : 'Alerts off' }}
+        {{ roomy ? 'Notifications' : 'Notify' }}{{ alerts ? '' : ' off' }}
       </AsyncButton>
     </Transition>
   </div>

@@ -16,7 +16,7 @@ test('opens on email and password, explains a wrong password kindly, and closes 
   await openFromHome(page)
   const s = sheet(page)
   await expect(s.getByRole('heading', { name: 'Sign in to ScotDance.app' })).toBeVisible()
-  await expect(s.getByText('Get an alert when placings are posted')).toBeVisible()
+  await expect(s.getByText('Get a notification when placings are posted')).toBeVisible()
   await expect(s.getByRole('button', { name: /Apple|Google|link/ })).toHaveCount(0)
 
   await submitPassword(page, email, 'not-the-password')

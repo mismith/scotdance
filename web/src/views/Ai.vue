@@ -215,7 +215,7 @@ watch(() => route.hash, applyHash)
                   </p>
                   <p>
                     <strong>Changes are live at once.</strong> On a published competition they’re public, and results saved on
-                    the day send followers a push alert about a minute later.
+                    the day send followers a notification about a minute later.
                   </p>
                   <p>
                     <strong>It can’t</strong> invite or remove admins: who runs a competition stays your call. It can’t delete a

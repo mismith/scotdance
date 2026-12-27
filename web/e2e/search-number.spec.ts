@@ -169,7 +169,7 @@ test('a competition with alerts on isn’t marked in the picker', async ({ page 
     await chip(page).click()
     const row = sheet(page).getByRole('radio', { name: new RegExp(listings.alerts.name) })
     await expect(row).toBeVisible()
-    await expect(row).not.toContainText(/Following|Alerts on/)
+    await expect(row).not.toContainText(/Following|Notifications on/)
   } finally {
     await dbRemove(`users:favorites/${userId}`)
   }

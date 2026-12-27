@@ -15,7 +15,7 @@ const heading = computed(() => {
   const r = auth.loginReason
   if (r?.reason === 'follow' && r.name) return `Sign in to favourite ${r.name.split(' ')[0]}`
   // A competition's Alerts, or Settings.
-  if (r?.reason === 'alerts') return r.name ? `Sign in to get alerts for ${r.name}` : 'Sign in to get alerts'
+  if (r?.reason === 'alerts') return r.name ? `Sign in to get notifications for ${r.name}` : 'Sign in to get notifications'
   if (r?.reason === 'submit') return 'Sign in to add a competition'
   // The Favourite star on judges, venues and the like.
   if (r?.reason === 'favorite') return r.name ? `Sign in to favourite ${r.name}` : 'Sign in to favourite this'
@@ -28,7 +28,7 @@ const benefits = computed(() => {
   const first = r?.reason === 'follow' ? r.name?.split(' ')[0] : undefined
   return [
     first ? `${first}’s competitions on Home` : 'Your dancers’ competitions on Home',
-    'Get an alert when placings are posted',
+    'Get a notification when placings are posted',
     'Your dancers on every device',
   ]
 })

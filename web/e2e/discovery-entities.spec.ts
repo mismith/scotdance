@@ -98,7 +98,7 @@ test('favouriting a judge puts them under Favourites on Judges, and taking them 
   await favourite.click()
   await expect(favourite).toHaveAttribute('aria-pressed', 'true')
   // Only dancers and competitions have alerts (ADR 0008).
-  await expect(page.getByRole('button', { name: /Alerts/ })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Notif/ })).toHaveCount(0)
 
   await page.goto('/judges')
   const favourites = page.locator('section').filter({ has: page.getByRole('heading', { level: 2, name: 'Favourites' }) })

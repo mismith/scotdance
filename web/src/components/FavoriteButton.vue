@@ -18,11 +18,11 @@ const props = defineProps<{
   /** Denormed display name stored alongside the favourite — lets list pages
    *  show favourites before the slim index for that entity loads. */
   name?: string
-  /** Show the word ("Favourite", or "Alerts" on a competition) next to the icon. */
+  /** Show the word ("Favourite", or "Notify" on a competition) next to the icon. */
   labelled?: boolean
   /** Labelled only: tonal where another button is the view's main action; a tile in a row of actions. */
   variant?: 'filled' | 'tonal' | 'tile'
-  /** A competition's, where its alerts are what's on offer: "Alert me", then "Alerts on". */
+  /** A competition's, where its alerts are what's on offer: "Notify me", then "Notifications on". */
   ask?: boolean
 }>()
 
@@ -31,7 +31,7 @@ const favorites = useFavoritesStore()
 
 const isFavorite = computed(() => favorites.isFavorite(props.type, props.id))
 const alerts = computed(() => props.type === 'competitions')
-const word = computed(() => (alerts.value ? (isFavorite.value ? 'Alerts on' : props.ask ? 'Alert me' : 'Alerts') : 'Favourite'))
+const word = computed(() => (alerts.value ? (isFavorite.value ? 'Notifications on' : props.ask ? 'Notify me' : 'Notify') : 'Favourite'))
 const animating = ref(false)
 
 async function handleClick(e: Event) {

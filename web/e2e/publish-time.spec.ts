@@ -158,9 +158,9 @@ test.describe('in the app', () => {
     await page.goto(`/competitions/${id}/dancers`)
     await expect(page.getByText('Coming soon')).toBeVisible()
     await expect(page.getByText(/will be published .+ at 8 [ap]\.?m\.$/i)).toBeVisible()
-    await page.getByRole('button', { name: 'Alert me' }).click()
-    await expect(page.getByRole('button', { name: 'Alerts on' })).toBeVisible()
-    await expect(page.getByText('You’ll get an alert as soon as they’re up.')).toBeVisible()
+    await page.getByRole('button', { name: 'Notify me' }).click()
+    await expect(page.getByRole('button', { name: 'Notifications on' })).toBeVisible()
+    await expect(page.getByText('You’ll get a notification as soon as they’re up.')).toBeVisible()
     expect(await dbGet(`users:favorites/${parent}/competitions/${id}`)).not.toBeNull()
   })
 
@@ -168,7 +168,7 @@ test.describe('in the app', () => {
     const id = await competition()
     await page.goto(`/competitions/${id}/dancers`)
     await expect(page.getByText('Not published yet')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Alert me' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Notify me' })).toBeVisible()
   })
 
   test('one that shares it from its main one says the main one’s time', async ({ page }) => {

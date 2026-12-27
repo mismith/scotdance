@@ -316,7 +316,7 @@ const showWhatsNew = computed(
           <h2 class="text-title mt-3">See your dancer’s day at a glance</h2>
           <p class="text-callout mt-1.5">
             Favourite your dancers to see their competitions here, with their platform, dancing order, and placings one tap
-            away. You can get an alert when results are posted, too.
+            away. You can get a notification when results are posted, too.
           </p>
           <div class="mt-4 flex flex-wrap gap-2">
             <RouterLink

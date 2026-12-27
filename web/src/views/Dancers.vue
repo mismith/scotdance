@@ -166,7 +166,7 @@ async function openLate(name: string) {
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-base font-semibold">{{ d.name }}</span>
                   <span v-if="!following.alertsOn(d.id)" class="text-muted-foreground flex items-center gap-1 text-sm">
-                    <BellOff class="size-3.5 shrink-0" aria-hidden="true" /> Alerts off
+                    <BellOff class="size-3.5 shrink-0" aria-hidden="true" /> Notifications off
                   </span>
                 </span>
               </RouterLink>

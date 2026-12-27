@@ -63,8 +63,8 @@ const faqs: { id: string; q: string; a?: string }[] = [
   },
   {
     id: 'alerts',
-    q: 'Can I get an alert when my dancer places?',
-    a: '<p>Yes. Sign in, find your dancer, and tap Favourite. Every dancer you favourite gets alerts, and the bell beside Favourite turns them off (or back on) for just that dancer.</p><p>In the App Store and Google Play apps, turn on Notifications in Settings, then choose which ones you want: <strong>Results</strong>, the moment your dancers’ placings are posted; <strong>Morning of</strong>, who’s dancing today, first thing on competition day; and <strong>Dancer list is up</strong>, when a competition you get alerts for posts its dancers and schedule.</p><p>In a web browser, a banner pops up when one of your dancers places, as long as ScotDance.app is open.</p>',
+    q: 'Can I get a notification when my dancer places?',
+    a: '<p>Yes. Sign in, find your dancer, and tap Favourite. Every dancer you favourite gets notifications, and the bell beside Favourite turns them off (or back on) for just that dancer.</p><p>In the App Store and Google Play apps, turn on Push notifications in Settings, then choose which ones you want: <strong>Results</strong>, the moment your dancers’ placings are posted; <strong>Morning of</strong>, who’s dancing today, first thing on competition day; and <strong>Dancer list is up</strong>, when a competition you get notifications for posts its dancers and schedule.</p><p>In a web browser, a banner pops up when one of your dancers places, as long as ScotDance.app is open.</p>',
   },
   {
     id: 'results',
