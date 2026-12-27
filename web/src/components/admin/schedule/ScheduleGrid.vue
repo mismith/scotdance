@@ -114,6 +114,7 @@ function addDay() {
 const canAutofill = computed(
   () => b.categories.value.length > 0 && b.dances.value.length > 0,
 )
+const filling = ref(false)
 async function fillSchedule() {
   if (
     b.blocks.value.length &&
@@ -127,6 +128,11 @@ async function fillSchedule() {
   )
     return
   const change = await auto.fillSchedule()
+  if (change != null) {
+    // The day arrives from the top down, as if written out.
+    filling.value = true
+    setTimeout(() => (filling.value = false), 1400)
+  }
   if (change != null)
     toast('Autofilled the schedule', {
       action: { label: 'Undo', run: () => b.m.undoChange(change) },
@@ -172,6 +178,7 @@ async function fillSchedule() {
       :class="[
         'relative grid min-w-full gap-x-2 px-4 pb-16 text-sm md:w-max',
         !b.blocks.value.length && 'hidden',
+        filling && 'filling',
       ]"
       :style="{ gridTemplateColumns: cols }"
     >
@@ -237,3 +244,28 @@ async function fillSchedule() {
     />
   </div>
 </template>
+
+<style scoped>
+@property --fill-edge {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .filling {
+    --fill-edge: 0px;
+    mask-image: linear-gradient(to bottom, #000 calc(var(--fill-edge) - 320px), transparent var(--fill-edge));
+    animation: fill-in 1.3s cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+}
+@keyframes fill-in {
+  from {
+    --fill-edge: 0px;
+    translate: 0 10px;
+  }
+  to {
+    --fill-edge: 1700px;
+    translate: 0 0;
+  }
+}
+</style>
