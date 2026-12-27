@@ -28,4 +28,4 @@ Most of those are Google Play's automatic test phones, minutes after each Androi
 
 Builds are minified, so each build's source maps go to Sentry (then come off disk) when `SENTRY_AUTH_TOKEN` is set: a GitHub Actions secret for scotdance.app, and `web/.env.local` for store builds and deploys by hand. Without it the build works and errors still arrive, only harder to read.
 
-Android's own code is shrunk and renamed too (R8, `android/app/build.gradle`), so a release build also sends its mapping back to real names, with the same token. Google Play gets it inside the bundle.
+Android's own code is shrunk and renamed too (R8, `android/app/build.gradle`), so a release build also sends its mapping back to real names, with the same token. Google Play gets it inside the bundle. On the iPhone, `fastlane beta` sends the build's symbols (`fastlane symbols` sends them again).

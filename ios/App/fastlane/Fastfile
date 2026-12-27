@@ -95,6 +95,18 @@ platform :ios do
     build ? app.get_edit_app_store_version.select_build(build_id: build.id) : UI.important("Apple is still processing #{number}: run this again to pick its build")
   end
 
+  desc "Send the last build's symbols to Sentry, so its crashes show real names and lines. `beta` does it itself. Needs the token the web's source maps use (docs/errors.md); without one, or if Sentry's down, it says so and carries on."
+  lane :symbols do
+    env = "../../../web/.env.local"
+    token = ENV["SENTRY_AUTH_TOKEN"] || (File.exist?(env) && File.read(env)[/^SENTRY_AUTH_TOKEN=(.+)$/, 1]&.strip)
+    next UI.important("No SENTRY_AUTH_TOKEN: this build's crashes won't be readable in Sentry") unless token
+    sent = system(
+      { "SENTRY_AUTH_TOKEN" => token },
+      "npx", "--yes", "@sentry/cli@3.8.4", "debug-files", "upload", "--org", "murbot", "--project", "scotdance", "../build/App.app.dSYM.zip",
+    )
+    UI.important("Sentry didn't get the symbols: run `fastlane symbols` again") unless sent
+  end
+
   desc "Build a beta (after the version bump and `npm run build` at the root), upload it to TestFlight and send it to Early Access, the public link's group, with the store notes (metadata/en-CA/release_notes.txt) as What to Test. A new version waits for Beta App Review."
   lane :beta do
     asc_api_key
@@ -111,6 +123,7 @@ platform :ios do
         output_directory: "./build",
       )
     end
+    symbols
     upload_to_testflight(
       groups: ["Early Access"],
       distribute_external: true,
