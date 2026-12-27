@@ -144,11 +144,12 @@ async function fillSchedule() {
       description="Start with a session, like Morning, then add its events and drag dances into them."
     >
       <template v-if="!b.readonly.value">
-        <Button ref="addBtn" variant="primary" @click="adding.toggle($event)">
-          <Plus /> Add session
-        </Button>
-        <Button v-if="canAutofill" @click="fillSchedule">
+        <!-- Nothing here yet: filling it in is the way most start. -->
+        <Button v-if="canAutofill" variant="primary" @click="fillSchedule">
           <WandSparkles /> Autofill the schedule
+        </Button>
+        <Button ref="addBtn" :variant="canAutofill ? undefined : 'primary'" @click="adding.toggle($event)">
+          <Plus /> Add session
         </Button>
         <Button v-if="b.days.value.length" @click="addDay">
           <CalendarPlus /> Add day
