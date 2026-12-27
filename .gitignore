@@ -45,8 +45,6 @@ firebase-adminsdk.json
 play-service-account.json
 **/fastlane/.env
 
-# The App Store header loop: ~95 MB, and `npm run store:header` makes it again exactly
-/ios/App/fastlane/creative/**/*.mp4
 # copied from the phone ones by the Android `release` lane
 /android/fastlane/metadata/android/*/images/*InchScreenshots/
 

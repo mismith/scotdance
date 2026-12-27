@@ -161,7 +161,7 @@ Can start before the web launches, as the reviews are the slow part. Both stores
 1. [x] Build the launch version from the branch and send it to both betas ([New beta builds](#new-beta-builds)). The store release is this same build, so it has to include the launch branch
 2. [ ] On a real iPhone and Android phone, updating over v3: still signed in, favourites there, splash hides, status bar follows dark mode, Android Back closes sheets, airplane mode opens the last saved data, a saved password is offered
 3. [x] App Store: from `ios/App`, `fastlane prepare` fills in the version (text from `fastlane/metadata`, its TestFlight build, released to everyone once approved). It never submits. Safe to run again
-   - Screenshots and header: `npm run store:upload:ios` from `web/` ([store-screenshots.md](store-screenshots.md)). Check Header and Search Results › Preview, iPhone and iPad
+   - Screenshots: `npm run store:upload:ios` from `web/` ([store-screenshots.md](store-screenshots.md))
    - [x] Age rating questions (due 2027-01-15): no social media, shared location or dating
 4. [x] Google Play: from `android`, `fastlane release check:true` checks the release with Google and sends nothing
 
