@@ -270,15 +270,19 @@ watch(() => route.hash, applyHash)
       <footer class="text-muted-foreground space-y-2 pb-4 text-center text-sm">
         <!-- Wraps at the comma, not mid-phrase -->
         <p><span class="inline-block">Built by a Highland dance family,</span> <span class="inline-block">for Highland dance families.</span></p>
-        <!-- Narrow enough that the apps' six go two by two -->
-        <p class="mx-auto flex max-w-72 flex-wrap justify-center gap-x-3">
-          <button v-if="crisp.available" type="button" class="text-primary py-2 font-semibold" @click="crisp.open()">Help &amp; feedback</button>
-          <a v-if="reviewUrl" :href="reviewUrl" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Write a review</a>
-          <RouterLink :to="{ name: 'policies' }" class="text-primary py-2 font-semibold">Privacy &amp; terms</RouterLink>
-          <a href="https://github.com/mismith/scotdance" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Code</a>
-          <a href="https://www.instagram.com/scotdance.app" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Instagram</a>
-          <a href="https://www.facebook.com/profile.php?id=61597953332523" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Facebook</a>
-        </p>
+        <!-- Narrow enough that the apps' four go two and two; the socials keep a row of their own -->
+        <div>
+          <p class="mx-auto flex max-w-72 flex-wrap justify-center gap-x-3">
+            <button v-if="crisp.available" type="button" class="text-primary py-2 font-semibold" @click="crisp.open()">Help &amp; feedback</button>
+            <a v-if="reviewUrl" :href="reviewUrl" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Write a review</a>
+            <RouterLink :to="{ name: 'policies' }" class="text-primary py-2 font-semibold">Privacy &amp; terms</RouterLink>
+            <a href="https://github.com/mismith/scotdance" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Code</a>
+          </p>
+          <p class="flex justify-center gap-x-3">
+            <a href="https://www.instagram.com/scotdance.app" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Instagram</a>
+            <a href="https://www.facebook.com/profile.php?id=61597953332523" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Facebook</a>
+          </p>
+        </div>
         <p>
           2017–{{ year }} · <a href="https://mur.bot" target="_blank" rel="noopener" class="hover:underline">Murray Rowan</a> · {{ platformLabel }} · v{{ version }}
         </p>
