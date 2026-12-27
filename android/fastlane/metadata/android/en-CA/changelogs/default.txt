@@ -1,8 +1,3 @@
-For organisers:
-- Try the demo, a made-up competition you can change however you like
-- Choose when your competition publishes itself
-- Get an email if something's missing
-
-Plus fixes and improvements for everyone.
+A smaller, lighter app, plus fixes and improvements.
 
 Questions or ideas? Help & feedback is in the More menu.
