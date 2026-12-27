@@ -10,7 +10,7 @@ import AppBar from '@/components/nav/AppBar.vue'
 import { useCrisp } from '@/composables/useCrisp'
 import { useUpdate } from '@/composables/useUpdate'
 import { useWhatsNew } from '@/composables/useWhatsNew'
-import { platform } from '@/lib/native'
+import { platform, STORE_URL } from '@/lib/native'
 import { version } from '../../package.json'
 import { smooth } from '@/lib/motion'
 
@@ -31,6 +31,9 @@ const storeLinks = computed(() => ({
     ? 'https://play.google.com/store/apps/details?id=info.mismith.scotdance'
     : 'https://play.google.com/apps/testing/info.mismith.scotdance',
 }))
+// In the apps, a quiet way to leave a review, never a prompt. It opens the store: its in-app rating
+// pop-up has a quota, so a button for it might do nothing. Apple's link opens the review form itself.
+const reviewUrl = platform === 'ios' ? `${STORE_URL.ios}?action=write-review` : STORE_URL[platform]
 const year = new Date().getFullYear()
 const platformLabel = platform === 'ios' ? 'iOS' : platform === 'android' ? 'Android' : 'Web'
 
@@ -267,8 +270,10 @@ watch(() => route.hash, applyHash)
       <footer class="text-muted-foreground space-y-2 pb-4 text-center text-sm">
         <!-- Wraps at the comma, not mid-phrase -->
         <p><span class="inline-block">Built by a Highland dance family,</span> <span class="inline-block">for Highland dance families.</span></p>
-        <p class="flex flex-wrap justify-center gap-x-3">
+        <!-- Narrow enough that the apps' four go two and two -->
+        <p class="mx-auto flex max-w-72 flex-wrap justify-center gap-x-3">
           <button v-if="crisp.available" type="button" class="text-primary py-2 font-semibold" @click="crisp.open()">Help &amp; feedback</button>
+          <a v-if="reviewUrl" :href="reviewUrl" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Write a review</a>
           <RouterLink :to="{ name: 'policies' }" class="text-primary py-2 font-semibold">Privacy &amp; terms</RouterLink>
           <a href="https://github.com/mismith/scotdance" target="_blank" rel="noopener" class="text-primary py-2 font-semibold">Code</a>
         </p>
