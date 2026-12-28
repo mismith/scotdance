@@ -155,7 +155,9 @@ test('add_competition files the submission as the person, it is approved at once
   expect(await dbGet<Json>(`competitions/${id}`)).toMatchObject({ name: NAME(), submissionId: out.data.submission, organisations: { [org()]: true } })
   expect(await dbGet(`users:permissions/${person}/competitions/${id}`)).toBe(true)
   expect(await dbGet(`competitions:permissions/${id}/users/${person}`)).toBe(true)
-  expect(out.data.pin).toMatch(/^missing/)
+  // A venue the app doesn't know is looked up from its words (the emulators' stand-in for Google)
+  expect(out.data.pin).toBe('on the map at Westerner Park, Red Deer, AB, Canada')
+  expect(submission.competition.lat).toEqual(expect.any(Number))
   expect(out.data.registrationNote).toMatch(/C-AB-CO-27-1234/)
   // and now they can work on it
   expect((await ask('get_competition', { competition: id })).data.name).toBe(NAME())

@@ -296,6 +296,11 @@ export function planDetails(work: Work, input: DetailsInput): string[] {
 const PLACE_WORDS = ['venue', 'address', 'location'] as const;
 const hasPin = (info: Rec | undefined) => Number.isFinite(info?.lat) && Number.isFinite(info?.lng);
 
+/** What to look a place up by: a venue's name alone is too little, so nothing without an address or a town */
+export const placeWords = (venue?: string, address?: string, town?: string, country?: string) => (
+  address || town ? [venue, address, town, country].filter(Boolean).join(', ') : ''
+);
+
 /**
  * The map pin follows the place. In the app it comes from the venue picked in a place search; here the venue,
  * address and town are looked up as words, and the reply says where the pin went so a wrong one is noticed. A venue's
@@ -308,8 +313,7 @@ export async function planPin(work: Work, before: RawInfo | null | undefined, in
   const moved = PLACE_WORDS.some((k) => trim(was[k]) !== trim(now[k]));
   if (!moved && hasPin(was)) return [];
 
-  const [venue, address, town] = PLACE_WORDS.map((k) => trim(now[k]));
-  const words = address || town ? [venue, address, town].filter(Boolean).join(', ') : '';
+  const words = placeWords(trim(now.venue), trim(now.address), trim(now.location));
   const hit = words && find ? await find(words).catch(() => null) : null;
   if (hit) {
     const { lat, lng, country, region, locality } = hit;

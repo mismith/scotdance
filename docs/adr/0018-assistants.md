@@ -268,8 +268,9 @@ trigger writes.
   matches fills a venue, address or organisations left out, never one given.
 - Venue: the form's place lookup is Google Places in the browser, billed per use, which a function should not run. The submission
   carries the country (and a UK nation's region) as the form puts it. When the venue and town are one the app already knows (the `venues:index`
-  the form uses for a known competition), the pin and locality come from that venue. Otherwise there is no pin, the reply says so, and the
-  organiser adds one in Details (or a system admin's `backfillCoords` geocodes it).
+  the form uses for a known competition), the pin and locality come from that venue. Otherwise (since 2026-12-27) the venue, address, town and country are
+  looked up as words with the Geocoding API, as `update_competition` does (§7): one cheap request per call, by a signed-in person, not the
+  per-keystroke Places search. A place found in another country is dropped. The reply says where the pin went, or that it is missing.
 - The reply says whether it was added (the tool waits up to 30 s, 50 s in the emulator, 8 s when the checks already show a person must look, for the
   competition to appear among the person's own, since the submission itself cannot be read back) with its id and a link to
   Manage, or sent and waiting, with the checks it will likely fail, in the app's words ("usually approved overnight"; an

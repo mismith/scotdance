@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { dbGet, dbRemove, dbSet, ensureUser, grantCompetition, uid } from './support/emulator'
 import { callTool, type Json } from './support/mcp'
 import { retry } from './support/retry'
-import { removeCompetition, seedCompetition, type SeededCompetition } from './support/seed'
+import { isoDay, removeCompetition, seedCompetition, type SeededCompetition } from './support/seed'
 
 // The jobs an organiser hands an assistant from paper (ADR 0018), run over MCP against the emulators with made-up
 // data: a competition's info sheet, a schedule grid, and a results sheet. No browser and no app, so `npm run e2e:mcp`
@@ -11,6 +11,8 @@ import { removeCompetition, seedCompetition, type SeededCompetition } from './su
 
 test.skip(({ isMobile }) => isMobile, 'Functions only: no need to run per device')
 test.describe.configure({ mode: 'serial' })
+// (add_competition waits a few seconds for the submission trigger, and one functions worker serves every spec beside this)
+test.setTimeout(120_000)
 
 let comp: SeededCompetition
 let person = ''
@@ -98,6 +100,29 @@ test('info sheet: registration that ScotDance Entries manages is refused with wh
   // The rest still goes in without them
   expect((await call('update_competition', { space: 'Gym' })).isError).toBe(false)
   await dbRemove(`competitions/${comp.id}/entriesRegistration`)
+})
+
+test('info sheet for a new competition: it is filed with its pin, and one that can’t be found says so', async () => {
+  const tag = uid('t').slice(-6)
+  await dbSet(`users/${person}`, { email: `${tag}@example.test`, displayName: 'Pat Organiser' })
+  // A date that has passed is held for a person to look at, so nothing waits for an approval or makes a competition:
+  // the pin is in what was filed, which an approval copies as it is
+  const sheet = { country: 'CA', date: isoDay(-3), town: 'Red Deer, AB', acceptsAsIs: true }
+  const out = await callTool(person, 'add_competition', { ...sheet, name: `Thistle Spring Games ${tag}`, venue: 'Thistle Community Hall', address: '12 Made Up Row' })
+  expect(out.isError, out.text).toBe(false)
+  expect(out.data.summary).toMatch(/^Sent\./)
+  expect(out.data.pin).toBe('on the map at Thistle Community Hall, 12 Made Up Row, Red Deer, AB, Canada')
+  const path = `competitions:submissions/${out.data.submission}`
+  expect((await dbGet<Json>(path)).competition).toMatchObject({ venue: 'Thistle Community Hall', address: '12 Made Up Row', country: 'CA', region: 'AB', locality: 'Calgary', lat: expect.any(Number), lng: expect.any(Number) })
+
+  const lost = await callTool(person, 'add_competition', { ...sheet, date: isoDay(-4), name: `Thistle Autumn Games ${tag}`, venue: 'Nowhere Hall' })
+  expect(lost.isError, lost.text).toBe(false)
+  expect(lost.data.pin).toMatch(/^missing: the place could not be found/)
+  const lostPath = `competitions:submissions/${lost.data.submission}`
+  expect((await dbGet<Json>(lostPath)).competition.lat).toBeUndefined()
+
+  for (const p of [path, lostPath]) await dbRemove(p)
+  await dbRemove(`users/${person}`)
 })
 
 test('schedule grid: a day is saved and reads back the same', async () => {

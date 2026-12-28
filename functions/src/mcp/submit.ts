@@ -10,6 +10,7 @@ import { pushId } from './ids';
 import type { Session } from './session';
 import { defineTool, type Json, type Tool } from './toolkit';
 import { isoDate, pick } from './view';
+import { placeWords } from './write';
 
 /**
  * add_competition (ADR 0018): files the same submission the Add a competition form files, as the person, through the
@@ -161,7 +162,15 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
       if (organisations.length) filled.push('organisations');
     }
   }
-  const place = venue ? await knownPlace(session, venue, town, where) : null;
+  // The map pin: a venue the app knows, else looked up from the venue, address and town as update_competition does
+  // (ADR 0018). A place found in another country is the wrong place.
+  const knownVenue = venue ? await knownPlace(session, venue, town, where) : null;
+  const words = placeWords(venue, address, town, where.name);
+  const found = !knownVenue && session.findPlace ? await session.findPlace(words).catch(() => null) : null;
+  const hit = found && (!found.country || found.country === where.iso) ? found : null;
+  const place = knownVenue ?? (hit && Object.fromEntries(
+    Object.entries({ lat: hit.lat, lng: hit.lng, country: hit.country, region: hit.region, locality: hit.locality }).filter(([, x]) => x != null),
+  ));
 
   const registration = tidyRegistration(input.registrationNumber ?? '', yearOf(date));
   const registrationSaved = registration.value || undefined;
@@ -229,7 +238,11 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
     ...(registration.unread.length ? { registrationWarning: `The registration number “${registration.unread.join(', ')}” isn’t in a format it knows, so it is saved as typed and will get a look before it is approved.` } : {}),
     ...(input.registrationNumber?.trim() && registrationSaved !== input.registrationNumber.trim() ? { registrationNote: registrationSaved ? `The registration number is saved as ${registrationSaved}.` : 'The registration number was left blank until there is one.' } : {}),
     ...(match ? { matchedListed: { name: str(match.name), source: str(match.source), filledIn: filled } } : {}),
-    pin: place ? 'on the map (the venue is one ScotDance.app already knows)' : 'missing: the map pin comes from the venue search in the app. Open Details on the competition and choose the venue from the suggestions to add it.',
+    pin: knownVenue
+      ? 'on the map (the venue is one ScotDance.app already knows)'
+      : hit
+        ? `on the map at ${hit.formatted ?? words}`
+        : 'missing: the place could not be found from the venue, address and town. Once it is approved, give its street address, or open Details in the app and choose the venue from the suggestions.',
     ...(onTheDay.length && !alike.length ? { alsoThatDay: onTheDay.slice(0, 5).map((c) => `${str(c.name)} (${c.day}, ${str(c.location) || 'no town'})`) } : {}),
   };
   if (added) {
@@ -265,8 +278,8 @@ export const submitTools = [
       + 'and town (like “Calgary, AB”). Optional: venue, space (the hall within it), address, registrationNumber (saved in the association’s format, which the reply states), '
       + 'organisations (existing ones, by id or name), yourName (otherwise their account name), and a message only the reviewer sees. '
       + 'It checks what is already on ScotDance.app that day: if it looks like the same competition it is refused with that one’s id; notTheOneAlreadyHere: true '
-      + 'says it is a different one. A competition a governing body already lists fills any venue, address or organisations you leave out. The map pin comes from the '
-      + 'app’s venue search, which this cannot do: it is on the map only when the venue is one ScotDance.app already knows, and the reply says which. '
+      + 'says it is a different one. A competition a governing body already lists fills any venue, address or organisations you leave out. The map pin is looked up '
+      + 'from the venue, street address and town: the reply says where it went, or that it is missing, so say that to the organiser. '
       + 'The reply says whether it was added straight away (with the competition id) or is waiting for review.',
     input: {
       country: z.string().min(1).describe('Two-letter country code (CA, US, AU, NZ, ZA, IE…) or GB-SCT, GB-ENG, GB-WLS, GB-NIR; a country’s English name also works'),

@@ -184,6 +184,33 @@ describe('add_competition', () => {
     expect(out2.pin).toMatch(/^missing/)
   })
 
+  it('looks a new venue up from its words and says where the pin went; none when nothing is found or it is abroad', async () => {
+    const asked: string[] = []
+    const finder = (hit: Json | null) => async (words: string) => { asked.push(words); return hit as never }
+    const db = fakeSession(world())
+    db.session.findPlace = finder({ lat: 52.27, lng: -113.81, country: 'CA', region: 'AB', locality: 'Red Deer', formatted: '1 Made Up Row, Red Deer, AB' })
+    const out = await addCompetition(db.session, input({ venue: 'Thistle Hall', address: '1 Made Up Row' }), timing(db, true))
+    expect(asked).toEqual(['Thistle Hall, 1 Made Up Row, Red Deer, AB, Canada'])
+    expect(db.tree['competitions:submissions'].sub1.competition).toMatchObject({ venue: 'Thistle Hall', address: '1 Made Up Row', location: 'Red Deer, AB', lat: 52.27, lng: -113.81, country: 'CA', region: 'AB', locality: 'Red Deer' })
+    expect(out.pin).toBe('on the map at 1 Made Up Row, Red Deer, AB')
+
+    // A venue the app knows is not looked up
+    const known = fakeSession(world())
+    known.session.findPlace = async () => { throw new Error('looked up a known venue') }
+    expect((await addCompetition(known.session, input({ town: 'Calgary, AB', venue: 'TELUS Convention Centre' }), timing(known, true))).pin).toMatch(/already knows/)
+
+    for (const hit of [null, { lat: 1, lng: 2, country: 'US', region: 'MT', locality: 'Red Lodge', formatted: 'Elsewhere' }]) {
+      const none = fakeSession(world())
+      none.session.findPlace = finder(hit)
+      const out2 = await addCompetition(none.session, input({ venue: 'Thistle Hall' }), timing(none, true))
+      expect(none.tree['competitions:submissions'].sub1.competition).toEqual({ name: 'Prairie Spring Championships', date: '2027-03-06', venue: 'Thistle Hall', location: 'Red Deer, AB', country: 'CA' })
+      expect(out2.pin).toMatch(/^missing/)
+    }
+    const down = fakeSession(world())
+    down.session.findPlace = async () => { throw new Error('down') }
+    expect((await addCompetition(down.session, input(), timing(down, true))).pin).toMatch(/^missing/)
+  })
+
   it('links the next day of the same event to the submission just sent', async () => {
     const db = fakeSession(world())
     await addCompetition(db.session, input({ sameWeekendAs: 'prevSub' }), timing(db, true))
