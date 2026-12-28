@@ -7,7 +7,7 @@ import {
   type Plan,
 } from '../../../shared/plans';
 import { CALLBACKS, isPlaceholderId, OVERALL, parsePlacings, type Entry, type Placings } from '../../../shared/placings';
-import { throwAll, ToolError } from './errors';
+import { andList, throwAll, ToolError } from './errors';
 import { find, items, labelOf, list, trim, Work } from './write';
 import { danceFits, fold, pickDance } from './view';
 
@@ -45,8 +45,15 @@ type Dancer = { id: string; number: string; label: string; groupId: string };
 
 const MAX_REVERSE = 20;
 
-/** What to do when results arrive before the entries */
-export const NO_ENTRIES = 'Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.';
+/** Results that arrive before the entries: said once for every age group it is true of, with what to do */
+class NoEntries extends ToolError {
+  constructor(readonly scope: string) {
+    super(noEntries([scope]));
+  }
+}
+const noEntries = (scopes: string[]) =>
+  `${andList(scopes)} ${scopes.length === 1 ? 'has' : 'have'} no entries yet, so nobody can be placed. `
+  + 'Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.';
 
 /** The dancers a row may place: an age group's, or those of the age groups a trophy event is open to */
 function candidates(work: Work, scope: { kind: 'group' | 'trophyEvent'; id: string }): Dancer[] {
@@ -94,7 +101,7 @@ function resolve(work: Work, given: Given, cands: Dancer[], scope: string, stand
       + 'Give the entry id (get_dancers) instead.',
     );
   }
-  if (!cands.length) throw new ToolError(`${scope} has no entries yet, so nobody can be placed. ${NO_ENTRIES}`);
+  if (!cands.length) throw new NoEntries(scope);
   const sample = cands.slice(0, 12).map((d) => d.number).join(', ');
   throw new ToolError(`${g} is not an entry in ${scope} (${what}). The numbers there are ${sample}${cands.length > 12 ? ` and ${cands.length - 12} more` : ''}.`);
 }
@@ -258,16 +265,20 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
   // (A row whose callbacks did not go in is left out: checked against the old callbacks, it would say the wrong thing)
   const whose = (index: number) => fold(rows[index].ageGroup ?? rows[index].trophyEvent ?? '');
   const noCallbacks = new Set<string>();
+  const empty: string[] = [];
   for (const index of sorted) {
     if (noCallbacks.has(whose(index))) continue;
     try {
       each(index);
     } catch (error) {
       if (!(error instanceof ToolError)) throw error;
-      if (!problems.includes(error.message)) problems.push(error.message);
+      if (error instanceof NoEntries) {
+        if (!empty.includes(error.scope)) empty.push(error.scope);
+      } else if (!problems.includes(error.message)) problems.push(error.message);
       if (rows[index].row.trim().toLowerCase() === CALLBACKS) noCallbacks.add(whose(index));
     }
   }
+  if (empty.length) problems.unshift(noEntries(empty));
   throwAll(problems);
   return { said, targets };
 }

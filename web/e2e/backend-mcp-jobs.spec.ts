@@ -196,11 +196,16 @@ test('dances: steps typed into a name and a second spelling are saved as given, 
   const out = await call('save_dances', { dances: [{ name: 'Lilt (4)' }, { name: 'Seann Tribuhas', steps: '3&1' }, { name: 'Hornpipe', steps: '4' }] })
   expect(out.isError, out.text).toBe(false)
   expect(out.data.warnings).toEqual([
-    '“Lilt (4)” has its steps in its name. To fix, save it with name “Lilt” and steps “4”.',
     '“Seann Tribuhas (3&1)” looks like the same dance as “Seann Triubhas (3&1)”. If it is, keep one and remove the other.',
+    '“Lilt (4)” has its steps in its name. To fix, save it with the steps apart: name “Lilt”, steps “4”.',
   ])
   expect(out.data.created.map((c: Json) => c.name)).toEqual(['Lilt (4)', 'Seann Tribuhas (3&1)', 'Hornpipe (4)'])
   expect((await call('undo_change', { change: out.data.change })).isError).toBe(false)
+
+  // Several are said in one sentence
+  const more = await call('save_dances', { dances: [{ name: 'Flora (4)' }, { name: 'Laddie (4)' }] })
+  expect(more.data.warnings).toEqual(['2 dances have their steps in their names (“Flora (4)”, “Laddie (4)”). To fix, save each with the steps apart: name “Flora”, steps “4”.'])
+  expect((await call('undo_change', { change: more.data.change })).isError).toBe(false)
 })
 
 test('schedule grid: a dance under another spelling is found, and names that match nothing are all said at once', async () => {
@@ -266,8 +271,12 @@ test('results sheet: an age group with no entries says the entries go in first',
   const added = await call('save_dances', { ageGroups: [{ category: 'Premier', name: '21 & Over' }] })
   const empty = added.data.created[0].id
   const on = await call('save_dances', { dances: [{ id: comp.dances[0].id, ageGroups: 'all' }] })
+  const second = (await call('save_dances', { ageGroups: [{ category: 'Premier', name: '30 & Over' }] })).data
   const out = await call('save_results', { rows: [{ ageGroup: empty, row: 'callbacks', numbers: ['501', '502'] }, { ageGroup: empty, row: 'Highland Fling', numbers: ['501'] }] })
   expect(out.isError).toBe(true)
+  const both = await call('save_results', { rows: [{ ageGroup: empty, row: 'callbacks', numbers: ['501'] }, { ageGroup: second.created[0].id, row: 'callbacks', numbers: ['601'] }] })
+  expect(both.text).toMatch(/^Premier 21 & Over and Premier 30 & Over have no entries yet, so nobody can be placed\. Entries go in first/)
+  expect((await call('undo_change', { change: second.change })).isError).toBe(false)
   expect(out.text).toBe('Premier 21 & Over has no entries yet, so nobody can be placed. Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.')
   for (const change of [on, added]) expect((await call('undo_change', { change: change.data.change })).isError).toBe(false)
 })

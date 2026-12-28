@@ -9,3 +9,6 @@ export function throwAll(problems: string[]): void {
   if (problems.length > 8) shown.push(`- and ${problems.length - 8} more`);
   throw new ToolError(`${problems.length} things to fix:\n${shown.join('\n')}`);
 }
+
+/** “A”, “A and B”, “A, B, and C” */
+export const andList = (names: string[]) => (names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names.at(-1)}`);
