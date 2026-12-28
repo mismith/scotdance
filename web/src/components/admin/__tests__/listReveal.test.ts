@@ -20,8 +20,9 @@ async function open() {
     }),
   )
   app.mount('#app')
-  // (Past the wait for the page to land.)
+  // (Past the wait for the page to land, and the frame after it.)
   for (let i = 0; i < 4; i++) await nextTick()
+  await vi.advanceTimersByTimeAsync(100)
   return () => document.querySelector('[aria-hidden]')
 }
 

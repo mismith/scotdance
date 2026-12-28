@@ -12,6 +12,13 @@ export function importLanded() {
   landed = true
 }
 
+/** The next frame (or 100 ms, where frames are held back: a hidden tab). */
+const frame = () =>
+  new Promise<void>((done) => {
+    requestAnimationFrame(() => done())
+    setTimeout(done, 100)
+  })
+
 /** `root`: the list editor's `$el` (the start of a fragment), or any element the list (`.sort-target`) is in. */
 export function useImportReveal(root: () => Node | null | undefined) {
   const { play } = useReveal()
@@ -32,6 +39,8 @@ export function useImportReveal(root: () => Node | null | undefined) {
     hold = list.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'both' })
     try {
       await whenLanded()
+      // The page's own scroll back to the top is heard a frame later: let it pass, or it would count as a skip.
+      await frame()
       if (!hold || !list.isConnected) return
       const r = column.getBoundingClientRect()
       const top = Math.max(r.top, 0)
