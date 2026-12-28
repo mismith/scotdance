@@ -55,7 +55,7 @@ const detail = computed(() => {
 
 <template>
   <div class="mx-auto max-w-3xl space-y-8 p-4 pb-[calc(2rem+var(--safe-bottom))]">
-    <DemoWelcome v-if="demo && !demoWelcomed" />
+    <DemoWelcome v-if="demo && !demoWelcomed" :results-to="action('results').to" />
     <header class="space-y-1">
       <h1 class="text-display">{{ c?.name || 'Untitled competition' }}</h1>
       <p class="text-muted-foreground text-callout font-medium">{{ c?.date ? formatLongDate(c.date) : 'No date yet' }}</p>

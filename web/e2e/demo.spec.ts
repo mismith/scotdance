@@ -230,6 +230,15 @@ test('the first time, a welcome says what to try and where to get help', { tag: 
   await expect(welcome).toHaveCount(0)
   await expect(note(page)).toBeVisible()
 
+  // Trying one of its three things puts it away too.
+  await page.evaluate(() => localStorage.removeItem('demo:welcomed'))
+  await page.goto('/demo')
+  await welcome.getByRole('link', { name: 'Add a dancer' }).click()
+  await expect(page).toHaveURL(/\/manage\/dancers$/)
+  await page.goto('/demo')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(welcome).toHaveCount(0)
+
   // Then it's done with on this device, starting again included.
   await note(page).getByRole('button', { name: 'Start again' }).click()
   await page.locator('dialog[open]').getByRole('button', { name: 'Start again' }).click()

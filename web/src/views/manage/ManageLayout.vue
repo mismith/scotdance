@@ -174,8 +174,13 @@ const sectionTitle = provideSectionTitle()
 
     <div class="flex flex-1 pt-(--chrome-top) md:min-h-0 md:overflow-hidden">
       <div class="flex min-w-0 flex-1 flex-col">
-        <!-- (The front page has its welcome instead, until that's been read.) -->
-        <DemoNote v-if="demo && access !== 'signed-out'" v-show="demoWelcomed || !isHome" class="mx-4 mt-3 shrink-0" />
+        <!-- (The front page has its welcome instead, until that's been read. There it
+             lines up with the page's own column.) -->
+        <DemoNote
+          v-if="demo && access !== 'signed-out'"
+          v-show="demoWelcomed || !isHome"
+          :class="['mt-2 shrink-0', isHome ? 'mx-auto w-full max-w-3xl px-4' : 'mx-4']"
+        />
         <main class="min-h-0 min-w-0 flex-1 md:overflow-y-auto">
           <div v-if="access === 'checking'" class="mx-auto max-w-3xl space-y-4 p-4" aria-busy="true">
             <span class="sr-only">Loading…</span>

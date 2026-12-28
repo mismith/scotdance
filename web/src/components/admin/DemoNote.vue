@@ -43,16 +43,20 @@ async function restart() {
 </script>
 
 <template>
-  <!-- With no room for a whole sentence beside it (big text), Start again goes underneath. -->
-  <div role="note" class="bg-demo-fill flex min-h-12 text-white flex-wrap items-center gap-x-3 rounded-2xl py-1.5 pr-2 pl-4 text-sm">
-    <div class="flex min-w-0 flex-1 basis-[11.5rem] items-center gap-3">
-      <FlaskConical class="size-5 shrink-0" aria-hidden="true" />
-      <!-- It wraps between the sentences, not inside one. -->
-      <p class="min-w-0 flex-1">
-        <span class="inline-block"><span class="font-semibold">Demo:</span> change anything.</span>{{ ' ' }}
-        <span class="inline-block">Only you can see it.</span>
-      </p>
+  <!-- On the page itself, ruled off with the demo's squiggle (DemoOnly). With no
+       room for a whole sentence beside it (big text), Start again goes underneath. -->
+  <div role="note" class="text-sm">
+    <div class="flex min-h-11 flex-wrap items-center gap-x-3">
+      <div class="flex min-w-0 flex-1 basis-[11.5rem] items-center gap-3">
+        <FlaskConical class="text-demo size-5 shrink-0" aria-hidden="true" />
+        <!-- It wraps between the sentences, not inside one. -->
+        <p class="min-w-0 flex-1">
+          <span class="inline-block"><span class="font-semibold">Demo:</span> change anything.</span>{{ ' ' }}
+          <span class="inline-block">Only you can see it.</span>
+        </p>
+      </div>
+      <button type="button" class="press text-demo -mr-3 ml-auto min-h-11 shrink-0 rounded-full px-3 font-semibold" @click="restart">Start again</button>
     </div>
-    <button type="button" class="press ml-auto min-h-11 shrink-0 rounded-full px-3 font-semibold" @click="restart">Start again</button>
+    <span aria-hidden="true" class="rule-demo block" />
   </div>
 </template>

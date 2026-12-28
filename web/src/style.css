@@ -636,6 +636,13 @@ html:not([data-native])::before {
     background-repeat: no-repeat;
   }
 }
+/* The demo's squiggle as a rule: under its strip and its welcome (DemoNote,
+   DemoWelcome), the line its own words are underlined with (DemoOnly). */
+@utility rule-demo {
+  height: 5px;
+  background-color: var(--demo);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='5'%3E%3Cpath d='M0 2.5Q2.5-.5 5 2.5T10 2.5' fill='none' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x left center / 10px 5px;
+}
 /* A secondary button: a quiet fill and no rim, so it never looks like a card
    (cards are lit glass with a rim; buttons are filled capsules). */
 @utility button-fill {
