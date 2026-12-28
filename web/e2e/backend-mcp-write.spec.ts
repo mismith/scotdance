@@ -60,7 +60,8 @@ test('update_competition changes the details, logs one change, and undo_change p
   const out = await call('update_competition', { competition: mine.id, name: 'Renamed Games', venue: 'The Arena', description: 'Two days of dancing.', links: [{ label: 'Program', url: 'example.com/program' }] })
   expect(out.isError, out.text).toBe(false)
   expect(out.data.change).toBeTruthy()
-  expect(out.data.warnings?.[0]).toMatch(/map pin/)
+  // The venue changed, so the pin is looked up again from the venue, address and town
+  expect(out.data.summary).toMatch(/moved the map pin/)
   const now = await dbGet<Json>(info())
   expect([now.name, now.venue, now.description]).toEqual(['Renamed Games', 'The Arena', 'Two days of dancing.'])
   expect(Object.values(now.links as Json)[0]).toMatchObject({ name: 'Program', url: 'example.com/program' })
@@ -75,6 +76,7 @@ test('update_competition changes the details, logs one change, and undo_change p
   expect(undone.isError, undone.text).toBe(false)
   const after = await dbGet<Json>(info())
   expect([after.name, after.venue, after.description, after.links ?? null]).toEqual([before.name, before.venue, before.description ?? null, null])
+  expect([after.lat, after.lng]).toEqual([before.lat, before.lng])
   const again = await call('undo_change', { competition: mine.id, change: out.data.change })
   expect(again.text).toMatch(/already been undone/)
   const marked = (await log())![out.data.change]

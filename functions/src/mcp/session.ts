@@ -1,6 +1,7 @@
 import { runtime } from '../oauth/runtime';
 import { emulated, endpoints, site } from './config';
 import type { Access } from './types';
+import type { PlaceFinder } from '../utility/geocode';
 
 /**
  * Acting as the person (ADR 0018): never the Admin SDK for their data. The Admin SDK only mints a custom token for
@@ -31,6 +32,8 @@ export interface Deps {
    * the person but never with a system admin's rights (the token says `via: 'mcp'`).
    */
   createOrganisation?: CallableHandler;
+  /** Looks a venue up from its words, to put it on the map (undefined where the server was not given one) */
+  findPlace?: PlaceFinder;
 }
 
 export type Query = Record<string, string | number | boolean>;
@@ -54,6 +57,8 @@ export interface Session {
   remove(path: string): Promise<void>;
   /** Make an organisation, as `createOrganisation` does for the person (undefined where the server was not given it) */
   createOrganisation?(data: Record<string, unknown>): Promise<{ organisationId: string }>;
+  /** Look a venue up from its words (undefined where the server was not given a way to) */
+  findPlace?: PlaceFinder;
 }
 
 interface Entry {
@@ -134,5 +139,6 @@ export function sessionFor(deps: Deps, access: Access): Session {
     createOrganisation: deps.createOrganisation
       ? async (data) => (await deps.createOrganisation!(data, { auth: { uid: access.uid, token: { via: 'mcp' } } })) as { organisationId: string }
       : undefined,
+    findPlace: deps.findPlace,
   };
 }

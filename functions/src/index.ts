@@ -24,6 +24,7 @@ import * as Namesakes from './namesakes';
 import * as OnNow from './onNow';
 import { getOnSearchAll } from './search';
 import { runBackfillCoords } from './backfillCoords';
+import { emulatorPlaceFinder, placeFinder } from './utility/geocode';
 import { getOnFindStrayDancers } from './strayDancers';
 import { getOnFindCombinedNames } from './combinedNames';
 import { getOnFindCapitals } from './capitals';
@@ -188,8 +189,14 @@ export const unlinkTool = https().onCall(getOnUnlinkTool(
 // rules, never the Admin SDK (mcp/session.ts).
 oauthRuntime.store = rtdbStore(appConfig.db);
 let mcpHandler: ReturnType<typeof mcpApp> | undefined;
-export const mcp = request({ timeoutSeconds: 60, memory: '512MiB', labels: { 'signed-out': 'allowed' } }).onRequest((req, res) => {
-  mcpHandler ??= mcpApp({ auth: getAuth(app), env, createOrganisation: Organisations.getOnCreate(appConfig.db) });
+export const mcp = request({ timeoutSeconds: 60, memory: '512MiB', secrets: [geocodingApiKey], labels: { 'signed-out': 'allowed' } }).onRequest((req, res) => {
+  mcpHandler ??= mcpApp({
+    auth: getAuth(app),
+    env,
+    createOrganisation: Organisations.getOnCreate(appConfig.db),
+    // update_competition puts a venue on the map from its words; the emulators never ask Google
+    findPlace: isEmulator() ? emulatorPlaceFinder : placeFinder(() => geocodingApiKey.value()),
+  });
   mcpHandler(req, res);
 });
 // The /connect page's callables: what an assistant asked for, allow or refuse it, and disconnect one.

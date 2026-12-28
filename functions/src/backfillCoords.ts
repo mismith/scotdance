@@ -1,5 +1,6 @@
  
 import type { Reference } from 'firebase-admin/database';
+import { geocode } from './utility/geocode';
 
 interface Competition {
   name?: string;
@@ -11,22 +12,6 @@ interface Competition {
   country?: string;
   region?: string;
   locality?: string;
-}
-
-interface GeocodeHit {
-  lat: number;
-  lng: number;
-  country: string | null;
-  region: string | null;
-  locality: string | null;
-}
-
-interface GeocodeResponse {
-  status: string;
-  results: Array<{
-    geometry: { location: { lat: number; lng: number } };
-    address_components: Array<{ short_name: string; types: string[] }>;
-  }>;
 }
 
 export interface BackfillSummary {
@@ -46,35 +31,6 @@ export interface BackfillSummary {
     region: string | null;
     locality: string | null;
   }>;
-}
-
-// `address=…` finds a place from its words; `latlng=…` names the place at a
-// map position.
-async function geocode(query: string, apiKey: string): Promise<GeocodeHit | null> {
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?${query}&key=${apiKey}`;
-  const res = await fetch(url);
-  if (!res.ok) {
-    console.error(`HTTP ${res.status} for "${query}"`);
-    return null;
-  }
-  const body = (await res.json()) as GeocodeResponse;
-  if (body.status !== 'OK' || body.results.length === 0) {
-    console.warn(`no result for "${query}" (status=${body.status})`);
-    return null;
-  }
-  const hit = body.results[0];
-  const findComp = (type: string) => hit.address_components.find((c) => c.types.includes(type));
-  const countryComp = findComp('country');
-  const regionComp = findComp('administrative_area_level_1');
-  // UK addresses have a postal town instead (Manage's venue search does the same).
-  const localityComp = findComp('locality') ?? findComp('postal_town');
-  return {
-    lat: hit.geometry.location.lat,
-    lng: hit.geometry.location.lng,
-    country: countryComp ? countryComp.short_name : null,
-    region: regionComp ? regionComp.short_name : null,
-    locality: localityComp ? localityComp.short_name : null,
-  };
 }
 
 function buildQuery(c: Competition): string {

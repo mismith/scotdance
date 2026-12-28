@@ -11,6 +11,7 @@ import {
   planDances,
   planDancers,
   planDetails,
+  planPin,
   planRemoval,
   planStaff,
   planVisibility,
@@ -20,6 +21,7 @@ import {
   Work,
   WRITE_PARTS,
   type Done,
+  type Loaded,
 } from './write';
 import { ToolError } from './errors';
 import { resultsOf } from '../../../shared/plans';
@@ -64,13 +66,13 @@ async function change(
   competitionId: string,
   tool: string,
   sections: readonly string[],
-  plan: (work: Work) => string[],
+  plan: (work: Work, loaded: Loaded) => string[] | Promise<string[]>,
   allowSameName = false,
 ): Promise<Json> {
   const loaded = await loadState(session, competitionId, sections);
   const work = new Work(loaded.state);
   work.allowSameName = allowSameName;
-  const said = plan(work);
+  const said = await plan(work, loaded);
   return answer(await finish(session, competitionId, tool, loaded, work, say(said, 'Nothing to change.')));
 }
 
@@ -107,8 +109,10 @@ const tools = [
     description:
       'Change the name, date, venue, space, address, town, description, registration link and dates, and the links and files '
       + 'shown on the competition page. Only what you pass changes. Dates are YYYY-MM-DD; registration times YYYY-MM-DDTHH:mm. '
-      + 'Text is saved exactly as given. It cannot move the map pin (that needs the venue search in the app): when the place '
-      + 'changes, the result says so. Parts shared from a primary competition cannot be changed here. Changes are live at once.',
+      + 'Text is saved exactly as given. When the venue, address or town changes, the map pin is looked up from the street address and '
+      + 'town: the result says where it went, or that it could not be placed, so say that to the organiser. Parts shared from a primary '
+      + 'competition cannot be changed here, nor the registration link and dates of one that takes its entries through ScotDance Entries. '
+      + 'Changes are live at once.',
     input: {
       competition,
       name: z.string().optional().describe('The competition’s name'),
@@ -128,7 +132,10 @@ const tools = [
       removeLinks: z.array(z.string()).optional().describe('Ids of links to remove'),
     },
     annotations: { ...WRITE, idempotentHint: true },
-    run: ({ competition: c, ...input }, session) => change(session, c, 'update_competition', [], (work) => planDetails(work, input)),
+    run: ({ competition: c, ...input }, session) => change(session, c, 'update_competition', [], async (work, loaded) => [
+      ...planDetails(work, input),
+      ...(await planPin(work, loaded.state.info, input, session.findPlace)),
+    ]),
   }),
   defineTool({
     name: 'set_visibility',

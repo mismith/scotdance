@@ -20,6 +20,7 @@ import {
   planSetLinkUrl,
   planSetNotChampionship,
   planSetTrophyEventGroup,
+  planSetVenue,
   tabHasContent,
   dancerRecord,
   titleOf,
@@ -35,6 +36,7 @@ import { ToolError } from './errors';
 import { pushId } from './ids';
 import { assertManages, loadParts, readLinkLocks, type Part } from './read';
 import type { Session } from './session';
+import type { PlaceFinder } from '../utility/geocode';
 import { fold, pick, SYNC_PARTS } from './view';
 
 type Rec = Record<string, unknown>;
@@ -153,7 +155,12 @@ export function lockGuard(competition: string, locks: Loaded['locks']) {
     const info = `competitions/${competition}/`;
     if (path.startsWith(info)) part = FIELD_PART[path.slice(info.length).split('/')[0]];
     else if (path.startsWith(`competitions:data/${competition}/staff`)) part = 'staff';
-    if (part === 'registration' && locks.entries) return 'Registration is managed in Entries. Change its link and dates there.';
+    if (part === 'registration' && locks.entries) {
+      return (
+        'Registration is managed in Entries: this competition takes its entries through ScotDance Entries, which sets the registration link and dates here. '
+        + 'Change them in Entries (entries.scotdance.app) and they follow. Nothing was changed: send the rest again without the registration link and dates.'
+      );
+    }
     if (!part || !locks.sync[part]) return null;
     return (
       `The ${SYNC_PARTS[part] ?? part} of this competition is shared from ${locks.primary}, so it can only be changed there. `
@@ -283,15 +290,38 @@ export function planDetails(work: Work, input: DetailsInput): string[] {
     said.push(`removed link ${have.name || have.url}`);
   }
 
-  // The map pin comes from a place search in the app, which this can't do: say so when the place moves
-  const moved = ['venue', 'address', 'location'].some((k) => input[k as keyof DetailsInput] !== undefined);
-  const info = work.state.info as Rec | undefined;
-  if (moved && Number.isFinite(info?.lat) && Number.isFinite(info?.lng)) {
-    work.warnings.push(
-      'The map pin was not moved: it still marks the earlier place. Open Details in the app and choose the venue from the suggestions to move it.',
-    );
-  }
   return said;
+}
+
+const PLACE_WORDS = ['venue', 'address', 'location'] as const;
+const hasPin = (info: Rec | undefined) => Number.isFinite(info?.lat) && Number.isFinite(info?.lng);
+
+/**
+ * The map pin follows the place. In the app it comes from the venue picked in a place search; here the venue,
+ * address and town are looked up as words, and the reply says where the pin went so a wrong one is noticed. A venue's
+ * name alone is too little to look up. When nothing is found the pin stays, and the reply says so.
+ */
+export async function planPin(work: Work, before: RawInfo | null | undefined, input: DetailsInput, find?: PlaceFinder): Promise<string[]> {
+  if (!PLACE_WORDS.some((k) => input[k] !== undefined)) return [];
+  const was = (before ?? {}) as Rec;
+  const now = (work.state.info ?? {}) as Rec;
+  const moved = PLACE_WORDS.some((k) => trim(was[k]) !== trim(now[k]));
+  if (!moved && hasPin(was)) return [];
+
+  const [venue, address, town] = PLACE_WORDS.map((k) => trim(now[k]));
+  const words = address || town ? [venue, address, town].filter(Boolean).join(', ') : '';
+  const hit = words && find ? await find(words).catch(() => null) : null;
+  if (hit) {
+    const { lat, lng, country, region, locality } = hit;
+    work.apply(planSetVenue({ lat, lng, country, region, locality }));
+    return [`${hasPin(was) ? 'moved the map pin to' : 'put it on the map at'} ${hit.formatted ?? words}`];
+  }
+  work.warnings.push(
+    hasPin(was)
+      ? 'The map pin was not moved: it still marks the earlier place. Give the street address and town to move it, or open Details in the app and choose the venue from the suggestions.'
+      : 'It is not on the map yet. Give the street address and town to put it there, or open Details in the app and choose the venue from the suggestions.',
+  );
+  return [];
 }
 
 // ---------- set_visibility

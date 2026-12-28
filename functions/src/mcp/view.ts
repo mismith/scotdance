@@ -193,10 +193,17 @@ export function competitionSummary(ctx: CompetitionContext, parts: Parts): Json 
     space: str(info.space),
     address: str(info.address),
     place: [str(info.locality), str(info.region), str(info.country)].filter(Boolean).join(', ') || str(info.location),
+    onMap: Number.isFinite(info.lat) && Number.isFinite(info.lng),
     description: clip(str(info.description)),
     listed: info.listed === true,
     published: info.published === true,
-    registration: { url: str(info.registrationURL), opens: isoDate(info.registrationStart), closes: isoDate(info.registrationEnd) },
+    registration: {
+      url: str(info.registrationURL),
+      opens: isoDate(info.registrationStart),
+      closes: isoDate(info.registrationEnd),
+      // Its link and dates are set in ScotDance Entries (ADR 0019), and can't be changed here
+      managedIn: info.entriesRegistration ? 'ScotDance Entries' : undefined,
+    },
     links,
     organisations: Object.keys(rec(info.organisations)).map((id) => ({ id, name: ctx.organisations[id] ?? null })),
     resultsTabHidden: parts.results === false ? true : undefined,

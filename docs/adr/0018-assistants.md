@@ -142,8 +142,18 @@ the organiser says they really are two. The others have no override.
 - A removal that would delete judges' sheets (their files go with them, for good) is refused: it can't be undone,
   so it is done in the app. Hiding the Schedule or Results tab deletes what is in it; `set_visibility` refuses
   unless `deleteContent: true`, which the server instructions say to pass only after the organiser agrees.
-- `update_competition` doesn't move the map pin: the app looks the venue up in the browser with Google Places. When
-  the venue, address or town changes and there is a pin, the result warns that it still marks the old place.
+- `update_competition` moves the map pin with the place (since 2026-12-27; before, it only warned that the pin was
+  stale). The app gets a pin from the venue picked in a Google Places search in the browser, which an assistant can't
+  do, so the server looks the venue, address and town up as words with the Geocoding API (`utility/geocode.ts`, the
+  key `backfillCoords` uses) and writes `lat`, `lng`, `country`, `region` and `locality` in the same change, so undo
+  takes them back. The text stays as given. The summary says where the pin went, so a wrong one is noticed. A venue's
+  name alone is not looked up; when nothing is found the pin stays and the result warns. The emulators use a stand-in
+  and never ask Google.
+- The registration link and dates of a competition that takes its entries through ScotDance Entries (ADR 0019) are
+  refused, as the database rules refuse them: Entries sets them. The refusal says to change them in Entries, and
+  `get_competition` shows `registration.managedIn`. On any other competition they are set like the form's fields.
+- `npm run e2e:mcp` (in `web/`) runs the paper jobs (`e2e/backend-mcp-jobs.spec.ts`: info sheet, schedule grid,
+  results sheet) on emulators of their own (`firebase.evals.json`, ports 80 up), with made-up data.
 - Publishing alerts followers and makes names public, so `set_visibility` is not read-only and not idempotent, and
   the instructions say to confirm with the organiser before publishing, unlisting, removing, or hiding a tab.
 

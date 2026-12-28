@@ -29,7 +29,8 @@ const tools = [
     name: 'get_competition',
     title: 'Get a competition',
     description:
-      'One competition in full: name, date, venue, description, links, organisations, whether it is listed and published, '
+      'One competition in full: name, date, venue (and whether it is on the map), description, registration link and dates '
+      + '(and whether ScotDance Entries manages them), links, organisations, whether it is listed and published, '
       + 'whether its schedule and results tabs are hidden, how many of each thing it has (age groups, dances, entries, '
       + 'staff, schedule days, results entered), and if it is linked to others which parts follow the primary (and so '
       + 'cannot be changed here). Also today’s date.',

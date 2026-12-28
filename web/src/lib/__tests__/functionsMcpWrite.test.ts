@@ -230,10 +230,13 @@ describe('update_competition', () => {
 
   test('changes only what is given, as given, and says the map pin did not move', async () => {
     const db = fakeSession(competition())
-    const out = await call(db.session, 'update_competition', { competition: 'c1', name: '  Spring Games 2026 ', venue: 'The Arena', registrationUrl: 'example.com/register', registrationOpens: '2026-01-05T09:00', links: [{ label: 'Program', url: 'https://example.com/p.pdf' }] })
+    // A venue's name alone is too little to look up
+    db.session.findPlace = async () => assert.fail('looked up a name alone')
+    const out = await call(db.session, 'update_competition', { competition: 'c1', name: '  Spring Games 2026 ', venue: 'The Arena', registrationUrl: 'example.com/register', registrationOpens: '2026-01-05T09:00', registrationCloses: '2026-03-01T23:59', links: [{ label: 'Program', url: 'https://example.com/p.pdf' }] })
     assert.equal(db.tree.competitions.c1.name, 'Spring Games 2026')
     assert.equal(db.tree.competitions.c1.registrationURL, 'example.com/register')
     assert.equal(db.tree.competitions.c1.registrationStart, '2026-01-05T09:00')
+    assert.equal(db.tree.competitions.c1.registrationEnd, '2026-03-01T23:59')
     assert.equal(db.tree.competitions.c1.lat, 51)
     assert.match(out.warnings[0], /map pin was not moved/)
     assert.equal(out.created[0].kind, 'link')
@@ -244,6 +247,54 @@ describe('update_competition', () => {
     await call(db.session, 'undo_change', { competition: 'c1', change: out.change })
     assert.equal(db.tree.competitions.c1.name, 'Spring Games')
     assert.equal(db.tree.competitions.c1.links, undefined)
+  })
+
+  test('the map pin follows the address: looked up from the words, said back, undone with the rest', async () => {
+    const db = fakeSession(competition())
+    const asked: string[] = []
+    db.session.findPlace = async (words) => {
+      asked.push(words)
+      return /nowhere/i.test(words) ? null : { lat: 55.9, lng: -3.2, country: 'GB', region: 'Scotland', locality: 'Edinburgh', formatted: '1 Made Up Row, Edinburgh' }
+    }
+    const out = await call(db.session, 'update_competition', { competition: 'c1', venue: 'Thistle Hall', address: '1 Made Up Row', location: 'Edinburgh' })
+    assert.deepEqual(asked, ['Thistle Hall, 1 Made Up Row, Edinburgh'])
+    const c = db.tree.competitions.c1
+    assert.deepEqual([c.lat, c.lng, c.country, c.region, c.locality], [55.9, -3.2, 'GB', 'Scotland', 'Edinburgh'])
+    assert.match(out.summary, /moved the map pin to 1 Made Up Row, Edinburgh\.$/)
+    assert.equal(out.warnings, undefined)
+    assert.equal(db.updates.length, 1)
+
+    // The same again changes nothing and looks nothing up
+    await call(db.session, 'update_competition', { competition: 'c1', address: '1 Made Up Row' })
+    assert.equal(asked.length, 1)
+
+    // Nothing found (or the look-up failing): the text is saved, the pin stays, and the reply says so
+    const lost = await call(db.session, 'update_competition', { competition: 'c1', address: '9 Nowhere Lane' })
+    assert.equal(db.tree.competitions.c1.address, '9 Nowhere Lane')
+    assert.equal(db.tree.competitions.c1.lat, 55.9)
+    assert.match(lost.warnings[0], /map pin was not moved/)
+    db.session.findPlace = async () => { throw new Error('down') }
+    const down = await call(db.session, 'update_competition', { competition: 'c1', address: '2 Made Up Row' })
+    assert.match(down.warnings[0], /map pin was not moved/)
+
+    await call(db.session, 'undo_change', { competition: 'c1', change: down.change })
+    await call(db.session, 'undo_change', { competition: 'c1', change: lost.change })
+    await call(db.session, 'undo_change', { competition: 'c1', change: out.change })
+    const back = db.tree.competitions.c1
+    assert.deepEqual([back.venue, back.address, back.lat, back.lng, back.country], ['Town Hall', undefined, 51, -114, undefined])
+  })
+
+  test('a competition with no pin gets one, even when the address is already there', async () => {
+    const db = fakeSession(competition())
+    Object.assign(db.tree.competitions.c1, { lat: null, lng: null, address: '1 Made Up Row', location: 'Edinburgh' })
+    db.session.findPlace = async () => ({ lat: 55.9, lng: -3.2, country: 'GB', region: null, locality: 'Edinburgh', formatted: null })
+    const out = await call(db.session, 'update_competition', { competition: 'c1', address: '1 Made Up Row' })
+    assert.match(out.summary, /put it on the map at Town Hall, 1 Made Up Row, Edinburgh\.$/)
+    assert.equal(db.tree.competitions.c1.lat, 55.9)
+    delete db.session.findPlace
+    Object.assign(db.tree.competitions.c1, { lat: null, lng: null })
+    const none = await call(db.session, 'update_competition', { competition: 'c1', location: 'Leith' })
+    assert.match(none.warnings[0], /not on the map yet/)
   })
 
   test('refuses what the app’s fields refuse', async () => {
