@@ -3,8 +3,8 @@ import { arrive, reduced, sweepBand, useReveal } from '@/lib/reveal'
 import { whenLanded } from '@/lib/pageTransition'
 
 // An import that added dancers: back on the list, the same band of colour as
-// Autofill's (lib/reveal.ts) sweeps down it and the rows settle in as it
-// passes. Only then: never on opening the page, an add or an edit.
+// Autofill's (lib/reveal.ts) sweeps down the page and the rows settle in as
+// it passes. Only then: never on opening the page, an add or an edit.
 
 let landed = false
 /** Call once an import that added dancers is saved, before going back to the list. */
@@ -42,10 +42,12 @@ export function useImportReveal(root: () => Node | null | undefined) {
       // The page's own scroll back to the top is heard a frame later: let it pass, or it would count as a skip.
       await frame()
       if (!hold || !list.isConnected) return
-      const r = column.getBoundingClientRect()
+      // The whole page: the list, and from `md` the pane beside it, under one band.
+      const page = column.parentElement ?? column
+      const r = page.getBoundingClientRect()
       const top = Math.max(r.top, 0)
       const box = new DOMRect(r.left, top, r.width, Math.min(r.bottom, innerHeight) - top)
-      play(column, box, (stage) => {
+      play(page, box, (stage) => {
         const when = sweepBand(stage)
         for (const el of Array.from(list.children)) {
           const row = { el: el as HTMLElement, r: el.getBoundingClientRect() }
