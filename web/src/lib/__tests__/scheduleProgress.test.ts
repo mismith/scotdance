@@ -11,6 +11,15 @@ describe('clockMinutes', () => {
     expect(clockMinutes('13:00')).toBe(780)
     expect(clockMinutes('After lunch')).toBeNull()
   })
+
+  it('reads a time typed without its colon', () => {
+    expect(clockMinutes('845am')).toBe(525)
+    expect(clockMinutes('Premier registration 1215pm')).toBe(735)
+    expect(clockMinutes('1000 AM')).toBe(600)
+    expect(clockMinutes('8am')).toBe(480)
+    expect(clockMinutes('1275pm')).toBeNull()
+    expect(clockMinutes('2027 pm')).toBeNull()
+  })
 })
 
 // Day 1: Morning (8:30 am) with Primary then Beginner, a Ceilidh (no dances);

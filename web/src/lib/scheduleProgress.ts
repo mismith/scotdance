@@ -25,11 +25,12 @@ export interface ScheduleProgress {
   dayOffset: Map<string, number>
 }
 
-/** Minutes after midnight of a time written like "8:30 am", "1 pm" or "13:00". */
+/** Minutes after midnight of a time written like "8:30 am", "1 pm", "845am" or "13:00". */
 export function clockMinutes(text: string | null | undefined): number | null {
   const s = text ?? ''
-  const ampm = s.match(/\b(\d{1,2})(?:[:.](\d{2}))?\s*([ap])\.?\s*m\b/i)
-  if (ampm) {
+  // (The colon is optional before am/pm, as schedules are often typed: "845am", "1215pm")
+  const ampm = s.match(/\b(\d{1,2})(?:[:.]?(\d{2}))?\s*([ap])\.?\s*m\b/i)
+  if (ampm && Number(ampm[1]) >= 1 && Number(ampm[1]) <= 12 && Number(ampm[2] ?? 0) < 60) {
     const h = Number(ampm[1]) % 12
     return (ampm[3].toLowerCase() === 'p' ? h + 12 : h) * 60 + Number(ampm[2] ?? 0)
   }
