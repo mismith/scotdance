@@ -36,6 +36,7 @@ import { ToolError } from './errors';
 import { pushId } from './ids';
 import { assertManages, loadParts, readLinkLocks, type Part } from './read';
 import type { Session } from './session';
+import { placeWords } from '../place';
 import type { PlaceFinder } from '../utility/geocode';
 import { fold, pick, SYNC_PARTS } from './view';
 
@@ -295,11 +296,6 @@ export function planDetails(work: Work, input: DetailsInput): string[] {
 
 const PLACE_WORDS = ['venue', 'address', 'location'] as const;
 const hasPin = (info: Rec | undefined) => Number.isFinite(info?.lat) && Number.isFinite(info?.lng);
-
-/** What to look a place up by: a venue's name alone is too little, so nothing without an address or a town */
-export const placeWords = (venue?: string, address?: string, town?: string, country?: string) => (
-  address || town ? [venue, address, town, country].filter(Boolean).join(', ') : ''
-);
 
 /**
  * The map pin follows the place. In the app it comes from the venue picked in a place search; here the venue,

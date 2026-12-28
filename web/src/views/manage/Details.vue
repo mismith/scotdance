@@ -44,8 +44,9 @@ import { uploadLinkFile } from '@/lib/admin/upload'
 import { grow, shrink } from '@/lib/admin/motion'
 import { formatDateTime, formatExternalURL, formatHumanURL, parseDate } from '@/lib/format'
 import { registrationNote, registrationToSave } from '@/lib/registration'
-import { planAddLink, planAddOrganisation, planRemoveLink, planRemoveOrganisation, planSetDetail, planListed, planPublished, planSetLinkName, planSetLinkUrl, planSetVenue } from '@shared/plans/details'
+import { planAddLink, planAddOrganisation, planRemoveLink, planRemoveOrganisation, planSetDetail, planListed, planPublished, planSetLinkName, planSetLinkUrl, planSetPlaceDetail, planSetVenue } from '@shared/plans/details'
 import { placesAvailable, type VenueFields } from '@/lib/maps'
+import { findPlace } from '@/lib/admin/place'
 
 const m = useManagedCompetition()
 const router = useRouter()
@@ -83,6 +84,29 @@ const FIELD_NAMES: Record<string, string> = {
 // and nothing that needs the server.
 const demo = computed(() => m.competitionId.value === DEMO_ID)
 const save = (key: string) => (v: string | null) => m.writePlan(planSetDetail(key, v, FIELD_NAMES[key] ?? key))
+
+// The venue, address, or town typed over: the map pin follows, looked up from
+// the three together and saved with what was typed. When it can't be found
+// the pin stays where it was, and they're told. The look-up takes a moment:
+// a venue picked meanwhile wins, and of two boxes typed in a row the later
+// one places the pin, from both.
+type PlaceKey = 'venue' | 'address' | 'location'
+const typing: Partial<Record<PlaceKey, string | null>> = {}
+let placeTurn = 0
+let pickedTurn = 0
+const savePlace = (key: PlaceKey) => async (v: string | null) => {
+  const mine = ++placeTurn
+  typing[key] = v
+  const { venue, address, location, lat, lng } = c.value
+  const place = demo.value ? null : await findPlace(m.competitionId.value, { venue, address, location, ...typing }, key)
+  if (typing[key] === v) delete typing[key]
+  if (pickedTurn > mine) return
+  const latest = mine === placeTurn
+  await m.writePlan(planSetPlaceDetail(key, v, FIELD_NAMES[key] ?? key, latest ? place : null))
+  if (latest && !place && !demo.value && Number.isFinite(lat) && Number.isFinite(lng)) {
+    toast('Couldn’t find that on the map, so the pin hasn’t moved.', { tone: 'error' })
+  }
+}
 
 // The registration number is saved as shown under it while it's typed: in its
 // association's format, or as typed when it isn't one ScotDance.app knows.
@@ -127,6 +151,7 @@ async function useItsVenue() {
 }
 
 async function pickVenue(fields: VenueFields) {
+  pickedTurn = ++placeTurn
   const venue = planSetVenue({ ...fields })
   const message = venue.summary
   try {
@@ -393,8 +418,8 @@ async function deleteCompetition() {
           <MapPreview v-if="Number.isFinite(c.lat) && Number.isFinite(c.lng)" :lat="c.lat!" :lng="c.lng!" class="h-40 rounded-xl" />
         </template>
         <template v-else>
-          <VenueField v-if="placesAvailable && !demo" :model-value="c.venue" :save="save('venue')" @pick="pickVenue" />
-          <TextField v-else :model-value="c.venue" label="Venue name" placeholder="e.g. Telus Convention Centre" :save="save('venue')" />
+          <VenueField v-if="placesAvailable && !demo" :model-value="c.venue" :save="savePlace('venue')" @pick="pickVenue" />
+          <TextField v-else :model-value="c.venue" label="Venue name" placeholder="e.g. Telus Convention Centre" :save="savePlace('venue')" />
           <TextField
             :model-value="c.space"
             label="Space"
@@ -402,13 +427,13 @@ async function deleteCompetition() {
             hint="The hall, theatre, gym, or stage it’s in, if the venue has more than one. The venue name stays the building’s."
             :save="save('space')"
           />
-          <TextField :model-value="c.address" label="Address" placeholder="e.g. 120 9th Ave SE" :save="save('address')" />
+          <TextField :model-value="c.address" label="Address" placeholder="e.g. 120 9th Ave SE" :save="savePlace('address')" />
           <TextField
             :model-value="c.location"
             label="Town or city"
             placeholder="e.g. Calgary, AB"
             hint="Used for “near you” and the map. Include the province or state."
-            :save="save('location')"
+            :save="savePlace('location')"
           />
           <MapPreview
             v-if="Number.isFinite(c.lat) && Number.isFinite(c.lng)"

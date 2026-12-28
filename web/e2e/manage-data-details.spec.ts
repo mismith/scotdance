@@ -69,6 +69,32 @@ test('the basics: name, date, number, description; required ones say so', async 
   expect(errors).toEqual([])
 })
 
+test('where: an address typed over, not picked, moves the map pin; one that can’t be found says so', async ({ page }) => {
+  // (The venue search is Google Places: never from tests. The pin comes from the server, which the emulators stand in for.)
+  await page.route(/googleapis\.com|gstatic\.com\/maps/, (r) => r.abort())
+  await page.goto(details())
+  const hint = page.getByText('Choose the venue from the suggestions to put it on the map.')
+  expect(await dbGet(info('lat'))).toBeNull()
+  await field(page, 'Address').fill('12 Made Up Row')
+  await field(page, 'Address').press('Enter')
+  await expectDb(info('address'), '12 Made Up Row')
+  const first = await dbGet<Record<string, unknown>>(`competitions/${comp.id}`)
+  expect(first).toMatchObject({ venue: 'Spruce Meadows', location: 'Calgary, AB', lat: expect.any(Number), lng: expect.any(Number), country: 'CA', region: 'AB', locality: 'Calgary' })
+  await expect(hint).toHaveCount(0)
+
+  // Another address, another pin; what's typed is saved as typed
+  await field(page, 'Address').fill('40 invented avenue')
+  await field(page, 'Address').press('Enter')
+  await expectDb(info('address'), '40 invented avenue')
+  const second = await dbGet<Record<string, unknown>>(`competitions/${comp.id}`)
+  expect([second.lat, second.lng]).not.toEqual([first.lat, first.lng])
+
+  await field(page, 'Address').fill('9 Nowhere Lane')
+  await field(page, 'Address').press('Enter')
+  await expect(page.getByText('Couldn’t find that on the map, so the pin hasn’t moved.')).toBeVisible()
+  expect(await dbGet(`competitions/${comp.id}`)).toMatchObject({ address: '9 Nowhere Lane', lat: second.lat, lng: second.lng })
+})
+
 test('registration: a link that looks like one, and when it opens and closes', async ({ page }) => {
   await page.goto(details())
   // Folded away until it's used.

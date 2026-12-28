@@ -149,6 +149,14 @@ the organiser says they really are two. The others have no override.
   takes them back. The text stays as given. The summary says where the pin went, so a wrong one is noticed. A venue's
   name alone is not looked up; when nothing is found the pin stays and the result warns. The emulators use a stand-in
   and never ask Google.
+- One way a typed venue gets its pin (`functions/src/place.ts`, since 2026-12-27): a venue the app already knows
+  (same name, same town) keeps its pin, else the words are looked up. The assistants' tools use it, and so do the
+  app's own typed paths: the Add a competition form (the submission trigger adds the pin as it arrives, so the
+  competition is made with it) and Manage › Details (the `findPlace` callable, for someone who manages the
+  competition; the pin is saved in the same change as what was typed, so Undo takes both back, and the map preview
+  shows where it went). An address just typed in Details says where, even at a known venue. What was typed is
+  never changed. Nothing found: no pin (or the old one stays, and Details says so). A venue picked from the place
+  search still brings its own pin.
 - The registration link and dates of a competition that takes its entries through ScotDance Entries (ADR 0019) are
   refused, as the database rules refuse them: Entries sets them. The refusal says to change them in Entries, and
   `get_competition` shows `registration.managedIn`. On any other competition they are set like the form's fields.

@@ -1,3 +1,4 @@
+import { placeOf } from './place';
 import { getPostmark } from './utility/email';
 import { attachUserToCompetition } from './utility/competition';
 import { organisationsForSubmission } from './organisations';
@@ -106,6 +107,26 @@ class Submissions {
     };
   }
 
+  /** The map pin for a submitted competition that came without one, or null */
+  async pinFor(competition) {
+    const c = competition || {};
+    if (Number.isFinite(c.lat) && Number.isFinite(c.lng)) return null;
+    const iso = typeof c.country === 'string' && /^[A-Z]{2}$/.test(c.country) ? c.country : null;
+    const read = async (path: string) => (await this.config.db.child(path).get()).val();
+    try {
+      const placed = await placeOf(read, this.config.findPlace?.(), {
+        venue: c.venue,
+        address: c.address,
+        town: c.location,
+        country: iso ? { iso, name: new Intl.DisplayNames('en', { type: 'region' }).of(iso) } : undefined,
+      });
+      return placed?.pin ?? null;
+    } catch (err) {
+      console.warn('submission pin not found', err instanceof Error ? err.message : err);
+      return null;
+    }
+  }
+
   async handleCreate(snap, ctx) {
 
     const { submissionId } = ctx.params;
@@ -122,10 +143,16 @@ class Submissions {
     // saying why, and both are told as before. (Unless it's been decided or
     // deleted meanwhile.)
     const review = reviewReasons(submission, await this.reviewContext(submissionId, submission));
+    // A venue typed into the form, not picked from its search, has no map pin: it is looked up here (place.ts),
+    // and saved with the check so the competition is made with it. What was typed stays as typed.
+    const pin = await this.pinFor(submission.competition);
     const { committed, snapshot } = await snap.ref.transaction((current) => {
       if (!current) return null;
       if (current.approved || current.rejected) return undefined;
-      return review.length ? { ...current, review } : { ...current, approved: new Date().toISOString(), autoApproved: true };
+      const placed = pin && current.competition && !Number.isFinite(current.competition.lat)
+        ? { ...current, competition: { ...current.competition, ...pin } }
+        : current;
+      return review.length ? { ...placed, review } : { ...placed, approved: new Date().toISOString(), autoApproved: true };
     });
     if (!committed || !snapshot.exists() || !review.length) return;
     // Nothing to go on (no name, date or town: the rules refuse these now, but

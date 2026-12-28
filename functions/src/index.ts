@@ -25,6 +25,7 @@ import * as OnNow from './onNow';
 import { getOnSearchAll } from './search';
 import { runBackfillCoords } from './backfillCoords';
 import { emulatorPlaceFinder, placeFinder } from './utility/geocode';
+import { getOnFindPlace } from './place';
 import { getOnFindStrayDancers } from './strayDancers';
 import { getOnFindCombinedNames } from './combinedNames';
 import { getOnFindCapitals } from './capitals';
@@ -84,7 +85,10 @@ export const competitionInviteCreated = competitionInvites.onCreate;
 export const competitionInviteUpdated = competitionInvites.onUpdate;
 export const competitionInviteDeleted = competitionInvites.onDelete;
 
-const submissions = new Submissions(configDatabase, appConfig);
+// update_competition and add_competition, Add a competition and Manage › Details put a typed venue on the map from
+// its words (place.ts); the emulators never ask Google
+const finder = () => (isEmulator() ? emulatorPlaceFinder : placeFinder(() => geocodingApiKey.value()));
+const submissions = new Submissions(database({ secrets: [runtimeConfig, geocodingApiKey] }), { ...appConfig, findPlace: finder });
 const submissionsHooks = submissions.hook(`/${env}/competitions:submissions`);
 export const competitionSubmissionCreated = submissionsHooks.onCreate;
 export const competitionSubmissionUpdated = submissionsHooks.onUpdate;
@@ -127,6 +131,9 @@ export const competitionDeleted = appConfig.database.ref(`/${env}/competitions/{
 // and triggers that keep the others in step with the primary's staff and
 // details.
 export const linkCompetitions = https().onCall(Links.getOnLink(appConfig.db));
+
+// Manage › Details: where a venue typed (not picked from the search) is, for the map pin (place.ts)
+export const findPlace = https({ secrets: [geocodingApiKey] }).onCall(getOnFindPlace(appConfig.db, finder));
 
 // "Sign in with ScotDance.app" for its tools on other projects (Challenge; toolPass.ts, ADR 0015).
 export const toolPass = https({ secrets: [toolPassPrivateKey] }).onCall(getOnToolPass(passSigningKey, appConfig.db));
@@ -194,8 +201,7 @@ export const mcp = request({ timeoutSeconds: 60, memory: '512MiB', secrets: [geo
     auth: getAuth(app),
     env,
     createOrganisation: Organisations.getOnCreate(appConfig.db),
-    // update_competition puts a venue on the map from its words; the emulators never ask Google
-    findPlace: isEmulator() ? emulatorPlaceFinder : placeFinder(() => geocodingApiKey.value()),
+    findPlace: finder(),
   });
   mcpHandler(req, res);
 });

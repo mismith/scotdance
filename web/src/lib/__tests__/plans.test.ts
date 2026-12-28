@@ -22,6 +22,7 @@ import {
   planPublished,
   planRemoveLink,
   planSetVenue,
+  planSetPlaceDetail,
   tabHasContent,
 } from '@shared/plans/details'
 import {
@@ -530,6 +531,11 @@ describe('details', () => {
       info: { venue: 'Hall', address: '1 Main St' },
       summary: 'Venue set to Hall',
     })
+  })
+  it('a venue, address or town typed over takes its pin with it, and keeps what was typed', () => {
+    const place = { lat: 51, lng: -114, country: 'CA', region: 'AB', locality: 'Calgary' }
+    expect(planSetPlaceDetail('address', ' 1 main st', 'Address', place)).toMatchObject({ info: { address: ' 1 main st', ...place }, summary: 'Address' })
+    expect(planSetPlaceDetail('venue', null, 'Venue', null).info).toEqual({ venue: null })
   })
   it('hiding a tab', () => {
     expect(planHideTab('schedule', true)).toMatchObject({

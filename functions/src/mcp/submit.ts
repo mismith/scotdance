@@ -2,15 +2,14 @@ import { z } from 'zod';
 import { ISO_COUNTRIES, storedCountry, UK_NATIONS } from '../../../shared/countries';
 import { addDays, inCountry, near, sameCompetition } from '../../../shared/knownCompetitions';
 import { tidyRegistration, yearOf } from '../registration';
+import { placeOf } from '../place';
 import { reviewReasons } from '../review';
-import { venueKey } from '../utility/entityConfigs';
 import { emulated, site } from './config';
 import { ToolError } from './errors';
 import { pushId } from './ids';
 import type { Session } from './session';
 import { defineTool, type Json, type Tool } from './toolkit';
 import { isoDate, pick } from './view';
-import { placeWords } from './write';
 
 /**
  * add_competition (ADR 0018): files the same submission the Add a competition form files, as the person, through the
@@ -91,21 +90,6 @@ async function organisationIds(session: Session, given: string[]): Promise<strin
   return [...new Set(given.map((g) => pick(all.map((o) => ({ id: o.id, label: str(o.name) })), g, (o) => o.label, 'organisation').id))];
 }
 
-/** A venue the app already knows (same name, same town): its map position, so the competition joins it as the form does for a known one */
-async function knownPlace(session: Session, venue: string, town: string, country: { iso: string }) {
-  const key = venueKey(venue, null, town);
-  if (!key) return null;
-  const entry = await session.read(`venues:index/${key}`).catch(() => null);
-  const id = typeof entry === 'string' ? entry : str((entry as Rec | null)?.id);
-  if (!id) return null;
-  const v = (await session.read(`venues/${id}`).catch(() => null)) as Rec | null;
-  if (!v || typeof v.lat !== 'number' || typeof v.lng !== 'number') return null;
-  if (v.country && v.country !== country.iso) return null;
-  return Object.fromEntries(
-    Object.entries({ lat: v.lat, lng: v.lng, country: str(v.country) || undefined, region: str(v.region) || undefined, locality: str(v.locality) || undefined }).filter(([, x]) => x !== undefined),
-  );
-}
-
 /** Add a competition: see the module comment */
 export async function addCompetition(session: Session, input: AddCompetitionInput, timing: Partial<Timing> = {}): Promise<Json> {
   const t = { ...REAL, ...timing };
@@ -162,15 +146,9 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
       if (organisations.length) filled.push('organisations');
     }
   }
-  // The map pin: a venue the app knows, else looked up from the venue, address and town as update_competition does
-  // (ADR 0018). A place found in another country is the wrong place.
-  const knownVenue = venue ? await knownPlace(session, venue, town, where) : null;
-  const words = placeWords(venue, address, town, where.name);
-  const found = !knownVenue && session.findPlace ? await session.findPlace(words).catch(() => null) : null;
-  const hit = found && (!found.country || found.country === where.iso) ? found : null;
-  const place = knownVenue ?? (hit && Object.fromEntries(
-    Object.entries({ lat: hit.lat, lng: hit.lng, country: hit.country, region: hit.region, locality: hit.locality }).filter(([, x]) => x != null),
-  ));
+  // The map pin: a venue the app knows, else looked up from the venue, address and town (place.ts)
+  const placed = await placeOf(session.read, session.findPlace, { venue, address, town, country: where });
+  const place = placed?.pin;
 
   const registration = tidyRegistration(input.registrationNumber ?? '', yearOf(date));
   const registrationSaved = registration.value || undefined;
@@ -238,10 +216,10 @@ export async function addCompetition(session: Session, input: AddCompetitionInpu
     ...(registration.unread.length ? { registrationWarning: `The registration number “${registration.unread.join(', ')}” isn’t in a format it knows, so it is saved as typed and will get a look before it is approved.` } : {}),
     ...(input.registrationNumber?.trim() && registrationSaved !== input.registrationNumber.trim() ? { registrationNote: registrationSaved ? `The registration number is saved as ${registrationSaved}.` : 'The registration number was left blank until there is one.' } : {}),
     ...(match ? { matchedListed: { name: str(match.name), source: str(match.source), filledIn: filled } } : {}),
-    pin: knownVenue
+    pin: placed?.known
       ? 'on the map (the venue is one ScotDance.app already knows)'
-      : hit
-        ? `on the map at ${hit.formatted ?? words}`
+      : placed
+        ? `on the map at ${placed.where}`
         : 'missing: the place could not be found from the venue, address and town. Once it is approved, give its street address, or open Details in the app and choose the venue from the suggestions.',
     ...(onTheDay.length && !alike.length ? { alsoThatDay: onTheDay.slice(0, 5).map((c) => `${str(c.name)} (${c.day}, ${str(c.location) || 'no town'})`) } : {}),
   };

@@ -28,6 +28,18 @@ export const planPublished = (on: boolean): Plan =>
     { info: on ? { published: true, listed: true } : { published: false } },
   );
 
+/**
+ * The venue, address or town typed over (not picked from a place search), with where that is when it was found
+ * (`lat`, `lng`, `country`, `region`, `locality`): one change, so the map pin moves with the words and Undo takes
+ * both back. What was typed is saved as typed.
+ */
+export const planSetPlaceDetail = (
+  key: string,
+  value: unknown,
+  label: string,
+  place?: Record<string, unknown> | null,
+): Plan => plan(label, {}, { info: { ...place, [key]: value } });
+
 /** The venue picked from a place search (venue, address, town… as one set). */
 export function planSetVenue(fields: Record<string, unknown>): Plan {
   const f = fields as { venue?: string; address?: string; location?: string };

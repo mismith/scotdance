@@ -184,12 +184,12 @@ describe('a reply that didn’t go out', () => {
 
 // Arriving, as the platform runs it: each write's trigger events in turn
 // (the ones the handlers' own writes cause too), until there are none.
-function arrival() {
+function arrival(findPlace?: (words: string) => Promise<Json>) {
   const rtdb = new FakeRtdb()
   rtdb.patterns = [`${PATH}/{submissionId}`]
   rtdb.write({ 'users/admin-1/displayName': 'Murray Rowan' })
   const database = { ref: () => ({ onCreate: (h: Json) => h, onUpdate: (h: Json) => h }) }
-  const submissions = new Submissions(database, { db: rtdb.ref(), name: 'ScotDance.app', description: 'Highland dancing event tracker', email: 'admin@scotdance.app', url: 'https://scotdance.app' })
+  const submissions = new Submissions(database, { db: rtdb.ref(), name: 'ScotDance.app', description: 'Highland dancing event tracker', email: 'admin@scotdance.app', url: 'https://scotdance.app', ...(findPlace && { findPlace: () => findPlace }) })
   const { onCreate, onUpdate } = submissions.hook(PATH)
   const snapshot = (path: string, value: Json) => ({
     ...snap(value),
@@ -245,6 +245,31 @@ describe('a new submission', () => {
     await submit({ sobhd: ' C-MB-22-143 ' })
     expect(read().competition.sobhd).toBe(' C-MB-22-143 ')
     expect(read().submittedBy).toBe('organiser-1')
+  })
+
+  it('a venue typed, not picked, is put on the map as it arrives, and the competition is made with the pin', async () => {
+    const asked: string[] = []
+    const { submit, read, competitions } = arrival(async (words) => {
+      asked.push(words)
+      return { lat: 55.95, lng: -4.92, country: 'GB', region: 'Scotland', locality: 'Dunoon', formatted: 'Dunoon Stadium, Dunoon' }
+    })
+    await submit({ country: 'GB' })
+    expect(asked).toEqual(['Dunoon Stadium, Dunoon, United Kingdom'])
+    // What was typed is as typed
+    expect(read().competition).toMatchObject({ venue: ' Dunoon Stadium', location: 'Dunoon ', lat: 55.95, lng: -4.92, region: 'Scotland', locality: 'Dunoon' })
+    expect(competitions()[0][1]).toMatchObject({ lat: 55.95, lng: -4.92, country: 'GB' })
+  })
+
+  it('one picked from the search keeps its pin; nothing found, or found abroad, leaves it off the map', async () => {
+    const picked = arrival(async () => { throw new Error('looked up a picked venue') })
+    await picked.submit({ lat: 1, lng: 2 })
+    expect(picked.read().competition).toMatchObject({ lat: 1, lng: 2 })
+    for (const hit of [null, { lat: 45, lng: -110, country: 'US', region: 'MT', locality: 'Dunoon', formatted: 'Elsewhere' }]) {
+      const lost = arrival(async () => hit)
+      await lost.submit({ country: 'GB' })
+      expect(lost.read().competition.lat).toBeUndefined()
+      expect(lost.read().approved).toBeTruthy()
+    }
   })
 
   it('with nothing to look at, is approved at once: they hear it’s approved, and Murray that it was', async () => {

@@ -221,6 +221,7 @@ test('a question at a time, checked as it goes, and sent once however fast it’
       origin: new URL(page.url()).origin,
     })
     expect(await dbGet(`competitions/${sent.competitionId}/name`)).toBe(name)
+    // The venue was typed, not picked: it is put on the map as it arrives, and what was typed stays
     expect(sent.competition).toEqual({
       name,
       date: SOON,
@@ -228,7 +229,12 @@ test('a question at a time, checked as it goes, and sent once however fast it’
       location: 'Calgary, AB',
       sobhd: 'C-AB-CO-27-1234',
       country: 'CA',
+      region: 'AB',
+      locality: 'Calgary',
+      lat: expect.any(Number),
+      lng: expect.any(Number),
     })
+    expect(await dbGet(`competitions/${sent.competitionId}/lat`)).toBe(sent.competition.lat)
     expect(sent.contact).toEqual({
       name: 'Morag Test',
       email,
