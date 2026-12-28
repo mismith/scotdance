@@ -66,9 +66,8 @@ const LEAD = 24
 const CORE = 26
 const TAIL = 200
 const PEAK = 0.88
-const STRIP = 2
-// (The band is 140% of the width, so the colours sit inside its middle 100%.)
-const BLEND = 'linear-gradient(90deg in oklab, #2fc4cc 14.3%, #3d8ff0 25.7%, #8b5cf6 52.9%, #ec4899 85.7%)'
+// Left to right across the screen (the band is 140% of its width).
+const BLEND: [number, string][] = [[0.143, '#2fc4cc'], [0.2, '#35acde'], [0.257, '#3d8ff0'], [0.39, '#6b7bf5'], [0.529, '#8b5cf6'], [0.69, '#c153cb'], [0.857, '#ec4899']]
 const START = 40
 const SWEEP = 900
 /** Even speed, easing out over the last 40%. */
@@ -85,17 +84,27 @@ function sweep({ box, layer, tl }: Stage, empty: HTMLElement, units: Line[], chi
     if (up < LEAD + CORE) return PEAK
     return PEAK * (1 - (up - LEAD - CORE) / TAIL) ** 2.2
   }
-  // One layer that only translates. Its soft edges are painted once, as thin
-  // strips of the same blend at their own strength (no mask to animate), and
-  // its tilt is fixed. Wider than the screen, so no corner ever shows.
+  // One layer that only translates. The band is painted once, as a picture
+  // (colour across, strength up it), so there is no mask to animate and its
+  // fixed tilt stays smooth. Wider than the screen, so no corner ever shows.
   const mover = document.createElement('div')
   Object.assign(mover.style, { position: 'absolute', left: '-20%', width: '140%', top: `${-H - E}px`, height: `${H}px`, willChange: 'transform' })
-  const band = document.createElement('div')
-  Object.assign(band.style, { position: 'absolute', inset: '0', transform: `rotate(${-TILT}deg)` })
-  for (let y = 0; y < H; y += STRIP) {
-    const strip = document.createElement('div')
-    Object.assign(strip.style, { position: 'absolute', left: '0', right: '0', top: `${y}px`, height: `${STRIP}px`, background: BLEND, opacity: strength(H - y - STRIP / 2).toFixed(3) })
-    band.append(strip)
+  const band = document.createElement('canvas')
+  const k = Math.min(2, devicePixelRatio || 1)
+  band.width = Math.ceil(box.width * 1.4 * k)
+  band.height = Math.ceil(H * k)
+  Object.assign(band.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', transform: `rotate(${-TILT}deg)` })
+  const ctx = band.getContext('2d')
+  if (ctx) {
+    const across = ctx.createLinearGradient(0, 0, band.width, 0)
+    for (const [at, colour] of BLEND) across.addColorStop(at, colour)
+    ctx.fillStyle = across
+    ctx.fillRect(0, 0, band.width, band.height)
+    const up = ctx.createLinearGradient(0, band.height, 0, 0)
+    for (let i = 0; i <= 50; i++) up.addColorStop(i / 50, `rgba(0,0,0,${strength((i / 50) * H).toFixed(3)})`)
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.fillStyle = up
+    ctx.fillRect(0, 0, band.width, band.height)
   }
   mover.append(band)
   layer.append(mover)
