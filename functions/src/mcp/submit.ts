@@ -9,7 +9,7 @@ import { ToolError } from './errors';
 import { pushId } from './ids';
 import type { Session } from './session';
 import { defineTool, type Json, type Tool } from './toolkit';
-import { isoDate, pick } from './view';
+import { isoDate, NotFound, pick } from './view';
 
 /**
  * add_competition (ADR 0018): files the same submission the Add a competition form files, as the person, through the
@@ -87,7 +87,13 @@ const townName = (town: string) => town.split(',')[0].trim();
 
 async function organisationIds(session: Session, given: string[]): Promise<string[]> {
   const all = rows(await session.read('organisations'));
-  return [...new Set(given.map((g) => pick(all.map((o) => ({ id: o.id, label: str(o.name) })), g, (o) => o.label, 'organisation').id))];
+  try {
+    return [...new Set(given.map((g) => pick(all.map((o) => ({ id: o.id, label: str(o.name) })), g, (o) => o.label, 'organisation').id))];
+  } catch (error) {
+    // (A new organisation is started on a competition, so the competition comes first)
+    if (error instanceof NotFound) throw new ToolError(`${error.message} To start a new one, add the competition without it, then call create_organisation with the competition’s id.`);
+    throw error;
+  }
 }
 
 /** Add a competition: see the module comment */

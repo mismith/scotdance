@@ -1,4 +1,5 @@
 import { drawList } from '../../../shared/plans';
+import { isSameDance } from '../../../shared/standardDances';
 import { site } from './config';
 import { ToolError } from './errors';
 import { parsePlacings } from '../notifications';
@@ -76,6 +77,9 @@ function compareNumbers(a: string, b: string) {
 /** Lower case, no accents or apostrophes, for matching what someone typed */
 export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’`]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+/** A registration time as it was given, YYYY-MM-DDTHH:mm; a date alone for one stored without a time */
+const dateAndTime = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v) ? v.slice(0, 16) : isoDate(v));
+
 /** A date as YYYY-MM-DD, whichever way it was stored (text, or milliseconds from the old admin) */
 export function isoDate(v: unknown): string | null {
   if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
@@ -131,18 +135,53 @@ const ref = (id: string, names: Map<string, string>) => ({ id, name: names.get(i
 // ---------- finding what the assistant named
 
 /** An id, or else a name that picks out exactly one; otherwise a sentence that says what to do */
-export function pick<T extends { id: string }>(items: T[], given: string, label: (i: T) => string, what: string): T {
-  const want = given.trim();
+/** Where each kind of thing is added, said when there is none of it yet */
+const ADDS: Record<string, string> = {
+  category: 'save_dances adds them',
+  'age group': 'save_dances adds them (ageGroups, each with its category)',
+  dance: 'save_dances adds them',
+  'trophy event': 'save_dances adds them',
+  judge: 'save_staff adds them',
+  platform: 'save_staff adds them',
+};
+
+/** The items a name picks out: the one with that id, else those called exactly that, else those with it in their name */
+function fits<T extends { id: string }>(items: T[], want: string, label: (i: T) => string): T[] {
   const byId = items.find((i) => i.id === want);
-  if (byId) return byId;
+  if (byId) return [byId];
   const f = fold(want);
   const exact = items.filter((i) => fold(label(i)) === f);
-  const near = exact.length ? exact : items.filter((i) => fold(label(i)).includes(f));
+  return exact.length ? exact : items.filter((i) => fold(label(i)).includes(f));
+}
+
+function one<T extends { id: string }>(near: T[], items: T[], want: string, label: (i: T) => string, what: string): T {
   if (near.length === 1) return near[0];
-  if (!near.length) throw new NotFound(`No ${what} matches “${want}”. ${listOf(items.map(label))}`);
+  if (!near.length) throw new NotFound(`No ${what} matches “${want}”. ${listOf(items.map(label), what)}`);
   throw new NotFound(`“${want}” fits ${near.length} ${what}s: ${near.slice(0, 8).map((i) => `${label(i)} (${i.id})`).join('; ')}. Use the id.`);
 }
-const listOf = (names: string[]) => (names.length ? `They are: ${names.slice(0, 12).join('; ')}${names.length > 12 ? `; and ${names.length - 12} more` : ''}.` : 'There are none yet.');
+
+export function pick<T extends { id: string }>(items: T[], given: string, label: (i: T) => string, what: string): T {
+  const want = given.trim();
+  return one(fits(items, want, label), items, want, label, what);
+}
+
+/**
+ * A dance by id or name, and by its other names too (shared/standardDances): “Highland Fling” is “Fling (4)”,
+ * “Seann Truibhas” is “Seann Triubhas (3&1)”. Only when one dance fits.
+ */
+export function danceFits<T extends { id: string; label: string }>(dances: T[], given: string): T[] {
+  const want = given.trim();
+  const near = fits(dances, want, (d) => d.label);
+  return near.length ? near : dances.filter((d) => isSameDance(want, d.label));
+}
+export function pickDance<T extends { id: string; label: string }>(dances: T[], given: string): T {
+  return one(danceFits(dances, given), dances, given.trim(), (d) => d.label, 'dance');
+}
+
+const listOf = (names: string[], what = '') =>
+  names.length
+    ? `They are: ${names.slice(0, 12).join('; ')}${names.length > 12 ? `; and ${names.length - 12} more` : ''}.`
+    : ADDS[what] ? `There are none yet: ${ADDS[what]}.` : 'There are none yet.';
 
 /** A reference that does not fit; said as it is */
 export class NotFound extends ToolError {}
@@ -192,15 +231,17 @@ export function competitionSummary(ctx: CompetitionContext, parts: Parts): Json 
     venue: str(info.venue),
     space: str(info.space),
     address: str(info.address),
-    place: [str(info.locality), str(info.region), str(info.country)].filter(Boolean).join(', ') || str(info.location),
+    town: str(info.location),
+    place: [str(info.locality), str(info.region), str(info.country)].filter(Boolean).join(', '),
+    registrationNumber: str(info.sobhd),
     onMap: Number.isFinite(info.lat) && Number.isFinite(info.lng),
     description: clip(str(info.description)),
     listed: info.listed === true,
     published: info.published === true,
     registration: {
       url: str(info.registrationURL),
-      opens: isoDate(info.registrationStart),
-      closes: isoDate(info.registrationEnd),
+      opens: dateAndTime(info.registrationStart),
+      closes: dateAndTime(info.registrationEnd),
       // Its link and dates are set in ScotDance Entries (ADR 0019), and can't be changed here
       managedIn: info.entriesRegistration ? 'ScotDance Entries' : undefined,
     },

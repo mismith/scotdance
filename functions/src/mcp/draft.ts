@@ -85,6 +85,6 @@ export async function fileDraft(session: Session, competition: string, entries: 
     summary: `Filed ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} in the organiser’s import inbox as “${file}”. Nothing in the competition has changed.`,
     entries: entries.length,
     inbox: id,
-    next: `Tell the organiser to open ${where} (Manage › Dancers › Import, the list is waiting there), check the preview, and press Import.`,
+    next: `Tell the organiser to open ${where} (Manage › Dancers › Import, the list is waiting there), check the preview, and press Import. Results and draws can go in once they have.`,
   };
 }

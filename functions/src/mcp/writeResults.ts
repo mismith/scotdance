@@ -7,8 +7,9 @@ import {
   type Plan,
 } from '../../../shared/plans';
 import { CALLBACKS, isPlaceholderId, OVERALL, parsePlacings, type Entry, type Placings } from '../../../shared/placings';
-import { ToolError } from './errors';
+import { throwAll, ToolError } from './errors';
 import { find, items, labelOf, list, trim, Work } from './write';
+import { danceFits, fold, pickDance } from './view';
 
 /** A number as a results sheet gives it, or an entry id from get_results */
 export type Given = string | number;
@@ -43,6 +44,9 @@ type Rec = Record<string, unknown>;
 type Dancer = { id: string; number: string; label: string; groupId: string };
 
 const MAX_REVERSE = 20;
+
+/** What to do when results arrive before the entries */
+export const NO_ENTRIES = 'Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.';
 
 /** The dancers a row may place: an age group's, or those of the age groups a trophy event is open to */
 function candidates(work: Work, scope: { kind: 'group' | 'trophyEvent'; id: string }): Dancer[] {
@@ -90,10 +94,9 @@ function resolve(work: Work, given: Given, cands: Dancer[], scope: string, stand
       + 'Give the entry id (get_dancers) instead.',
     );
   }
+  if (!cands.length) throw new ToolError(`${scope} has no entries yet, so nobody can be placed. ${NO_ENTRIES}`);
   const sample = cands.slice(0, 12).map((d) => d.number).join(', ');
-  throw new ToolError(
-    `${g} is not an entry in ${scope} (${what}). ${cands.length ? `The numbers there are ${sample}${cands.length > 12 ? ` and ${cands.length - 12} more` : ''}.` : 'It has no entries.'}`,
-  );
+  throw new ToolError(`${g} is not an entry in ${scope} (${what}). The numbers there are ${sample}${cands.length > 12 ? ` and ${cands.length - 12} more` : ''}.`);
 }
 
 const tagOf = (work: Work, id: string, cands: Dancer[]) => cands.find((d) => d.id === id)?.number ?? (isPlaceholderId(id) ? '?' : id);
@@ -126,7 +129,9 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
   const done = new Set<string>();
   const said: string[] = [];
 
-  for (const index of sorted) {
+  // Every row is tried, so one reply says everything that needs fixing
+  const problems: string[] = [];
+  const each = (index: number) => {
     const r = rows[index];
     if (!!r.ageGroup === !!r.trophyEvent) {
       throw new ToolError(`Row ${index + 1}: give either ageGroup or trophyEvent (one of them), with the row to fill.`);
@@ -155,10 +160,17 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
       step = isTrophy ? 'placings' : 'overall';
     } else {
       if (isTrophy) throw new ToolError(`${subject.label} has the rows “callbacks”${subjectRec.danceId ? '' : ' (only if it is danced)'} and “overall” (its placings), not a dance.`);
-      const dance = find(work, 'dances', r.row, 'dance');
-      const record = list(work, 'dances').find((d) => d.id === dance.id)!;
-      if (!(record.groupIds as Rec | undefined)?.[subject.id]) {
-        const who = items(work, 'groups').filter((g) => (record.groupIds as Rec | undefined)?.[g.id]).map((g) => g.label);
+      // Its own dances first: “Fling” is the one Fling it dances, and a results sheet’s “Highland Fling” is its “Fling (4)”
+      const all = items(work, 'dances');
+      const dancedBy = (id: string) => (list(work, 'dances').find((d) => d.id === id)?.groupIds ?? {}) as Rec;
+      const own = all.filter((d) => dancedBy(d.id)[subject.id]);
+      const near = danceFits(own, r.row);
+      if (!near.length && !danceFits(all, r.row).length) {
+        throw new ToolError(`${subject.label} has no dance called “${r.row.trim()}”. ${own.length ? `It dances: ${own.map((d) => d.label).join('; ')}.` : 'It has no dances yet: save_dances switches them on.'}`);
+      }
+      const dance = pickDance(near.length ? own : all, r.row);
+      if (!dancedBy(dance.id)[subject.id]) {
+        const who = items(work, 'groups').filter((g) => dancedBy(dance.id)[g.id]).map((g) => g.label);
         throw new ToolError(`${subject.label} doesn’t dance ${dance.label}${who.length ? ` (it is danced by ${who.join('; ')})` : ' (no age group has it switched on)'}. save_dances can switch it on.`);
       }
       danceId = dance.id;
@@ -242,6 +254,20 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
       said.push(`set the points in ${subject.label} ${step}`);
     }
     targets.push({ group: subject.id, row: danceId, subject: subject.label, step });
+  };
+  // (A row whose callbacks did not go in is left out: checked against the old callbacks, it would say the wrong thing)
+  const whose = (index: number) => fold(rows[index].ageGroup ?? rows[index].trophyEvent ?? '');
+  const noCallbacks = new Set<string>();
+  for (const index of sorted) {
+    if (noCallbacks.has(whose(index))) continue;
+    try {
+      each(index);
+    } catch (error) {
+      if (!(error instanceof ToolError)) throw error;
+      if (!problems.includes(error.message)) problems.push(error.message);
+      if (rows[index].row.trim().toLowerCase() === CALLBACKS) noCallbacks.add(whose(index));
+    }
   }
+  throwAll(problems);
   return { said, targets };
 }

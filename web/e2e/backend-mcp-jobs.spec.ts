@@ -174,3 +174,100 @@ test('results sheet: placings with a tie, callbacks and an overall are saved by 
   expect((await call('undo_change', { change: out.data.change })).isError).toBe(false)
   expect(await dbGet(data(`results/${g.id}`))).toBeNull()
 })
+
+test('info sheet: the town as typed, the registration number and the closing time read back', async () => {
+  const out = await call('update_competition', { registrationCloses: '2027-10-10T22:00' })
+  expect(out.isError, out.text).toBe(false)
+  const read = (await call('get_competition')).data
+  expect(read).toMatchObject({ town: 'Calgary, AB', registrationNumber: 'C-AB-CO-26-0001' })
+  expect(read.registration.closes).toBe('2027-10-10T22:00')
+  expect((await call('undo_change', { change: out.data.change })).isError).toBe(false)
+})
+
+test('info sheet for a new competition: an association that isn’t there yet says how to start it', async () => {
+  await dbSet(`users/${person}`, { email: 'pat@example.test', displayName: 'Pat Organiser' })
+  const out = await callTool(person, 'add_competition', { country: 'CA', date: isoDay(-3), name: 'Thistle Winter Games', town: 'Red Deer, AB', organisations: ['Made Up Dancing Association'], acceptsAsIs: true })
+  expect(out.isError).toBe(true)
+  expect(out.text).toMatch(/^No organisation matches “Made Up Dancing Association”\..*add the competition without it, then call create_organisation/)
+  await dbRemove(`users/${person}`)
+})
+
+test('dances: steps typed into a name and a second spelling are saved as given, with a warning', async () => {
+  const out = await call('save_dances', { dances: [{ name: 'Lilt (4)' }, { name: 'Seann Tribuhas', steps: '3&1' }, { name: 'Hornpipe', steps: '4' }] })
+  expect(out.isError, out.text).toBe(false)
+  expect(out.data.warnings).toEqual([
+    '“Lilt (4)” has its steps in its name. To fix, save it with name “Lilt” and steps “4”.',
+    '“Seann Tribuhas (3&1)” looks like the same dance as “Seann Triubhas (3&1)”. If it is, keep one and remove the other.',
+  ])
+  expect(out.data.created.map((c: Json) => c.name)).toEqual(['Lilt (4)', 'Seann Tribuhas (3&1)', 'Hornpipe (4)'])
+  expect((await call('undo_change', { change: out.data.change })).isError).toBe(false)
+})
+
+test('schedule grid: a dance under another spelling is found, and names that match nothing are all said at once', async () => {
+  const day = (dances: Json[]) => ({ days: [{ name: 'Tuesday', sessions: [{ name: 'Morning', events: [{ name: 'Novice', description: '845am', dances }] }] }] })
+  const cell = (judge: string) => [{ platform: 'PLATFORM A', ageGroups: [group('22').id], judges: [judge] }]
+  const wrong = await call('save_schedule', day([
+    { dance: 'Sean Truibhas (3&1)', platforms: cell('Aileen Robertson') },
+    { dance: 'Flora (4)', platforms: cell('A. Nobody') },
+    { dance: 'Sword', platforms: [{ platform: 'Platform Z' }, { platform: 'Platform B', ageGroups: ['Novice 99 Years'] }] },
+  ]))
+  expect(wrong.isError).toBe(true)
+  expect(wrong.text.split('\n')).toHaveLength(5)
+  expect(wrong.text).toMatch(/^4 things to fix:\n- No dance matches “Flora \(4\)”\. They are: Highland Fling \(4\); .*\n- No judge matches “A\. Nobody”.*\n- No platform matches “Platform Z”.*\n- No age group matches “Novice 99 Years”/)
+  expect(await dbGet(data('schedule/days'))).not.toBeNull()
+
+  const out = await call('save_schedule', day([{ dance: 'Sean Truibhas (3&1)', platforms: cell('Aileen Robertson') }, { dance: 'Sword', platforms: cell('Iain Fraser') }]))
+  expect(out.isError, out.text).toBe(false)
+  const rows = (await call('get_schedule', { day: out.data.days[0].id })).data.days[0].sessions[0].events[0].dances
+  expect(rows.map((r: Json) => r.dance)).toEqual(['Seann Triubhas (3&1)', 'Sword Dance (2&1)'])
+  expect((await call('undo_change', { change: out.data.change })).isError).toBe(false)
+})
+
+test('results sheet: the sheet’s dance names find the age group’s own dances', async () => {
+  const g = group('22')
+  const other = group('21')
+  const n = comp.dancers.filter((d) => d.groupId === g.id).map((d) => d.number)
+  // A second Fling, at other steps, that this age group does not dance
+  const six = await call('save_dances', { dances: [{ name: 'Fling', steps: '6', ageGroups: [other.id] }, { name: 'Lilt', steps: '4', ageGroups: [g.id] }] })
+  expect(six.isError, six.text).toBe(false)
+  expect(six.data.warnings).toBeUndefined()
+  const out = await call('save_results', {
+    rows: [
+      { ageGroup: g.id, row: 'Fling', numbers: [n[0], n[1]] },
+      { ageGroup: g.id, row: 'Sword', numbers: [n[1], n[0]] },
+      { ageGroup: g.id, row: 'Seann Truibhas', numbers: [n[2]] },
+      { ageGroup: g.id, row: 'Scottish Lilt', numbers: [n[3]] },
+      { ageGroup: g.id, row: 'Highland Reel', numbers: [n[4]] },
+    ],
+  })
+  expect(out.isError, out.text).toBe(false)
+  expect(out.data.saved.map((r: Json) => r.row)).toEqual(['Highland Fling (4)', 'Sword Dance (2&1)', 'Seann Triubhas (3&1)', 'Lilt (4)', 'Reel'])
+
+  // Every problem in one reply: a dance it has no name for, and a number that isn't there
+  const wrong = await call('save_results', {
+    rows: [
+      { ageGroup: g.id, row: 'Hornpipe', numbers: [n[0]] },
+      { ageGroup: g.id, row: 'Fling', numbers: ['9999'] },
+      { ageGroup: g.id, row: 'Fling (6)', numbers: [n[0]] },
+    ],
+  })
+  expect(wrong.isError).toBe(true)
+  const lines = wrong.text.split('\n')
+  expect(lines[0]).toBe('3 things to fix:')
+  expect(lines[1]).toMatch(/has no dance called “Hornpipe”\. It dances: .*Highland Fling \(4\); Sword Dance \(2&1\); Seann Triubhas \(3&1\); Reel\b/)
+  expect(lines[1]).not.toMatch(/Fling \(6\)/)
+  expect(lines[2]).toMatch(/^- 9999 is not an entry in /)
+  expect(lines[3]).toMatch(/doesn’t dance Fling \(6\) \(it is danced by /)
+
+  for (const change of [out, six]) expect((await call('undo_change', { change: change.data.change })).isError).toBe(false)
+})
+
+test('results sheet: an age group with no entries says the entries go in first', async () => {
+  const added = await call('save_dances', { ageGroups: [{ category: 'Premier', name: '21 & Over' }] })
+  const empty = added.data.created[0].id
+  const on = await call('save_dances', { dances: [{ id: comp.dances[0].id, ageGroups: 'all' }] })
+  const out = await call('save_results', { rows: [{ ageGroup: empty, row: 'callbacks', numbers: ['501', '502'] }, { ageGroup: empty, row: 'Highland Fling', numbers: ['501'] }] })
+  expect(out.isError).toBe(true)
+  expect(out.text).toBe('Premier 21 & Over has no entries yet, so nobody can be placed. Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.')
+  for (const change of [on, added]) expect((await call('undo_change', { change: change.data.change })).isError).toBe(false)
+})

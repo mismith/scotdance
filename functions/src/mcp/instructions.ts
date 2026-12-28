@@ -32,7 +32,7 @@ export const INSTRUCTIONS = [
   '- Ask the organiser before removing anything, before publishing or unlisting a competition (publishing alerts followers and makes '
   + 'dancers’ names public), and before hiding the Schedule or Results tab (that deletes what has been entered in it).',
   '- Use draft_dancers for a whole list from a spreadsheet, PDF or photo: it only files the list for the organiser to check and import. '
-  + 'Use save_dancers for single additions and corrections.',
+  + 'Use save_dancers for single additions and corrections. Results need the entries in first, so ask the organiser to import before entering them.',
   '- Names, towns, studios and titles are stored exactly as you give them. Follow the list’s own spelling and capitals; do not tidy them.',
   '- Results are live to the public the moment save_results saves them on a published competition, and on the day (the competition date '
   + 'and a day either side) followers of the dancers placed get a push alert about a minute later, if the row is not changed again. Read the '

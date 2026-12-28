@@ -1,4 +1,5 @@
 import { isChampionshipName } from '../../../shared/labels';
+import { danceKey, stepsInName } from '../../../shared/standardDances';
 import { looksLikeLink, LINK_PROBLEM } from '../../../shared/links';
 import {
   entriesOf,
@@ -485,6 +486,20 @@ function saveAgeGroup(work: Work, g: NonNullable<DancesInput['ageGroups']>[numbe
   }
 }
 
+/**
+ * Said, never changed: steps typed into a dance’s name, and a dance that is another one under a different spelling
+ * (shared/standardDances). The organiser’s words are saved as given either way.
+ */
+function danceWarnings(work: Work, id: string) {
+  const dance = existing(work, 'dances', id);
+  const label = labelOf(work, 'dances', dance);
+  const inName = trim(dance.steps) ? null : stepsInName(dance.name);
+  if (inName) work.warnings.push(`“${label}” has its steps in its name. To fix, save it with name “${inName.name}” and steps “${inName.steps}”.`);
+  const same = danceKey(dance.name, dance.steps);
+  const twin = list(work, 'dances').find((x) => x.id !== id && danceKey(x.name, x.steps) === same);
+  if (twin) work.warnings.push(`“${label}” looks like the same dance as “${labelOf(work, 'dances', twin)}”. If it is, keep one and remove the other.`);
+}
+
 function saveDance(work: Work, d: NonNullable<DancesInput['dances']>[number]) {
   const wanted = groupSet(work, refList(d.ageGroups));
   const steps = d.steps === undefined ? undefined : text(d.steps);
@@ -494,7 +509,10 @@ function saveDance(work: Work, d: NonNullable<DancesInput['dances']>[number]) {
     if (d.name !== undefined) work.apply(planSetField(work.state, 'dances', id, 'name', must(d.name, 'The name'), 'Name'));
     if (steps !== undefined) work.apply(planSetField(work.state, 'dances', id, 'steps', steps, 'Steps'));
     if (d.shortName !== undefined) work.apply(planSetField(work.state, 'dances', id, 'shortName', text(d.shortName), 'Short name'));
-    if (d.name !== undefined || steps !== undefined) recheckTwin(work, 'dances', id);
+    if (d.name !== undefined || steps !== undefined) {
+      recheckTwin(work, 'dances', id);
+      danceWarnings(work, id);
+    }
     if (wanted) {
       const dance = existing(work, 'dances', id);
       for (const g of items(work, 'groups')) {
@@ -514,6 +532,7 @@ function saveDance(work: Work, d: NonNullable<DancesInput['dances']>[number]) {
   const record: Rec = { ...typed, ...(wanted?.size ? { groupIds: Object.fromEntries([...wanted].map((g) => [g, true])) } : {}) };
   work.apply(planAdd(work.state, 'dances', id, record, typed));
   work.made('dance', id, label);
+  danceWarnings(work, id);
 }
 
 function saveTrophyEvent(work: Work, t: NonNullable<DancesInput['trophyEvents']>[number]) {
