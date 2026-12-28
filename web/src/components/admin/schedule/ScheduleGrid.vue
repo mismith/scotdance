@@ -11,6 +11,7 @@ import BlockSection from './BlockSection.vue'
 import DragIndicator from './DragIndicator.vue'
 import { useBuilder } from './builder'
 import { useAutoFill } from './autofill'
+import { useFillReveal } from './reveal'
 import { adjust, dropLine, insertIndex, useDragInterrupts, useDragType, useEdgeScroll, type DragBlock } from './drag'
 import { useHideTab } from '@/composables/admin/useHideTab'
 import { useSplit } from '@/composables/admin/useWide'
@@ -114,7 +115,9 @@ function addDay() {
 const canAutofill = computed(
   () => b.categories.value.length > 0 && b.dances.value.length > 0,
 )
-const filling = ref(false)
+// An empty day's first fill is shown arriving (reveal.ts). It plays as the
+// grid appears, so the save never waits on it.
+const reveal = useFillReveal(scrollEl, gridEl, () => b.blocks.value.length > 0, split)
 async function fillSchedule() {
   if (
     b.blocks.value.length &&
@@ -127,12 +130,9 @@ async function fillSchedule() {
     }))
   )
     return
+  reveal.arm()
   const change = await auto.fillSchedule()
-  if (change != null) {
-    // The day arrives from the top down, as if written out.
-    filling.value = true
-    setTimeout(() => (filling.value = false), 1400)
-  }
+  if (change == null) reveal.disarm()
   if (change != null)
     toast('Autofilled the schedule', {
       action: { label: 'Undo', run: () => b.m.undoChange(change) },
@@ -178,7 +178,6 @@ async function fillSchedule() {
       :class="[
         'relative grid min-w-full gap-x-2 px-4 pb-16 text-sm md:w-max',
         !b.blocks.value.length && 'hidden',
-        filling && 'filling',
       ]"
       :style="{ gridTemplateColumns: cols }"
     >
@@ -244,28 +243,3 @@ async function fillSchedule() {
     />
   </div>
 </template>
-
-<style scoped>
-@property --fill-edge {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .filling {
-    --fill-edge: 0px;
-    mask-image: linear-gradient(to bottom, #000 calc(var(--fill-edge) - 320px), transparent var(--fill-edge));
-    animation: fill-in 1.3s cubic-bezier(0.4, 0, 0.6, 1) both;
-  }
-}
-@keyframes fill-in {
-  from {
-    --fill-edge: 0px;
-    translate: 0 10px;
-  }
-  to {
-    --fill-edge: 1700px;
-    translate: 0 0;
-  }
-}
-</style>
