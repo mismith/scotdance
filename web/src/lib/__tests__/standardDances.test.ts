@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { standardDance, tidySteps } from '../standardDances'
+import { danceKey, isSameDance, standardDance, stepsInName, tidySteps } from '../standardDances'
 import { tidyDance } from '../admin/danceCleanup'
 
 // Names as organisers typed them (live data, November 2026).
@@ -168,5 +168,49 @@ describe('tidyDance', () => {
     expect(tidyDance({ name: "Flora MacDonald's Fancy", shortName: 'Flora' })).toBeNull()
     expect(tidyDance({ name: 'Trophy Fling' })).toBeNull()
     expect(tidyDance({ name: 'Seann Triubhas' })).toBeNull()
+  })
+})
+
+// A results sheet's names against the schedule's, as assistants send them
+describe('isSameDance', () => {
+  it.each([
+    ['Highland Fling', 'Fling (4)'],
+    ['Sword Dance', 'Sword (2&1)'],
+    ['Seann Truibhas', 'Seann Triubhas (3&1)'],
+    ['Seann Tribuhas (3&1)', 'Seann Triubhas (3&1)'],
+    ['Strathspey & 1/2 Tulloch', 'Strathspey & Half Tulloch'],
+    ['Sailors Hornpipe', 'Hornpipe (5)'],
+    ['Flora', 'Flora MacDonald\'s Fancy (4)'],
+  ])('%s is %s', (typed, label) => expect(isSameDance(typed, label)).toBe(true))
+
+  it.each([
+    ['Fling (6)', 'Fling (4)'],
+    ['Lilt (4)', 'Lilt'],
+    ['Reel', 'Strathspey & Half Tulloch'],
+    ['Trophy Fling', 'Fling (4)'],
+    ['Opening Number', 'Opening Number'],
+  ])('%s is not %s', (typed, label) => expect(isSameDance(typed, label)).toBe(false))
+})
+
+describe('danceKey', () => {
+  it('is the same for two spellings of one dance at the same steps', () => {
+    expect(danceKey('Seann Tribuhas', '3&1')).toBe(danceKey('Seann Triubhas', '3+1'))
+    expect(danceKey('Strathspey & 1/2 Tulloch')).toBe(danceKey('Strathspey & Half Tulloch'))
+    expect(danceKey('Fling (4)')).toBe(danceKey('Highland Fling', 4))
+    expect(danceKey('opening number')).toBe(danceKey('Opening Number'))
+  })
+  it('tells steps and dances apart', () => {
+    expect(danceKey('Fling', '4')).not.toBe(danceKey('Fling', '6'))
+    expect(danceKey('Lilt', '4')).not.toBe(danceKey('Lilt'))
+    expect(danceKey('Trophy Fling', '4')).not.toBe(danceKey('Fling', '4'))
+  })
+})
+
+describe('stepsInName', () => {
+  it('finds steps typed into a name', () => {
+    expect(stepsInName('Sword (2&1)')).toEqual({ name: 'Sword', steps: '2&1' })
+    expect(stepsInName('Fling (4)')).toEqual({ name: 'Fling', steps: '4' })
+    expect(stepsInName('Jingle Bell (Irish) Jig')).toBeNull()
+    expect(stepsInName('Highland Fling')).toBeNull()
   })
 })
