@@ -209,7 +209,8 @@ test('Submissions: select several to reject (and undo), approve or delete togeth
     ...extra,
   })
   await Promise.all([
-    dbSet(`competitions:submissions/${ids.a}`, sub('a')),
+    // (A town the place lookup can't find, so it arrives without a pin.)
+    dbSet(`competitions:submissions/${ids.a}`, sub('a', { competition: { name: name('a'), date: '2027-06-05', location: 'Nowhere' } })),
     dbSet(`competitions:submissions/${ids.b}`, sub('b')),
     // On the map already: nothing to flag.
     dbSet(`competitions:submissions/${ids.c}`, sub('c', { competition: { name: name('c'), date: '2027-06-05', location: 'Calgary', lat: 51, lng: -114 } })),

@@ -222,18 +222,19 @@ test('a question at a time, checked as it goes, and sent once however fast it’
     })
     expect(await dbGet(`competitions/${sent.competitionId}/name`)).toBe(name)
     // The venue was typed, not picked: it is put on the map as it arrives, and what was typed stays
-    expect(sent.competition).toEqual({
+    // (A venue the seed already knows gives its own pin, without a region or town; a looked-up one has both.)
+    const { region, locality, ...placed } = sent.competition
+    expect(placed).toEqual({
       name,
       date: SOON,
       venue: 'Spruce Meadows',
       location: 'Calgary, AB',
       sobhd: 'C-AB-CO-27-1234',
       country: 'CA',
-      region: 'AB',
-      locality: 'Calgary',
       lat: expect.any(Number),
       lng: expect.any(Number),
     })
+    expect([region, locality]).toEqual(region ? ['AB', 'Calgary'] : [undefined, undefined])
     expect(await dbGet(`competitions/${sent.competitionId}/lat`)).toBe(sent.competition.lat)
     expect(sent.contact).toEqual({
       name: 'Morag Test',
