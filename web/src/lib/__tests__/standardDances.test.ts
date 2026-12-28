@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { danceKey, isSameDance, standardDance, stepsInName, tidySteps } from '../standardDances'
+import { danceKey, isSameDance, standardDance, stepsInName, tidySteps, isReel, saysReel } from '../standardDances'
 import { tidyDance } from '../admin/danceCleanup'
 
 // Names as organisers typed them (live data, November 2026).
@@ -212,5 +212,21 @@ describe('stepsInName', () => {
     expect(stepsInName('Fling (4)')).toEqual({ name: 'Fling', steps: '4' })
     expect(stepsInName('Jingle Bell (Irish) Jig')).toBeNull()
     expect(stepsInName('Highland Fling')).toBeNull()
+  })
+})
+
+describe('saysReel', () => {
+  it('is a plain reel, with or without steps', () => {
+    for (const typed of ['Reel', 'reel', 'Highland Reel', 'Reel (4)']) expect(saysReel(typed), typed).toBe(true)
+  })
+  it('is not a dance named in full, or a different one', () => {
+    for (const typed of ['Strathspey & Highland Reel', 'Strathspey & Half Tulloch', 'Reel of Tulloch', 'Half Tulloch', 'Fling', '']) expect(saysReel(typed), typed).toBe(false)
+  })
+})
+
+describe('isReel', () => {
+  it('is any dance with a reel in it', () => {
+    for (const label of ['Reel', 'Strathspey & Highland Reel (4)', 'Strathspey & 1/2 Tulloch', 'Reel of Tulloch', 'Hullachan']) expect(isReel(label), label).toBe(true)
+    for (const label of ['Fling (4)', 'Sword (2&1)', 'Irish Jig', 'Barracks Johnnie']) expect(isReel(label), label).toBe(false)
   })
 })

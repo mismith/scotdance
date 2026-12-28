@@ -9,6 +9,7 @@ import {
 import { CALLBACKS, isPlaceholderId, OVERALL, parsePlacings, type Entry, type Placings } from '../../../shared/placings';
 import { andList, throwAll, ToolError } from './errors';
 import { find, items, labelOf, list, trim, Work } from './write';
+import { isReel, saysReel } from '../../../shared/standardDances';
 import { danceFits, fold, pickDance } from './view';
 
 /** A number as a results sheet gives it, or an entry id from get_results */
@@ -135,6 +136,7 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
   const targets: ResultTarget[] = [];
   const done = new Set<string>();
   const said: string[] = [];
+  const readAs: Record<string, string[]> = {};
 
   // Every row is tried, so one reply says everything that needs fixing
   const problems: string[] = [];
@@ -171,11 +173,18 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
       const all = items(work, 'dances');
       const dancedBy = (id: string) => (list(work, 'dances').find((d) => d.id === id)?.groupIds ?? {}) as Rec;
       const own = all.filter((d) => dancedBy(d.id)[subject.id]);
-      const near = danceFits(own, r.row);
+      let near = danceFits(own, r.row);
+      // A sheet’s plain “Reel” is the one reel the age group dances, whatever it is called here; said in the reply
+      if (!near.length && saysReel(r.row)) {
+        const reels = own.filter((d) => isReel(d.label));
+        if (reels.length > 1) throw new ToolError(`${subject.label} dances more than one reel, so “${r.row.trim()}” could be any of them: ${reels.map((d) => d.label).join('; ')}. Name the one.`);
+        near = reels;
+        if (reels.length) (readAs[`“${r.row.trim()}” was read as ${reels[0].label}, the one reel danced by `] ??= []).push(subject.label);
+      }
       if (!near.length && !danceFits(all, r.row).length) {
         throw new ToolError(`${subject.label} has no dance called “${r.row.trim()}”. ${own.length ? `It dances: ${own.map((d) => d.label).join('; ')}.` : 'It has no dances yet: save_dances switches them on.'}`);
       }
-      const dance = pickDance(near.length ? own : all, r.row);
+      const dance = near.length === 1 ? near[0] : pickDance(near.length ? own : all, r.row);
       if (!dancedBy(dance.id)[subject.id]) {
         const who = items(work, 'groups').filter((g) => dancedBy(dance.id)[g.id]).map((g) => g.label);
         throw new ToolError(`${subject.label} doesn’t dance ${dance.label}${who.length ? ` (it is danced by ${who.join('; ')})` : ' (no age group has it switched on)'}. save_dances can switch it on.`);
@@ -280,5 +289,6 @@ export function planResults(work: Work, rows: ResultRowInput[]): { said: string[
   }
   if (empty.length) problems.unshift(noEntries(empty));
   throwAll(problems);
+  for (const [start, who] of Object.entries(readAs)) work.warnings.push(`${start}${andList(who)}.`);
   return { said, targets };
 }

@@ -181,3 +181,16 @@ export function stepsInName(name: unknown): { name: string; steps: string } | nu
   const m = raw.match(STEPS_IN_NAME)
   return m ? { name: raw.replace(STEPS_IN_NAME, ''), steps: m[1]!.replace(/\s+/g, '') } : null
 }
+
+/**
+ * A sheet's plain "Reel" (or "Highland Reel"): a name of Strathspey & Highland Reel said without its strathspey,
+ * which scrutineers print for whichever reel an age group dances.
+ */
+export function saysReel(typed: string): boolean {
+  return standardDance(typed)?.dance.name === 'Strathspey & Highland Reel' && !key(typed).includes('strathspey')
+}
+
+/** Whether a dance is a reel of some kind: Strathspey & Highland Reel, Strathspey & Half Tulloch, Reel of Tulloch */
+export function isReel(label: string): boolean {
+  return /\b(?:reel|tulloch)\b/.test(key(label))
+}

@@ -280,3 +280,25 @@ test('results sheet: an age group with no entries says the entries go in first',
   expect(out.text).toBe('Premier 21 & Over has no entries yet, so nobody can be placed. Entries go in first: save_dancers for a few, or draft_dancers for a whole list, which the organiser checks and imports in the app.')
   for (const change of [on, added]) expect((await call('undo_change', { change: change.data.change })).isError).toBe(false)
 })
+
+test('results sheet: a plain “Reel” is the one reel the age group dances, and the reply says which', async () => {
+  const g = group('22')
+  const n = comp.dancers.filter((d) => d.groupId === g.id).map((d) => d.number)
+  const reel = comp.dances.find((d) => d.name === 'Reel')!
+  const others = comp.groups.filter((x) => x.id !== g.id).map((x) => x.id)
+  const set = await call('save_dances', { dances: [{ id: reel.id, ageGroups: others }, { name: 'Strathspey & Half Tulloch', ageGroups: [g.id] }] })
+  expect(set.isError, set.text).toBe(false)
+
+  const out = await call('save_results', { rows: [{ ageGroup: g.id, row: 'Reel', numbers: [n[0], n[1]] }] })
+  expect(out.isError, out.text).toBe(false)
+  expect(out.data.saved.map((r: Json) => r.row)).toEqual(['Strathspey & Half Tulloch'])
+  expect(out.data.warnings).toContain('“Reel” was read as Strathspey & Half Tulloch, the one reel danced by Novice 9 & 10 Years.')
+
+  // Two reels: it could be either, so it is refused with both
+  const two = await call('save_dances', { dances: [{ name: 'Reel of Tulloch', ageGroups: [g.id] }] })
+  const wrong = await call('save_results', { rows: [{ ageGroup: g.id, row: 'Highland Reel', numbers: [n[0]] }] })
+  expect(wrong.isError).toBe(true)
+  expect(wrong.text).toBe(`Novice 9 & 10 Years dances more than one reel, so “Highland Reel” could be any of them: Strathspey & Half Tulloch; Reel of Tulloch. Name the one.`)
+
+  for (const change of [two, out, set]) expect((await call('undo_change', { change: change.data.change })).isError).toBe(false)
+})
