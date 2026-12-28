@@ -232,8 +232,10 @@ function tryIdea(i: number) {
 </script>
 
 <template>
-  <!-- (Named here, so the header's Undo isn't part of its name.) -->
-  <Dialog :open="open" :morph="morph" variant="sheet" size="md" :aria-label="`${first}’s tartan`" @close="emit('close')">
+  <!-- (Named here, so the header's Undo isn't part of its name.) On a phone
+       it stands at its full height from the start: sized to its content, the
+       sheet jumped up when the first stripe was tapped and its editor came in. -->
+  <Dialog :open="open" :morph="morph" variant="sheet" size="md" class="max-md:h-dvh" :aria-label="`${first}’s tartan`" @close="emit('close')">
     <template #header>
       <div class="flex items-center gap-2">
         <h2 class="text-title min-w-0 flex-1 truncate">{{ first }}’s tartan</h2>
