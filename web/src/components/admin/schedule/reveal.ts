@@ -1,36 +1,19 @@
-import { onScopeDispose, watch, type Ref } from 'vue'
+import { watch, type Ref } from 'vue'
+import { arrive, reduced, sweepBand, useReveal, type Piece, type Stage } from '@/lib/reveal'
 
 // Autofill on an empty day: the filled schedule is shown arriving, once. On a
 // phone a tilted band of colour sweeps down it and each line settles in as
 // the band passes; from `md` the page is ruled out, then the chips are dealt
 // from the sidebar, a section at a time.
 //
-// Presentation only. The schedule is already saved and rendered underneath,
-// and all of this is undone (animations cancelled, the layer removed) when it
-// ends, is skipped by a tap, key or scroll, or fails. Only transform and
-// opacity ever move: cheap phones hitch on anything else. What is below the
-// fold is simply there.
+// Presentation only (lib/reveal.ts): the schedule is already saved and
+// rendered underneath. What is below the fold is simply there.
 
 const STD = 'cubic-bezier(0.2, 0, 0, 1)'
-const SKIP = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll']
 
-type Timeline = (el: Element, frames: Keyframe[], at: number, duration: number, easing?: string) => void
-interface Piece {
-  el: HTMLElement
-  r: DOMRect
-}
 interface Line extends Piece {
   type: 'hdr' | 'evt' | 'row' | 'other'
 }
-interface Stage {
-  /** The layer's box, and what shows of the schedule, in the viewport. */
-  box: DOMRect
-  view: DOMRect
-  layer: HTMLElement
-  tl: Timeline
-}
-
-const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** The grid's lines, top to bottom: headers, notes, rows and buttons. */
 function lines(grid: HTMLElement): Line[] {
@@ -59,91 +42,16 @@ function lines(grid: HTMLElement): Line[] {
 
 // ---------- Phones: an angled band ----------
 
-const TILT = 12
-// Strength up the band from its leading (lower) edge: a crisp rise, a short
-// core, a long soft tail.
-const LEAD = 24
-const CORE = 26
-const TAIL = 200
-const PEAK = 0.88
-// Left to right across the screen (the band is 140% of its width).
-const BLEND: [number, string][] = [[0.143, '#2fc4cc'], [0.2, '#35acde'], [0.257, '#3d8ff0'], [0.39, '#6b7bf5'], [0.529, '#8b5cf6'], [0.69, '#c153cb'], [0.857, '#ec4899']]
-const START = 40
-const SWEEP = 900
-/** Even speed, easing out over the last 40%. */
-const glide = (x: number) => (x < 0.6 ? 1.25 * x : 0.75 + 1.25 * (x - 0.6) - 1.5625 * (x - 0.6) ** 2)
-
-function sweep({ box, layer, tl }: Stage, empty: HTMLElement, units: Line[], chips: Piece[]) {
-  const tan = Math.tan((TILT * Math.PI) / 180)
-  const cx = box.left + box.width / 2
-  // How far the tilt drops the band's leading side, and lifts the other.
-  const E = (box.width / 2) * tan
-  const H = LEAD + CORE + TAIL
-  const strength = (up: number) => {
-    if (up < LEAD) return PEAK * (up / LEAD) ** 1.4
-    if (up < LEAD + CORE) return PEAK
-    return PEAK * (1 - (up - LEAD - CORE) / TAIL) ** 2.2
-  }
-  // One layer that only translates. The band is painted once, as a picture
-  // (colour across, strength up it), so there is no mask to animate and its
-  // fixed tilt stays smooth. Wider than the screen, so no corner ever shows.
-  const mover = document.createElement('div')
-  Object.assign(mover.style, { position: 'absolute', left: '-20%', width: '140%', top: `${-H - E}px`, height: `${H}px`, willChange: 'transform' })
-  const band = document.createElement('canvas')
-  const k = Math.min(2, devicePixelRatio || 1)
-  band.width = Math.ceil(box.width * 1.4 * k)
-  band.height = Math.ceil(H * k)
-  Object.assign(band.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', transform: `rotate(${-TILT}deg)` })
-  const ctx = band.getContext('2d')
-  if (ctx) {
-    const across = ctx.createLinearGradient(0, 0, band.width, 0)
-    for (const [at, colour] of BLEND) across.addColorStop(at, colour)
-    ctx.fillStyle = across
-    ctx.fillRect(0, 0, band.width, band.height)
-    const up = ctx.createLinearGradient(0, band.height, 0, 0)
-    for (let i = 0; i <= 50; i++) up.addColorStop(i / 50, `rgba(0,0,0,${strength((i / 50) * H).toFixed(3)})`)
-    ctx.globalCompositeOperation = 'destination-in'
-    ctx.fillStyle = up
-    ctx.fillRect(0, 0, band.width, band.height)
-  }
-  mover.append(band)
-  layer.append(mover)
-  const span = box.height + H + 2 * E
-  const frames: Keyframe[] = []
-  for (let i = 0; i <= 24; i++) frames.push({ offset: i / 24, transform: `translateY(${(span * glide(i / 24)).toFixed(1)}px)` })
-  tl(mover, frames, START, SWEEP)
-
-  /** When the band, `up` px behind its leading edge, crosses a point. */
-  const when = (x: number, y: number, up: number) => {
-    const target = Math.max(0, Math.min(1, (y + (x - cx) * tan - box.top + E + up) / span))
-    let lo = 0
-    let hi = 1
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2
-      if (glide(mid) < target) lo = mid
-      else hi = mid
-    }
-    return START + SWEEP * hi
-  }
+function sweep(stage: Stage, empty: HTMLElement, units: Line[], chips: Piece[]) {
+  const when = sweepBand(stage)
   // The empty state goes just before the leading edge reaches each part of it.
   for (const el of Array.from(empty.querySelectorAll(':scope > div:first-child, .text-title, p, button'))) {
     const r = el.getBoundingClientRect()
-    tl(el, [{ opacity: 1 }, { opacity: 0 }], when(r.left + r.width / 2, r.top, -26), 60)
+    stage.tl(el, [{ opacity: 1 }, { opacity: 0 }], when(r.left + r.width / 2, r.top, -26), 60)
   }
   // Each line drops into place as the band's core crosses it, its chips just after.
-  const arrive = ({ el, r }: Piece, late: number) =>
-    tl(
-      el,
-      [
-        { opacity: 0, transform: 'translateY(-12px)', easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
-        { opacity: 1, transform: 'translateY(1.5px)', offset: 0.62, easing: 'ease-in-out' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ],
-      when(r.left, Math.min(r.top + Math.min(r.height, 44) / 2, box.bottom), LEAD + CORE + 22) + late,
-      340,
-    )
-  for (const u of units) arrive(u, 0)
-  for (const c of chips) arrive(c, 30)
+  for (const u of units) arrive(stage, when, u)
+  for (const c of chips) arrive(stage, when, c, 30)
 }
 
 // ---------- From `md`: ruled out, then dealt from the sidebar ----------
@@ -287,18 +195,7 @@ export function useFillReveal(
 ) {
   /** The empty state as it was, to leave in step with the arrival. */
   let ghost: Piece | null = null
-  let anims: Animation[] = []
-  let layer: HTMLElement | null = null
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  function stop() {
-    clearTimeout(timer)
-    for (const type of SKIP) removeEventListener(type, stop, true)
-    for (const a of anims) a.cancel()
-    anims = []
-    layer?.remove()
-    layer = null
-  }
+  const { play, stop } = useReveal()
 
   function arm() {
     const el = scrollEl.value?.firstElementChild
@@ -310,42 +207,24 @@ export function useFillReveal(
     ghost = null
   }
 
-  function play(scroll: HTMLElement, grid: HTMLElement, empty: Piece) {
-    stop()
+  function reveal(scroll: HTMLElement, grid: HTMLElement, empty: Piece) {
     const view = scroll.getBoundingClientRect()
-    // Clipped to the schedule (with its sidebar, where chips fly from it),
-    // and under the app's bars: they sit at z-30, the grid's header at z-20.
+    // Clipped to the schedule (with its sidebar, where chips fly from it).
     const side = wide.value ? document.querySelector('aside:has([data-chip])')?.getBoundingClientRect() : undefined
     const left = Math.min(view.left, side?.left ?? view.left)
     const top = Math.min(view.top, side?.top ?? view.top)
     const box = new DOMRect(left, top, Math.max(view.right, side?.right ?? 0) - left, Math.max(view.bottom, side?.bottom ?? 0) - top)
-    layer = document.createElement('div')
-    layer.inert = true
-    layer.setAttribute('aria-hidden', 'true')
-    Object.assign(layer.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, overflow: 'hidden', pointerEvents: 'none', zIndex: '25' })
-    scroll.append(layer)
-    // (Under a transformed page, fixed is measured from that page.)
-    const off = layer.getBoundingClientRect()
-    layer.style.left = `${2 * box.left - off.left}px`
-    layer.style.top = `${2 * box.top - off.top}px`
-    Object.assign(empty.el.style, { position: 'absolute', margin: '0', left: `${empty.r.left - box.left}px`, top: `${empty.r.top - box.top}px`, width: `${empty.r.width}px`, animation: 'none' })
-    layer.append(empty.el)
-
-    let end = 0
-    const tl: Timeline = (el, frames, at, duration, easing = 'linear') => {
-      anims.push(el.animate(frames, { delay: at, duration, easing, fill: 'both' }))
-      end = Math.max(end, at + duration)
-    }
-    const seen = <T extends Piece>(p: T) => p.r.height > 0 && p.r.top < view.bottom
-    const units = lines(grid).filter(seen)
-    const chips = Array.from(grid.querySelectorAll<HTMLElement>('[data-chip]'))
-      .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(seen)
-    const stage = { box, view, layer, tl }
-    if (wide.value) deal(stage, empty.el, units, chips, grid)
-    else sweep(stage, empty.el, units, chips)
-    timer = setTimeout(stop, end + 50)
-    for (const type of SKIP) addEventListener(type, stop, { capture: true, passive: true })
+    play(scroll, box, (stage) => {
+      Object.assign(empty.el.style, { position: 'absolute', margin: '0', left: `${empty.r.left - box.left}px`, top: `${empty.r.top - box.top}px`, width: `${empty.r.width}px`, animation: 'none' })
+      stage.layer.append(empty.el)
+      const seen = <T extends Piece>(p: T) => p.r.height > 0 && p.r.top < view.bottom
+      const units = lines(grid).filter(seen)
+      const chips = Array.from(grid.querySelectorAll<HTMLElement>('[data-chip]'))
+        .map((el) => ({ el, r: el.getBoundingClientRect() }))
+        .filter(seen)
+      if (wide.value) deal(stage, empty.el, units, chips, grid)
+      else sweep(stage, empty.el, units, chips)
+    })
   }
 
   watch(
@@ -354,17 +233,11 @@ export function useFillReveal(
       const empty = ghost
       ghost = null
       if (!now || !empty || !scrollEl.value || !gridEl.value) return stop()
-      try {
-        play(scrollEl.value, gridEl.value, empty)
-      } catch {
-        // However it fails, the schedule is there as usual.
-        stop()
-      }
+      reveal(scrollEl.value, gridEl.value, empty)
     },
     // (Once the grid is on the page, before it is painted.)
     { flush: 'post' },
   )
-  onScopeDispose(stop)
 
   return { arm, disarm }
 }

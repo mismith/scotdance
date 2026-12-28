@@ -1,0 +1,54 @@
+import { onActivated, onMounted, onScopeDispose } from 'vue'
+import { arrive, reduced, sweepBand, useReveal } from '@/lib/reveal'
+import { whenLanded } from '@/lib/pageTransition'
+
+// An import that added dancers: back on the list, the same band of colour as
+// Autofill's (lib/reveal.ts) sweeps down it and the rows settle in as it
+// passes. Only then: never on opening the page, an add or an edit.
+
+let landed = false
+/** Call once an import that added dancers is saved, before going back to the list. */
+export function importLanded() {
+  landed = true
+}
+
+/** `root`: the list editor's `$el` (the start of a fragment), or any element the list (`.sort-target`) is in. */
+export function useImportReveal(root: () => Node | null | undefined) {
+  const { play } = useReveal()
+  let hold: Animation | undefined
+  const release = () => {
+    hold?.cancel()
+    hold = undefined
+  }
+
+  async function run() {
+    if (!landed) return
+    landed = false
+    const el = root()
+    const list = (el instanceof Element ? el : el?.parentElement)?.querySelector<HTMLElement>('.sort-target')
+    const column = list?.closest('section')
+    if (!list || !column || reduced() || !list.animate) return
+    // Out of sight while the page slides in, so nothing shows twice.
+    hold = list.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'both' })
+    try {
+      await whenLanded()
+      if (!hold || !list.isConnected) return
+      const r = column.getBoundingClientRect()
+      const top = Math.max(r.top, 0)
+      const box = new DOMRect(r.left, top, r.width, Math.min(r.bottom, innerHeight) - top)
+      play(column, box, (stage) => {
+        const when = sweepBand(stage)
+        for (const el of Array.from(list.children)) {
+          const row = { el: el as HTMLElement, r: el.getBoundingClientRect() }
+          if (row.r.height > 0 && row.r.bottom > box.top && row.r.top < box.bottom) arrive(stage, when, row)
+        }
+      })
+    } finally {
+      release()
+    }
+  }
+
+  onMounted(run)
+  onActivated(run)
+  onScopeDispose(release)
+}

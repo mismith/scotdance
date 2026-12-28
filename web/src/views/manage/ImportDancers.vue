@@ -10,6 +10,7 @@ import SectionHeader from '@/components/admin/SectionHeader.vue'
 import NumberTile from '@/components/admin/NumberTile.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { toast } from '@/lib/admin/feedback'
+import { importLanded } from '@/components/admin/listReveal'
 import { goUp } from '@/lib/back'
 import { canEdit, friendlyError, write } from '@/lib/admin/write'
 import { inboxFor, sentAgo, type InboxItem } from '@/lib/admin/inbox'
@@ -352,6 +353,7 @@ async function doImport() {
     toast(message, { action: { label: 'Undo', run: () => m.undoChange(change) } })
     // Imported: it's done with in the inbox.
     if (fromItem.value) void write({ [itemPath(fromItem.value)]: null }).catch(() => {})
+    if (p.counts.new) importLanded()
     // Back to the list: a step back if that's where they came from, so it isn't in history twice.
     goUp(router, { name: 'manage.dancers', params: { competitionId: m.competitionId.value } })
   } catch (e) {
