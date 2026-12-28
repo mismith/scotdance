@@ -1,0 +1,51 @@
+{
+  "database": [
+    {
+      "instance": "scotdance",
+      "rules": "firebase.rules.json"
+    }
+  ],
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": {
+    "source": "functions"
+  },
+  "emulators": {
+    "auth": {
+      "host": "127.0.0.1",
+      "port": 9179
+    },
+    "database": {
+      "host": "127.0.0.1",
+      "port": 9089
+    },
+    "functions": {
+      "host": "127.0.0.1",
+      "port": 5081
+    },
+    "hub": {
+      "host": "127.0.0.1",
+      "port": 4480
+    },
+    "logging": {
+      "host": "127.0.0.1",
+      "port": 4580
+    },
+    "eventarc": {
+      "host": "127.0.0.1",
+      "port": 9379
+    },
+    "tasks": {
+      "host": "127.0.0.1",
+      "port": 9579
+    },
+    "ui": {
+      "enabled": false
+    },
+    "storage": {
+      "host": "127.0.0.1",
+      "port": 9279
+    }
+  }
+}

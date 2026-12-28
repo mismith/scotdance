@@ -29,6 +29,7 @@ Command | Description
 `npm run local` (in `web/`) | serve the app at http://localhost:5273 with the Firebase emulators, Typesense (Docker) and hot reloading
 `npm test` (in `web/`) | run the unit tests
 `npm run e2e` (in `web/`) | run the Playwright tests against `npm run local`
+`npm run e2e:mcp` (in `web/`) | run the AI assistants' tools (info sheet, schedule, results) against emulators of their own, never production
 `npm run lint` / `npm run type-check` (in `web/`) | check the code
 `npm run report` (in `web/`) | open the bundle size visualizer
 `npm run brand` (in `web/`) | regenerate the icons and splash screens from `resources/`

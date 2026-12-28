@@ -33,6 +33,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "e2e:mcp": "node scripts/mcp-evals.mjs",
     "dev:connect": "vite --config vite.connect.config.ts",
     "build:connect": "vue-tsc -b && vite build --config vite.connect.config.ts"
   },
