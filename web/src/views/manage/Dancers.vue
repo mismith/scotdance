@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { FileSpreadsheet } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CollectionEditor from '@/components/admin/CollectionEditor.vue'
-import { useImportReveal } from '@/components/admin/listReveal'
 import { useManagedCompetition, type MDancer } from '@/composables/admin/useManagedCompetition'
 import { canEdit } from '@/lib/admin/write'
 import type { CollectionSpec, FieldSpec } from '@/lib/admin/collection'
@@ -16,9 +15,6 @@ const m = useManagedCompetition()
 
 const items = computed(() => m.dancers.value)
 
-// Back from an import that added some, the list is shown arriving.
-const editor = ref<{ $el?: Node } | null>(null)
-useImportReveal(() => editor.value?.$el)
 
 const groupOptions = () =>
   m.groups.value.map((g) => ({ value: g.id, label: g.label, group: g.category?.label }))
@@ -122,7 +118,7 @@ const spec: CollectionSpec<MDancer> = {
 </script>
 
 <template>
-  <CollectionEditor ref="editor" :spec="spec" :items="items">
+  <CollectionEditor :spec="spec" :items="items">
     <template #list-actions="{ variant }">
       <Button :variant="variant" :to="{ name: 'manage.dancers.import', params: { competitionId: m.competitionId.value } }" :disabled="!canEdit">
         <FileSpreadsheet /> Import

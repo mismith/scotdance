@@ -1,8 +1,8 @@
-import { onScopeDispose } from 'vue'
+import { onScopeDispose, watch } from 'vue'
 
 // Something that has just arrived, shown arriving, once: the schedule after
-// Autofill (components/admin/schedule/reveal.ts), the dancers after an import
-// (components/admin/listReveal.ts).
+// Autofill (components/admin/schedule/reveal.ts), an entry list read into its
+// preview (views/manage/ImportDancers.vue).
 //
 // Presentation only. What it shows is already saved and rendered underneath,
 // and all of it is undone (animations cancelled, the layer removed) when it
@@ -160,5 +160,33 @@ export function arrive({ box, tl }: Stage, when: ReturnType<typeof sweepBand>, {
     ],
     when(r.left, Math.min(r.top + Math.min(r.height, 44) / 2, box.bottom), LEAD + CORE + 22) + late,
     340,
+  )
+}
+
+/**
+ * When `shown` turns true, the band sweeps the page `root` is on (its `main`,
+ * so from `md` the whole content area) and the `[data-reveal]` pieces in view
+ * settle in behind it. Never on a page that opens with it already shown.
+ */
+export function useBandReveal(root: () => HTMLElement | null | undefined, shown: () => boolean) {
+  const { play, stop } = useReveal()
+  watch(
+    shown,
+    (now) => {
+      const el = root()
+      if (!now || !el) return stop()
+      const r = (el.closest('main') ?? el).getBoundingClientRect()
+      const top = Math.max(r.top, 0)
+      const box = new DOMRect(r.left, top, r.width, Math.min(r.bottom, innerHeight) - top)
+      play(el, box, (stage) => {
+        const when = sweepBand(stage)
+        for (const piece of Array.from(el.querySelectorAll<HTMLElement>('[data-reveal]'))) {
+          const row = { el: piece, r: piece.getBoundingClientRect() }
+          if (row.r.height > 0 && row.r.bottom > box.top && row.r.top < box.bottom) arrive(stage, when, row)
+        }
+      })
+    },
+    // (Once it is on the page, before it is painted.)
+    { flush: 'post' },
   )
 }

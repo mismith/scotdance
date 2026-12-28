@@ -10,7 +10,7 @@ import SectionHeader from '@/components/admin/SectionHeader.vue'
 import NumberTile from '@/components/admin/NumberTile.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { toast } from '@/lib/admin/feedback'
-import { importLanded } from '@/components/admin/listReveal'
+import { useBandReveal } from '@/lib/reveal'
 import { goUp } from '@/lib/back'
 import { canEdit, friendlyError, write } from '@/lib/admin/write'
 import { inboxFor, sentAgo, type InboxItem } from '@/lib/admin/inbox'
@@ -171,6 +171,10 @@ function startOver() {
   removeMissing.value = false
   chosen.value = null
 }
+
+// The list read, its preview is shown arriving, once (lib/reveal.ts): where the work is done.
+const page = ref<HTMLElement | null>(null)
+useBandReveal(() => page.value, () => sheets.value.length > 0)
 
 // --- Step 2: reading it
 const grid = computed(() => sheets.value[sheetIndex.value]?.grid ?? [])
@@ -353,7 +357,6 @@ async function doImport() {
     toast(message, { action: { label: 'Undo', run: () => m.undoChange(change) } })
     // Imported: it's done with in the inbox.
     if (fromItem.value) void write({ [itemPath(fromItem.value)]: null }).catch(() => {})
-    if (p.counts.new) importLanded()
     // Back to the list: a step back if that's where they came from, so it isn't in history twice.
     goUp(router, { name: 'manage.dancers', params: { competitionId: m.competitionId.value } })
   } catch (e) {
@@ -365,7 +368,7 @@ async function doImport() {
 </script>
 
 <template>
-  <div class="max-w-4xl space-y-6 p-4 pb-[calc(3rem+var(--safe-bottom))]">
+  <div ref="page" class="max-w-4xl space-y-6 p-4 pb-[calc(3rem+var(--safe-bottom))]">
     <SectionHeader title="Import dancers" />
 
     <!-- Step 1 -->
@@ -426,7 +429,7 @@ async function doImport() {
 
     <!-- Step 2 -->
     <template v-else>
-      <section class="flex flex-wrap items-center gap-3">
+      <section data-reveal class="flex flex-wrap items-center gap-3">
         <p class="min-w-0 flex-1 text-base font-medium">
           <FileSpreadsheet class="text-primary mr-1 inline size-5 align-text-bottom" /> {{ sourceName }}
         </p>
@@ -442,13 +445,13 @@ async function doImport() {
         <Button variant="plain" @click="startOver"><RotateCcw /> Choose another</Button>
       </section>
 
-      <p v-if="!parsed || !parsed.dancers.length" class="bg-destructive/10 text-destructive rounded-2xl p-4 text-base font-medium">
+      <p v-if="!parsed || !parsed.dancers.length" data-reveal class="bg-destructive/10 text-destructive rounded-2xl p-4 text-base font-medium">
         No dancers found{{ sheets.length > 1 ? ' on this sheet' : '' }}. Check it has a number in the first column, or a row of headings like Number, First name, Last name.
       </p>
 
       <template v-else-if="plan">
         <!-- What each column became -->
-        <section class="space-y-2">
+        <section data-reveal class="space-y-2">
           <div class="-mx-4 overflow-x-auto px-4">
             <table class="text-callout">
               <thead>
@@ -511,9 +514,9 @@ async function doImport() {
 
         <!-- Each entry, as the Dancers list will show it -->
         <section v-for="[name, entries] in byGroup" :key="name" class="space-y-1">
-          <h2 class="text-muted-foreground px-1 text-footnote font-semibold">{{ name || 'No age group' }}</h2>
+          <h2 data-reveal class="text-muted-foreground px-1 text-footnote font-semibold">{{ name || 'No age group' }}</h2>
           <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-            <li v-for="d in entries" :key="d.source.row" class="flex items-start gap-3 px-4 py-2.5">
+            <li v-for="d in entries" :key="d.source.row" data-reveal class="flex items-start gap-3 px-4 py-2.5">
               <NumberTile :num="d.source.number" class="mt-0.5" />
               <div class="min-w-0 flex-1">
                 <p class="text-base font-semibold break-words">{{ nameOf(d) }}</p>
@@ -552,7 +555,7 @@ async function doImport() {
           </span>
         </button>
 
-        <div class="glass sticky bottom-[calc(var(--safe-bottom)+0.75rem)] flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-4">
+        <div data-reveal class="glass sticky bottom-[calc(var(--safe-bottom)+0.75rem)] flex flex-wrap items-center gap-3 rounded-2xl py-2 pr-2 pl-4">
           <p class="min-w-0 flex-1 text-sm">
             <span class="font-semibold">{{ summary }}</span>
             <span v-if="errors" class="text-destructive"> · {{ errors }} left out</span>
