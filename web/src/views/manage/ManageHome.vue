@@ -9,6 +9,7 @@ import PublishTimeSheet from '@/components/admin/PublishTimeSheet.vue'
 import SectionNav from '@/components/admin/SectionNav.vue'
 import SwitchField from '@/components/admin/SwitchField.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
+import { usePublishCheck } from '@/composables/admin/usePublishCheck'
 import SharedSheet from '@/components/admin/SharedSheet.vue'
 import { provideSharedSheet } from '@/composables/admin/useSharedParts'
 import { useSetup } from '@/composables/admin/useSetup'
@@ -23,6 +24,7 @@ import { planListed, planPublished } from '@shared/plans/details'
 import type { Plan } from '@shared/plans/types'
 
 const m = useManagedCompetition()
+const okToPublish = usePublishCheck()
 // Linked (ADR 0007): Listed and published shared from the main one change there.
 const { shared } = provideSharedSheet(m.competitionId)
 const sidebar = useSidebar()
@@ -84,7 +86,7 @@ const detail = computed(() => {
         description="Also shows dancers, the schedule, and results."
         :shared="shared('visibility') ? 'visibility' : undefined"
         :more="publishLine"
-        :save="(on) => saveVisibility(planPublished(on))"
+        :save="async (on) => (await okToPublish(on)) && saveVisibility(planPublished(on))"
         @more="timeSheet.show($event)"
       />
     </section>

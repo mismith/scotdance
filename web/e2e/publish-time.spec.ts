@@ -129,6 +129,9 @@ test.describe('in the app', () => {
     expect(await dbGet(`competitions/${id}/publishTime`)).toBe(`${isoDay(18)}T18:30`)
 
     await page.getByRole('switch', { name: 'Published' }).click()
+    const ask = page.locator('dialog[open]').filter({ hasText: 'Publish this competition?' })
+    await expect(ask).toContainText('Followers are notified once, right away.')
+    await ask.getByRole('button', { name: 'Publish' }).click()
     await expect(page.getByRole('switch', { name: 'Published' })).toBeChecked()
     await expect(page.getByText('Turns on')).toHaveCount(0)
     await expect.poll(() => dbGet(`competitions/${id}/publishTime`)).toBeNull()

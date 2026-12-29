@@ -1,3 +1,5 @@
+import { daysUntil } from "./dates";
+
 // When a competition publishes itself (ADR 0024): `publishTime` on its record, only ever set by someone who runs it.
 // It's a clock time where the competition is held: `night` (8 PM the night before) and `morning` (7 AM that morning)
 // follow its date, and anything else is the day and time itself, "2027-07-16T20:00".
@@ -81,4 +83,10 @@ export function clockText(clock: string, { short = false, locale }: { short?: bo
   const time = new Intl.DateTimeFormat(locale, { timeZone: "UTC", hour: "numeric", minute: "2-digit" }).format(at);
   // "8 PM", not "8:00 PM"; a 24-hour clock keeps its "20:00".
   return `${day} at ${/[ap]\.?m/i.test(time) ? time.replace(/[:.]00(?=\D)/, "") : time}`;
+}
+
+/** Whether publishing one held on `date` alerts its followers: not an old one, published for its past results. */
+export function publishAlerts(date: unknown, now: number): boolean {
+  const days = daysUntil(date, now);
+  return days != null && days >= -1;
 }

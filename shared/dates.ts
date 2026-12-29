@@ -41,3 +41,21 @@ export function shiftDate(iso: string, days: number) {
   d.setDate(d.getDate() + days);
   return isoDate(d);
 }
+
+const DAY_MS = 86_400_000;
+
+/** A stored date as one moment, whatever the host's time zone: a `YYYY-MM-DD` is noon UTC that day. Null if it isn't a date. */
+export function dateValue(date: unknown): Date | null {
+  if (date == null || date === "") return null;
+  let d: Date;
+  if (typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date)) d = new Date(`${date}T12:00:00Z`);
+  else if (typeof date === "string" && /^\d{10,}$/.test(date)) d = new Date(Number(date));
+  else d = new Date(date as string | number);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+/** Whole days from `now` to a stored date (negative once it's past). Null without a date. */
+export function daysUntil(date: unknown, now: number): number | null {
+  const d = dateValue(date);
+  return d ? Math.round((d.getTime() - now) / DAY_MS) : null;
+}

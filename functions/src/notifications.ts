@@ -4,6 +4,8 @@ import type { DataSnapshot, Reference } from 'firebase-admin/database';
 import { getMessaging, type MulticastMessage } from 'firebase-admin/messaging';
 import tzlookup from '@photostructure/tz-lookup';
 import type { SendAlertEmail } from './alertEmails';
+import { dateValue, daysUntil } from '../../shared/dates';
+import { publishAlerts } from '../../shared/publishTime';
 import { ensemble, entryName, isTeam, teamMembers } from './utility/entries';
 
 // Push alerts for people's favourite dancers, and competitions they've
@@ -106,20 +108,7 @@ export function parsePlacings(raw: unknown): Map<string, number> {
   return out;
 }
 
-/** A stored competition date as an instant: 'YYYY-MM-DD' (read as noon UTC), ms, or an ISO string. */
-function dateValue(date: unknown): Date | null {
-  if (date == null || date === '') return null;
-  let d: Date;
-  if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)) d = new Date(`${date}T12:00:00Z`);
-  else if (typeof date === 'string' && /^\d{10,}$/.test(date)) d = new Date(Number(date));
-  else d = new Date(date as string | number);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function daysFromToday(date: unknown, now = Date.now()): number | null {
-  const d = dateValue(date);
-  return d ? Math.round((d.getTime() - now) / DAY_MS) : null;
-}
+const daysFromToday = (date: unknown) => daysUntil(date, Date.now());
 
 /** The competition's IANA time zone, from its coordinates; null without usable ones. */
 export function competitionZone(comp: { lat?: unknown; lng?: unknown } | null | undefined): string | null {
@@ -979,8 +968,7 @@ export function getOnCompetitionPublished(
 
 /** Recent enough that its going live is news (always, in the emulator). */
 function fresh(date: unknown, emulated: boolean) {
-  const days = daysFromToday(date);
-  return emulated || (days != null && days >= -1);
+  return emulated || publishAlerts(date, Date.now());
 }
 
 /** A linked set, some of it just published: alerted a minute on, together. */

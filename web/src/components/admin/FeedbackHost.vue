@@ -3,6 +3,7 @@ import AsyncButton from '@/components/AsyncButton.vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { CircleAlert, X } from '@lucide/vue'
 import Dialog from '@/components/Dialog.vue'
+import DemoOnly from '@/components/admin/DemoOnly.vue'
 import Button from '@/components/ui/Button.vue'
 import { confirmRequest, dismissToast, toasts } from '@/lib/admin/feedback'
 import { errorHaptic, warningHaptic } from '@/lib/haptics'
@@ -72,7 +73,7 @@ async function runAction(id: number, run: () => unknown) {
     <template v-if="shown">
       <div class="space-y-2 pr-2">
         <h2 class="text-title">{{ shown.title }}</h2>
-        <p v-if="shown.message" class="text-muted-foreground text-base whitespace-pre-line">{{ shown.message }}</p>
+        <p v-if="shown.message" class="text-muted-foreground text-base whitespace-pre-line"><DemoOnly v-if="shown.demoOnly">{{ shown.message }}</DemoOnly><template v-else>{{ shown.message }}</template></p>
       </div>
       <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button size="lg" @click="req?.resolve(false)">{{ shown.cancelLabel ?? 'Cancel' }}</Button>

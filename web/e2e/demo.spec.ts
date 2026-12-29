@@ -46,6 +46,11 @@ async function changeIt(page: Page, name: string) {
   for (const label of ['Listed', 'Published']) {
     const toggle = page.getByRole('switch', { name: label })
     await toggle.click()
+    if (label === 'Published') {
+      const ask = page.locator('dialog[open]')
+      await expect(ask).toContainText('Demo only: On a real competition')
+      await ask.getByRole('button', { name: 'Publish' }).click()
+    }
     await expect(toggle).toBeChecked()
   }
   await expect(page.getByText('on a real competition, everyone can see everything.')).toBeVisible()

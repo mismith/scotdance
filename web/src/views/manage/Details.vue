@@ -19,6 +19,7 @@ import DetailsPreview from '@/components/admin/DetailsPreview.vue'
 import LinkedCompetitions from '@/components/admin/LinkedCompetitions.vue'
 import SharedSheet from '@/components/admin/SharedSheet.vue'
 import SharedValue from '@/components/admin/SharedValue.vue'
+import { usePublishCheck } from '@/composables/admin/usePublishCheck'
 import { provideSharedSheet } from '@/composables/admin/useSharedParts'
 import { changeLink, previewLink } from '@/lib/admin/links'
 import { replacesSentence } from '@/lib/admin/linkWords'
@@ -49,6 +50,7 @@ import { placesAvailable, type VenueFields } from '@/lib/maps'
 import { findPlace } from '@/lib/admin/place'
 
 const m = useManagedCompetition()
+const okToPublish = usePublishCheck()
 const router = useRouter()
 const route = useRoute()
 const c = computed(() => m.competition.value ?? {})
@@ -587,7 +589,7 @@ async function deleteCompetition() {
             label="Published"
             description="Also shows dancers, the schedule, and results."
             :shared="shared('visibility') ? 'visibility' : undefined"
-            :save="(on) => m.writePlan(planPublished(on))"
+            :save="async (on) => (await okToPublish(on)) && m.writePlan(planPublished(on))"
           />
         </div>
       </section>

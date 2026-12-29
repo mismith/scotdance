@@ -33,6 +33,8 @@ export function toast(
 export interface ConfirmOptions {
   title: string
   message?: string
+  /** The message is only for the demo (DemoOnly). */
+  demoOnly?: boolean
   confirmLabel: string
   cancelLabel?: string
   destructive?: boolean

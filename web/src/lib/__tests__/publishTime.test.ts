@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { clockIn, clockInstant, clockText, publishClock } from '@shared/publishTime'
+import { clockIn, clockInstant, clockText, publishAlerts, publishClock } from '@shared/publishTime'
 
 describe('publish times', () => {
   it('reads the night before and that morning from the date', () => {
@@ -35,5 +35,11 @@ describe('publish times', () => {
     expect(clockText('2027-07-16T20:00', { locale: 'en-US' })).toBe('Friday, July 16 at 8 PM')
     expect(clockText('2027-07-16T20:30', { locale: 'en-US', short: true })).toBe('Fri, Jul 16 at 8:30 PM')
     expect(clockText('2027-07-16T20:00', { locale: 'en-GB' })).toMatch(/16 July at 20:00$/)
+  })
+
+  it('alerts followers unless it’s over, or has no date', () => {
+    const now = Date.parse('2027-07-17T18:00:00Z')
+    for (const date of ['2027-07-16', '2027-07-17', '2027-09-01', Date.parse('2027-07-18T06:00:00Z')]) expect(publishAlerts(date, now)).toBe(true)
+    for (const date of ['2027-07-15', '2019-07-17', '', null, undefined, 'soon']) expect(publishAlerts(date, now)).toBe(false)
   })
 })
