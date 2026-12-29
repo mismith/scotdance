@@ -180,8 +180,11 @@ useBandReveal(() => page.value, () => sheets.value.length > 0)
 const grid = computed(() => sheets.value[sheetIndex.value]?.grid ?? [])
 /** The organiser's choice of what each column holds, when it isn't what was guessed. */
 const chosen = ref<Record<TableField, number> | null>(null)
-// Columns chosen for one sheet don't fit another.
-watch(sheetIndex, () => (chosen.value = null))
+// Columns chosen for one sheet don't fit another, nor does who to remove.
+watch(sheetIndex, () => {
+  chosen.value = null
+  removeMissing.value = false
+})
 const read = computed(() => parseGrid(grid.value, chosen.value))
 // Text in capitals is always written as it's spelled, with one shown so
 // it's clear what changes (and a word to type it that way next time).
@@ -279,7 +282,9 @@ const existing = computed(() => ({
     members: d.members,
   })),
 }))
-const plan = computed(() => (parsed.value ? planImport(parsed.value.dancers, existing.value) : null))
+// Dancers on the file's other sheets (another day's, usually) aren't missing from it.
+const otherRows = computed(() => sheets.value.flatMap((s, i) => (i === sheetIndex.value ? [] : (parseGrid(s.grid)?.dancers ?? []))))
+const plan = computed(() => (parsed.value ? planImport(parsed.value.dancers, existing.value, otherRows.value) : null))
 
 // Each entry as the Dancers list will show it, under its age group.
 const teamEntry = (t: ImportedTeam) => ({
@@ -313,13 +318,16 @@ const shared = (d: PlannedDancer) => (d.source.sharedRows ?? 0) > 1 && (d.status
 const sharedCount = computed(() => (plan.value?.dancers ?? []).filter(shared).length)
 
 const removeMissing = ref(false)
-const writes = computed(() => going.value.length + (removeMissing.value ? (plan.value?.missing.length ?? 0) : 0))
+/** Not until the columns are chosen: before that, everyone looks missing. */
+const missing = computed(() => (missingColumns.value.length ? [] : (plan.value?.missing ?? [])))
+const removing = computed(() => (removeMissing.value ? missing.value.length : 0))
+const writes = computed(() => going.value.length + removing.value)
 const importLabel = computed(() => {
   const p = plan.value
   if (!p || !writes.value) return 'Nothing to change'
   const n = going.value.length
   const plural = (k: number) => (k === 1 ? 'dancer' : 'dancers')
-  if (!n) return `Remove ${p.missing.length} ${plural(p.missing.length)}`
+  if (!n) return `Remove ${removing.value} ${plural(removing.value)}`
   return `Import ${n} ${going.value.some((d) => d.team) ? (n === 1 ? 'entry' : 'entries') : plural(n)}`
 })
 // Removing a dancer leaves an unknown dancer (?) wherever they have results.
@@ -331,7 +339,7 @@ const missingWithResults = computed(() => {
   for (const byDance of Object.values(m.points.value)) {
     for (const byJudge of Object.values(byDance ?? {})) for (const ids of Object.values(byJudge ?? {})) if (Array.isArray(ids)) for (const id of ids) placed.add(id)
   }
-  return (plan.value?.missing ?? []).filter((d) => placed.has(d.id)).length
+  return missing.value.filter((d) => placed.has(d.id)).length
 })
 
 // --- Step 3: saving it, all at once
@@ -342,14 +350,14 @@ async function doImport() {
   importing.value = true
   const nextOrder = (items: Array<{ _order?: number }>) => items.reduce((max, i) => Math.max(max, typeof i._order === 'number' ? i._order : -1), -1) + 1
   const updates = planUpdates(p, existing.value, m.newKey, {
-    removeMissing: removeMissing.value,
+    removeMissing: removing.value > 0,
     nextGroupOrder: nextOrder(m.groups.value),
     nextCategoryOrder: nextOrder(m.categories.value),
   })
   const parts = [
     p.counts.new && `${p.counts.new} added`,
     p.counts.changed && `${p.counts.changed} updated`,
-    removeMissing.value && p.missing.length && `${p.missing.length} removed`,
+    removing.value && `${removing.value} removed`,
   ].filter(Boolean)
   const message = `Imported: ${parts.join(', ') || 'nothing to change'}`
   try {
@@ -538,7 +546,7 @@ async function doImport() {
 
         <!-- Dancers not in the file -->
         <button
-          v-if="plan.missing.length"
+          v-if="missing.length"
           type="button"
           role="checkbox"
           :aria-checked="removeMissing"
@@ -547,10 +555,14 @@ async function doImport() {
         >
           <Checkbox :checked="removeMissing" class="mt-0.5" />
           <span>
-            <span class="block text-base font-medium">Remove {{ plan.missing.length }} {{ plan.missing.length === 1 ? 'dancer who isn’t' : 'dancers who aren’t' }} in this file</span>
-            <span class="text-muted-foreground block text-sm">{{ plan.missing.slice(0, 12).map((d) => `${d.num} ${d.label}`).join(', ') }}{{ plan.missing.length > 12 ? '…' : '' }}</span>
+            <span class="block text-base font-medium">Remove {{ missing.length }} {{ missing.length === 1 ? 'dancer who isn’t' : 'dancers who aren’t' }} in this file</span>
+            <span class="text-muted-foreground block text-sm">{{ missing.slice(0, 12).map((d) => `${d.num} ${d.label}`).join(', ') }}{{ missing.length > 12 ? '…' : '' }}</span>
+            <span v-if="plan.missingGroups" class="text-destructive block text-sm font-medium">
+              {{ plan.missingGroups === missing.length ? (plan.missingGroups === 1 ? 'They’re' : 'They’re all') : `${plan.missingGroups} of them ${plan.missingGroups === 1 ? 'is' : 'are'}` }}
+              in {{ plan.missingGroups === 1 ? 'an age group' : 'age groups' }} with nobody in this file. Is that another day’s list?
+            </span>
             <span v-if="missingWithResults" class="text-destructive block text-sm font-medium">
-              {{ missingWithResults === 1 && plan.missing.length === 1 ? 'They have' : `${missingWithResults} of them ${missingWithResults === 1 ? 'has' : 'have'}` }} results entered. Those places would show as an unknown dancer (?).
+              {{ missingWithResults === 1 && missing.length === 1 ? 'They have' : `${missingWithResults} of them ${missingWithResults === 1 ? 'has' : 'have'}` }} results entered. Those places would show as an unknown dancer (?).
             </span>
           </span>
         </button>
@@ -559,6 +571,7 @@ async function doImport() {
           <p class="min-w-0 flex-1 text-sm">
             <span class="font-semibold">{{ summary }}</span>
             <span v-if="errors" class="text-destructive"> · {{ errors }} left out</span>
+            <span v-if="removing && going.length" class="text-destructive"> · {{ removing }} to remove</span>
             <span v-if="sharedCount" class="text-next-foreground"> · {{ sharedCount }} shared {{ sharedCount === 1 ? 'number' : 'numbers' }}</span>
           </p>
           <Button variant="primary" size="lg" :disabled="!canEdit || !writes" :busy="importing" @click="doImport">

@@ -8,7 +8,8 @@ import { allCapitals, isShouting, known, learn, spelled } from '@/lib/capitals'
 //   followed by rows of number, first name, last name, location. This is
 //   the ScotDance template and how most programs are laid out.
 // - "Table": a header row (Number, First name, Last name, Location, Age
-//   group…) and one dancer per row.
+//   group…) and one dancer per row. With no header row, the organiser says
+//   which column holds the age groups: that's never guessed.
 //
 // Dancers are matched to existing ones by competitor number within their age
 // group, so importing an updated list changes people rather than duplicating
@@ -117,18 +118,25 @@ const studioCell = (v: string | undefined) => {
 }
 const blank = (r: string[]) => r.every((c) => !c)
 
-/** "Premier 16 & Under 18 Years" → category "Premier", age range "16 & Under 18 Years". Separators between them ("Beginner / 8 & Under") are dropped. */
+/** "Premier 16 & Under 18 Years" → category "Premier", age range "16 & Under 18 Years". Separators between them ("Beginner / 8 & Under") are dropped; a class's own number ("Class #1 Championship 7 & Under 10") isn't an age. */
 export function splitGroupTitle(title: string): { category: string; group: string } {
   const t = title.replace(/\s+/g, ' ').trim()
-  const i = t.search(/\d/)
+  const i = t.search(/(?<![#\d])\d/)
   if (i < 0) return { category: t, group: '' }
   return { category: t.slice(0, i).replace(/[\s/|:,–—-]+$/, ''), group: t.slice(i).trim() }
 }
 
+const isDancerRow = (r: string[]) => isNumberCell(r[0] ?? '') && !!(r[1] || r[2])
+/**
+ * An age group's heading: alone on its row, or with labels past where its
+ * dancers' names and locations go ("Premier 12 & Under 14 | | | | Fling | Sword",
+ * over each dance's running order).
+ */
+const isHeadingRow = (r: string[]) =>
+  !!r[0] && !isNumberCell(r[0]) && r.slice(1, 4).every((c) => !c) && r.slice(4).every((c) => !isNumberCell(c ?? ''))
+
 function looksLikeProgram(grid: Grid): boolean {
-  const dancerRows = grid.filter((r) => isNumberCell(r[0] ?? '') && (r[1] || r[2])).length
-  const headingRows = grid.filter((r) => r[0] && !isNumberCell(r[0]) && r.slice(1).every((c) => !c)).length
-  return dancerRows > 0 && headingRows > 0
+  return grid.some(isDancerRow) && grid.some(isHeadingRow)
 }
 
 /** "Mary Ann Smith" → first word, then the rest (fix odd ones after import). "Smith, Mary Ann" too. */
@@ -244,7 +252,7 @@ function parseProgram(grid: Grid, columns = programColumns(grid)): ImportedDance
         (['studio', 'title', 'members'] as const).map((f) => [f, f === 'studio' ? studioCell(at(r, f)) : at(r, f)]).filter(([, v]) => v),
       )
       out.push({ row: i + 1, number: at(r, 'number') || first, ...names, location: at(r, 'location'), ...extra, ...current })
-    } else if (first && r.slice(1).every((c) => !c) && !/^category\s*\/\s*age group$/i.test(first)) {
+    } else if (isHeadingRow(r) && !/^category\s*\/\s*age group$/i.test(first)) {
       current = splitGroupTitle(first)
     }
   })
@@ -302,6 +310,26 @@ export function parseTable(grid: Grid, headerRow: number, columns: Record<TableF
   return out
 }
 
+/**
+ * Numbered rows with nothing saying what their columns hold. The number is
+ * certain and a first and last name beside it are read as in a program; the
+ * rest is the organiser's to choose.
+ */
+function unheaded(grid: Grid): { header: number; columns: Record<TableField, number>; headers?: string[] } | null {
+  const first = grid.findIndex(isDancerRow)
+  if (first < 0) return null
+  // Headings in words that aren't known still name the columns.
+  const above = grid[first - 1] ?? []
+  const headers = above.filter(Boolean).length > 1 ? above : undefined
+  const columns = guessColumns(headers ?? [])
+  if (columns.number < 0) columns.number = 0
+  const rows = grid.filter(isDancerRow)
+  const word = (c = '') => /^\p{L}/u.test(c) && !/\d/.test(c)
+  const split = rows.filter((r) => word(r[1]) && !/[ ,]/.test(r[1]) && word(r[2])).length > rows.length / 2
+  if (columns.number === 0 && columns.firstName < 0 && columns.lastName < 0 && columns.fullName < 0 && split) Object.assign(columns, { firstName: 1, lastName: 2 })
+  return { header: first - 1, columns, headers }
+}
+
 /** `chosen`: the organiser's own choice of which column holds what. */
 export function parseGrid(grid: Grid, chosen?: Record<TableField, number> | null): ParseResult | null {
   const header = findHeaderRow(grid)
@@ -314,19 +342,30 @@ export function parseGrid(grid: Grid, chosen?: Record<TableField, number> | null
     const c = chosen ?? programColumns(grid)
     return { layout: 'program', dancers: parseProgram(grid, c), columns: c }
   }
-  return columns ? table(chosen ?? columns) : null
+  if (columns) return table(chosen ?? columns)
+  const list = unheaded(grid)
+  if (!list) return null
+  const c = chosen ?? list.columns
+  return { layout: 'table', dancers: parseTable(grid, list.header, c), columns: c, headers: list.headers }
 }
 
 export function headerRowOf(grid: Grid) {
   return findHeaderRow(grid)
 }
 
-/** Pick the sheet most likely to hold the entry list. */
+/** How much of an entry a sheet's rows have: 3 is a number, a name and an age group; 0 is no rows at all. */
+function readsAs(grid: Grid): number {
+  const rows = parseGrid(grid)?.dancers ?? []
+  const named = rows.filter((d) => d.number && (d.firstName || d.lastName || d.members))
+  return named.some((d) => d.category || d.group) ? 3 : named.length ? 2 : rows.length ? 1 : 0
+}
+
+/** Pick the sheet most likely to hold the entry list: one that reads best, by its name where several do. */
 export function pickSheet(sheets: Array<{ sheet: string; grid: Grid }>): number {
-  const byName = sheets.findIndex((s) => /program|dancers|entries|entrants|registration/i.test(s.sheet))
-  if (byName >= 0) return byName
-  const parsable = sheets.findIndex((s) => parseGrid(s.grid)?.dancers.length)
-  return parsable >= 0 ? parsable : 0
+  const scores = sheets.map((s) => readsAs(s.grid))
+  const best = Math.max(0, ...scores)
+  const byName = sheets.findIndex((s, i) => scores[i] === best && /program|dancers|entries|entrants|registration|app data/i.test(s.sheet))
+  return byName >= 0 ? byName : Math.max(0, scores.indexOf(best))
 }
 
 // --- Planning the import against what's already there
@@ -436,12 +475,16 @@ export interface ImportPlan {
   dancers: PlannedDancer[]
   /** Existing entries (number in an age group) the file doesn't have. */
   missing: ExistingDancer[]
+  /** How many of those are in an age group the file has nobody in: likely another day's. */
+  missingGroups: number
   counts: Record<RowStatus, number>
 }
 
+/** `otherRows`: the file's other sheets, whose dancers aren't missing from it (Saturday's, when importing Sunday's). */
 export function planImport(
   fileRows: ImportedDancer[],
   existing: { categories: ExistingCategory[]; groups: ExistingGroup[]; dancers: ExistingDancer[] },
+  otherRows: ImportedDancer[] = [],
 ): ImportPlan {
   // Each entry once, with its dancers; one dancer's name in their own fields.
   const rows = entriesOf(fileRows).map((r) =>
@@ -517,10 +560,15 @@ export function planImport(
     return { source: r, status, errors, existingId: prev?.id, changes, groupKey: key, ...(team && { team }) }
   })
 
-  const missing = existing.dancers.filter((d) => !matched.has(d.id) && !dancers.some((p) => p.existingId === d.id))
+  const elsewhere = new Set(otherRows.map((r) => `${r.number}#${groupKey(r.category, r.group)}`))
+  const missing = existing.dancers.filter(
+    (d) => !matched.has(d.id) && !dancers.some((p) => p.existingId === d.id) && !elsewhere.has(`${d.num}#${existingGroupKey(d)}`),
+  )
+  const groupsHere = new Set([...fileRows, ...otherRows].map((r) => groupKey(r.category, r.group)))
+  const missingGroups = missing.filter((d) => existingGroupKey(d) && !groupsHere.has(existingGroupKey(d))).length
   const counts = { new: 0, changed: 0, same: 0, error: 0 } as Record<RowStatus, number>
   for (const d of dancers) counts[d.status] += 1
-  return { newCategories: [...newCategories.values()], newGroups: [...newGroups.values()], teamFields: [...teamFields], dancers, missing, counts }
+  return { newCategories: [...newCategories.values()], newGroups: [...newGroups.values()], teamFields: [...teamFields], dancers, missing, missingGroups, counts }
 }
 
 /** The database writes for a plan (relative to competitions:data/{id}). */

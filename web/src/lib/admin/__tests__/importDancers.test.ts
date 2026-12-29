@@ -205,6 +205,68 @@ describe('parseGrid: program layout', () => {
   })
 })
 
+describe('parseGrid: age group headings with dances beside them', () => {
+  // The numbers past the location are each dance's running order.
+  const grid = [
+    ['Event #1 Championship 7 & Under 10 Years', '', '', '', '', 'Fling', 'Sword'],
+    ['101', 'Isla', 'MacDonald', 'Calgary, AB', '', '102', '101'],
+    ['102', 'Ava', 'Reid', 'Banff, AB', '', '101', '102'],
+    ['', '', '', '', '', '', ''],
+    ['Premiership 11 Years', '', '', '', 'Lilt (4)', 'Hornpipe (4)'],
+    ['201', 'Mia', 'Lee', 'Ottawa, ON', '201', '201'],
+  ]
+
+  it('reads the dancers and age groups, and leaves the running orders', () => {
+    const r = parseGrid(grid)!
+    expect(r.layout).toBe('program')
+    expect(r.dancers.map((d) => `${d.number} ${d.firstName} ${d.lastName} [${d.category}|${d.group}] ${d.location}`)).toEqual([
+      '101 Isla MacDonald [Event #1 Championship|7 & Under 10 Years] Calgary, AB',
+      '102 Ava Reid [Event #1 Championship|7 & Under 10 Years] Banff, AB',
+      '201 Mia Lee [Premiership|11 Years] Ottawa, ON',
+    ])
+    expect(r.dancers.every((d) => !d.studio && !d.title && !d.members)).toBe(true)
+  })
+
+  it('never takes a row of totals, or one with names beside it, for a heading', () => {
+    const r = parseGrid([...grid.slice(0, 2), ['Total', '', '', '', '', '1', '1'], ['Judge', 'Ann', 'Kerr', '', 'x'], grid[2]])!
+    expect(r.dancers.map((d) => d.category)).toEqual(['Event #1 Championship', 'Event #1 Championship'])
+  })
+})
+
+describe('parseGrid: no headings at all', () => {
+  const list = [
+    ['101', 'Isla', 'MacDonald', 'P10', '9 & Under 11 Years'],
+    ['102', 'Ava', 'Reid', 'P09', '9 & Under 11 Years'],
+    ['', '', '', '', ''],
+    ['201', 'Mia', 'Lee', 'P12', '11 & Under 13 Years'],
+  ]
+
+  it('reads numbers and names, and leaves the age groups to be chosen', () => {
+    const r = parseGrid(list)!
+    expect(r.layout).toBe('table')
+    expect(r.columns).toMatchObject({ number: 0, firstName: 1, lastName: 2, location: -1, group: -1, category: -1 })
+    expect(r.dancers.map((d) => `${d.row}: ${d.number} ${d.firstName} ${d.lastName} [${d.category}|${d.group}]`)).toEqual(['1: 101 Isla MacDonald [|]', '2: 102 Ava Reid [|]', '4: 201 Mia Lee [|]'])
+    // So nothing would be imported yet.
+    expect(planImport(r.dancers, existingFrom({})).counts).toMatchObject({ new: 0, error: 3 })
+    const chosen = parseGrid(list, { ...r.columns!, group: 4 })!
+    expect(chosen.dancers.map((d) => d.group)).toEqual(['9 & Under 11 Years', '9 & Under 11 Years', '11 & Under 13 Years'])
+    expect(planImport(chosen.dancers, existingFrom({})).counts).toMatchObject({ new: 3, error: 0 })
+  })
+
+  it('leaves the names to be chosen too when they aren’t a first and a last name', () => {
+    expect(parseGrid([['101', 'Isla MacDonald', 'Novice'], ['102', 'Ava Reid', 'Novice']])!.columns).toMatchObject({ number: 0, firstName: -1, lastName: -1, fullName: -1 })
+    expect(parseGrid([['101', 'Isla', '9'], ['102', 'Ava', '10']])!.columns).toMatchObject({ firstName: -1, lastName: -1 })
+  })
+
+  it('names the columns by headings it doesn’t know', () => {
+    const r = parseGrid([['Spring Fling'], ['Reg', 'Dancer’s first', 'Dancer’s last', 'Entered in'], ...list.slice(0, 1)])
+    expect(r?.dancers).toHaveLength(1)
+    const headed = parseGrid([['Reg', 'Dancer’s first', 'Dancer’s last', 'Entered in'], ...list])!
+    expect(headed.headers).toEqual(['Reg', 'Dancer’s first', 'Dancer’s last', 'Entered in'])
+    expect(headed.dancers).toHaveLength(3)
+  })
+})
+
 describe('hasWholeNames + splitWholeNames', () => {
   // Number, full name, an empty column, location: read as a program with no last names.
   const program = () =>
@@ -332,12 +394,25 @@ describe('parseGrid: table layout', () => {
 })
 
 describe('pickSheet', () => {
-  it('prefers a sheet named like an entry list, else the first with dancers', () => {
+  it('prefers a sheet with dancers over one only named like an entry list', () => {
     const notes = { sheet: 'Notes', grid: [['Read me']] }
     const list = { sheet: 'Sheet2', grid: PROGRAM }
     expect(pickSheet([notes, list])).toBe(1)
-    expect(pickSheet([notes, { sheet: 'Entries', grid: [] }, list])).toBe(1)
+    expect(pickSheet([notes, { sheet: 'Entries', grid: [] }, list])).toBe(2)
     expect(pickSheet([notes])).toBe(0)
+  })
+
+  it('goes by the name only between sheets that read as well', () => {
+    const table = [['Number', 'First name', 'Last name', 'Category'], ['101', 'Isla', 'MacDonald', 'Primary']]
+    const empty = { sheet: 'Saturday Program', grid: [['Dance', 'Platform A']] }
+    const delimited = { sheet: 'Delimited File', grid: table }
+    const program = { sheet: 'Program', grid: PROGRAM }
+    expect(pickSheet([empty, delimited])).toBe(1)
+    // The same dancers twice: the program still wins.
+    expect(pickSheet([delimited, program])).toBe(1)
+    // One with age groups over a bigger one without.
+    const noGroups = { sheet: 'Full List for Program', grid: [['Number', 'First name', 'Last name'], ['101', 'Isla', 'MacDonald'], ['102', 'Ava', 'Reid']] }
+    expect(pickSheet([noGroups, delimited])).toBe(1)
   })
 })
 
@@ -455,6 +530,21 @@ describe('planImport + planUpdates', () => {
     expect(Object.keys(removing.tree.dancers!)).toHaveLength(4)
   })
 
+  it('never counts dancers on the file’s other sheets as missing, and says when whole age groups are', () => {
+    const saturday = [row('101', 'Isla', 'MacDonald', 'Championship', '7 & Under 10'), row('102', 'Ava', 'Reid', 'Championship', '7 & Under 10')]
+    const sunday = [row('201', 'Mia', 'Lee', 'Novice', '')]
+    const { tree } = importInto({}, [...saturday, ...sunday, row('202', 'Lucy', 'Kerr', 'Novice', '')])
+    const missing = (other: ImportedDancer[]) => {
+      const plan = planImport(sunday, existingFrom(tree), other)
+      return [plan.missing.map((d) => d.num), plan.missingGroups]
+    }
+    // A file for each day: Saturday's whole age group is missing.
+    expect(missing([])).toEqual([['202', '101', '102'].sort(), 2])
+    // Both days in one file: only the dancer who's gone.
+    expect(missing(saturday)).toEqual([['202'], 0])
+    expect(missing(saturday.slice(0, 1))).toEqual([['102', '202'], 0])
+  })
+
   it('leaves fields the file doesn’t have alone', () => {
     const first = importInto({}, FILE).tree
     // A later list without locations, and one name fixed.
@@ -564,6 +654,16 @@ describe('real entry lists', () => {
       '19: 301 Freya Ross [Premier Championship|12 & Over] Vancouver, BC',
       '20: 401 Ruby Sinclair [Premier Championship|12 & Over] Calgary, AB',
     ])
+  })
+
+  it('reads days.xlsx: a sheet for each day, dances beside the headings, the empty sheet passed over', async () => {
+    const sheets = await readXlsx('days.xlsx')
+    expect(sheets[pickSheet(sheets)].sheet).toBe('Saturday')
+    const [saturday, sunday] = ['Saturday', 'Sunday'].map((name) => parseGrid(sheets.find((s) => s.sheet === name)!.grid)!.dancers)
+    expect(saturday.map((d) => `${d.number} [${d.category}|${d.group}]`)).toEqual(['101 [Championship|7 & Under 10 Years]', '102 [Championship|7 & Under 10 Years]', '201 [Championship|10 & Under 12 Years]'])
+    const { tree } = importInto({}, saturday)
+    expect(planImport(sunday, existingFrom(tree), saturday).missing).toEqual([])
+    expect(planImport(sunday, existingFrom(tree)).missingGroups).toBe(3)
   })
 
   it('reads a Windows-1252 CSV and plans the update against the first import', async () => {

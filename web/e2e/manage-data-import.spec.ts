@@ -7,7 +7,8 @@ import { collectErrors, expectDb, seedEmptyCompetition, signInOrganiser, toastUn
 
 // Manage › Dancers › Import with real files (e2e/fixtures, made by
 // make-import-fixtures.mjs): an Excel program, the same list a week later as a
-// Windows CSV, a table needing a column chosen, pasted cells and a bad file.
+// Windows CSV, a table needing a column chosen, a sheet for each day, pasted
+// cells (some with no headings) and a bad file.
 
 const fixture = (name: string) => fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url))
 
@@ -128,6 +129,63 @@ test('a table under a title: choose the number column by hand', async ({ page })
     '12 Morag Stewart [Novice 10 & Under 12 Years] Edmonton, AB',
     '21 Kirsty Mackenzie [Intermediate 12 Years & Over] Banff, AB',
   ])
+})
+
+test('a sheet for each day: importing one never offers to remove the other’s', async ({ page }) => {
+  // The preview arrives moving, and a click part-way can miss the button.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const remove = page.getByRole('checkbox', { name: /^Remove/ })
+  await page.goto(importPage())
+  await page.locator('input[type=file]').setInputFiles(fixture('days.xlsx'))
+  // Saturday, over the sheet that's only named like a program.
+  await expect(page.getByRole('combobox', { name: 'Sheet' })).toHaveValue('1')
+  await expect(page.getByText('3 dancers in 2 age groups')).toBeVisible()
+  await page.getByRole('button', { name: 'Import 3 dancers' }).click()
+  await expect(page.getByRole('status').getByText('Imported: 3 added')).toBeVisible()
+
+  await page.goto(importPage())
+  await page.locator('input[type=file]').setInputFiles(fixture('days.xlsx'))
+  await page.getByRole('combobox', { name: 'Sheet' }).selectOption('Sunday')
+  await expect(page.getByRole('button', { name: 'Import 2 dancers' })).toBeVisible()
+  await expect(remove).toHaveCount(0)
+
+  // Sunday's list on its own can't know, so it asks.
+  await page.getByRole('button', { name: 'Choose another' }).click()
+  await page.getByRole('button', { name: 'Paste' }).click()
+  await page.getByRole('textbox').fill(['Premiership 11 Years\t\t\t', '201\tMia\tLee\tOttawa, ON', '202\tLucy\tKerr\tHalifax, NS'].join('\n'))
+  await page.getByRole('button', { name: 'Use these cells' }).click()
+  await expect(remove).toHaveAttribute('aria-checked', 'false')
+  await expect(remove).toContainText('They’re all in age groups with nobody in this file. Is that another day’s list?')
+  await expect(page.getByText('3 to remove')).toBeHidden()
+  await remove.click()
+  await expect(page.getByText('3 to remove')).toBeVisible()
+
+  // Until the age groups are chosen everyone looks missing, so nobody can be removed.
+  await page.getByRole('button', { name: 'Choose another' }).click()
+  await page.getByRole('button', { name: 'Paste' }).click()
+  await page.getByRole('textbox').fill('101\tIsla\tMacDonald\tChampionship 7 & Under 10 Years')
+  await page.getByRole('button', { name: 'Use these cells' }).click()
+  await expect(page.getByText('Choose the column with the dancers’ age groups.')).toBeVisible()
+  await expect(remove).toHaveCount(0)
+  await column(page, 'Column D').selectOption({ label: 'Age group' })
+  await expect(remove).toContainText('Remove 2 dancers who aren’t in this file')
+  await expect(remove).toContainText('1 of them is in an age group with nobody in this file.')
+})
+
+test('a list with no headings: choose the age groups by hand', async ({ page }) => {
+  await page.goto(importPage())
+  await page.getByRole('button', { name: 'Paste' }).click()
+  await page.getByRole('textbox').fill(['101\tIsla\tMacDonald\tP10\t9 & Under 11 Years', '201\tMia\tLee\tP12\t11 & Under 13 Years'].join('\n'))
+  await page.getByRole('button', { name: 'Use these cells' }).click()
+  await expect(column(page, 'Column A')).toHaveValue('number')
+  await expect(column(page, 'Column C')).toHaveValue('lastName')
+  await expect(column(page, 'Column E')).toHaveValue('')
+  await expect(page.getByText('Choose the column with the dancers’ age groups.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Nothing to change' })).toBeDisabled()
+  await column(page, 'Column E').selectOption({ label: 'Age group' })
+  await page.getByRole('button', { name: 'Import 2 dancers' }).click()
+  await expect(page.getByRole('status').getByText('Imported: 2 added')).toBeVisible()
+  expect(await dancersNow()).toEqual(['101 Isla MacDonald [9 & Under 11 Years]', '201 Mia Lee [11 & Under 13 Years]'])
 })
 
 test('pasted cells; rows sharing a number are one entry, rows that need fixing are left out', async ({ page }) => {

@@ -1,7 +1,8 @@
 // Writes the entry-list files the import tests upload. Run from the repo root
-// (it borrows the old app's SheetJS to write real .xlsx files):
+// (it needs SheetJS to write real .xlsx files, which the old app had and
+// nothing else here does, so put it in for this):
 //
-//   node web/e2e/fixtures/make-import-fixtures.mjs
+//   npm install --no-save xlsx && node web/e2e/fixtures/make-import-fixtures.mjs
 //
 // program.xlsx          A program: a title, template leftovers, merged
 //                       headings, numbers as numbers and as text, a lettered
@@ -13,6 +14,9 @@
 // table.xlsx            A table under a title, with a Category and an Age
 //                       group column, and a number heading ("Bib No.") that
 //                       has to be chosen by hand.
+// days.xlsx             A program sheet for each day, with each dance's running
+//                       order beside the dancers, behind a sheet that's only
+//                       named like an entry list.
 
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -102,4 +106,27 @@ const table = [
 ]
 XLSX.writeFile(workbook([['Entries', table, [{ s: { r: 0, c: 0 }, e: { r: 0, c: 5 } }]]]), out('table.xlsx'))
 
-console.log('Wrote program.xlsx, program-updated.csv, table.xlsx')
+// --- days.xlsx
+const saturday = [
+  ['Championship 7 & Under 10 Years', '', '', '', '', 'Fling', 'Sword'],
+  [101, 'Isla', 'MacDonald', 'Calgary, AB', '', 102, 101],
+  [102, 'Ava', 'Reid', 'Banff, AB', '', 101, 102],
+  [],
+  ['Championship 10 & Under 12 Years', '', '', '', '', 'Fling', 'Sword'],
+  [201, 'Mia', 'Lee', 'Ottawa, ON', '', 201, 201],
+]
+const sunday = [
+  ['Premiership 11 Years', '', '', '', '', 'Lilt', 'Hornpipe'],
+  [201, 'Mia', 'Lee', 'Ottawa, ON', '', 202, 201],
+  [202, 'Lucy', 'Kerr', 'Halifax, NS', '', 201, 202],
+]
+XLSX.writeFile(
+  workbook([
+    ['Program order', [['Saturday, then Sunday.']]],
+    ['Saturday', saturday],
+    ['Sunday', sunday],
+  ]),
+  out('days.xlsx'),
+)
+
+console.log('Wrote program.xlsx, program-updated.csv, table.xlsx, days.xlsx')
