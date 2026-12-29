@@ -121,6 +121,20 @@ later; the links don't change. From the main checkout, on `main`:
 
 The keys for both are in the login keychain ([store-screenshots.md › Keys](store-screenshots.md#keys)).
 
+### Every store release: mark it on Trello
+
+Once a version is sent to either store's production track, add a card for it to the
+[ScotDance.app board](https://trello.com/b/ZCZ8t1fH/scotdanceapp)'s Done list. Done reads newest first, and each
+version sits directly above what shipped in it.
+
+1. Look at the cards above the newest version card. None of them in this release? Add nothing (4.0.16 has no card).
+2. Put a card named `v<version>` above the ones that shipped (`git log v<last version card>..v<version>` says what did).
+   Anything that isn't in the build yet stays above it, for the next one.
+
+- Builds only testers got don't get a card: what was in them goes under the next store release (4.0.14's is under 4.0.15).
+- Website pushes don't either. Their cards wait at the top until a store release has them.
+- Always move a card to the **top** of Done. Without a position, Trello's connector drops it somewhere in the middle.
+
 ## Phase 3: launch
 
 The web goes first. The v3 apps carry their own copy of the old site and share the database, so they work as before
