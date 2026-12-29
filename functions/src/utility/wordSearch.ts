@@ -89,7 +89,7 @@ function costOf(asked: string, word: string, alone: boolean): number {
  * well. Typos only count when nothing matches as typed, and leaving a word
  * out only when nothing matches them all.
  */
-export function searchWords<T>(items: Iterable<Searchable<T>>, q: string, tie: (a: T, b: T) => number): Match<T>[] {
+export function searchWords<T>(items: Iterable<Searchable<T>>, q: string, tie: (a: T, b: T) => number, partial = false): Match<T>[] {
   const asked = wordsOf(q).slice(0, 10);
   if (!asked.length) return [];
   const whole = asked.join(' ');
@@ -114,6 +114,7 @@ export function searchWords<T>(items: Iterable<Searchable<T>>, q: string, tie: (
     let used = best;
     let rank = Number(best.some((c) => c >= TYPO));
     if (best.includes(MISSING)) {
+      if (!partial) continue;
       used = best.slice(0, best.findIndex((c) => c >= TYPO));
       if (!used.length) continue;
       rank = 1 + asked.length - used.length;

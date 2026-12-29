@@ -27,7 +27,7 @@ A free Google server was turned down: its public address is billed, and looking 
 ### 2. Our own matching
 
 - `utility/wordSearch.ts`: every word asked for must begin one of a name's words. Typos count only when nothing matches
-  as typed, and words are left off the end only when nothing matches them all.
+  as typed, and words are left off the end only when nothing of any kind matches them all, so a dancer's name doesn't bring up venues.
 - Two typos are allowed in a long word, and one in a short word if there are others to go by.
 - Libraries were tried on 1,554 real-shaped names, 250 tries of each kind of slip. Ours has the right dancer in the first
   three 98 to 100% of the time. Fuse.js matches that on typos but finds almost nobody surname first (its token search does,

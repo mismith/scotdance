@@ -92,9 +92,9 @@ export function getOnMemorySearch(db: any) {
     return found;
   }
 
-  async function searchPeople(type: 'dancers' | StaffType, q: string, perGroup: number, hidden: string[]) {
+  async function searchPeople(type: 'dancers' | StaffType, q: string, perGroup: number, hidden: string[], partial: boolean) {
     const known = await index[type]();
-    const matches = searchWords([...known, ...await privatePeople(type, hidden, known)], q, byName);
+    const matches = searchWords([...known, ...await privatePeople(type, hidden, known)], q, byName, partial);
     return {
       found: matches.length,
       grouped_hits: matches.slice(0, perGroup).map(({ item }) => ({
@@ -108,7 +108,7 @@ export function getOnMemorySearch(db: any) {
     };
   }
 
-  function searchCompetitions(shown: Array<{ all: Searchable<Competition> }>, q: string, perGroup: number) {
+  function searchCompetitions(shown: Array<{ all: Searchable<Competition> }>, q: string, perGroup: number, partial: boolean) {
     // A name matches every year of a competition equally well, so those coming
     // up come first (soonest first), then past ones (latest first). From
     // yesterday, in UTC: one on today anywhere, or on its second day, is still
@@ -116,7 +116,7 @@ export function getOnMemorySearch(db: any) {
     const since = dayOf(Date.now() - 24 * 60 * 60 * 1000);
     const matches = searchWords(shown.map((c) => c.all), q, (a, b) => (
       Number(b.day >= since) - Number(a.day >= since) || (a.day >= since ? a.day - b.day : b.day - a.day)
-    ));
+    ), partial);
     return {
       found: matches.length,
       // Only the fields the app reads (web/src/lib/searchAll.ts).
@@ -132,7 +132,7 @@ export function getOnMemorySearch(db: any) {
     };
   }
 
-  function searchPlaces(shown: Array<{ doc: Competition }>, q: string, perGroup: number, field: 'venue' | 'locality' | 'region') {
+  function searchPlaces(shown: Array<{ doc: Competition }>, q: string, perGroup: number, field: 'venue' | 'locality' | 'region', partial: boolean) {
     const groups = new Map<string, Competition[]>();
     shown.forEach(({ doc }) => {
       const name = text(doc[field]);
@@ -142,6 +142,7 @@ export function getOnMemorySearch(db: any) {
       [...groups].map(([name, docs]) => searchable({ name, docs }, [name])),
       q,
       (a, b) => b.docs.length - a.docs.length,
+      partial,
     );
     return {
       found: matches.length,
@@ -192,22 +193,37 @@ export function getOnMemorySearch(db: any) {
         : Object.entries(permissions?.competitions || {}).filter(([, granted]) => granted === true).map(([id]) => id));
       const shown = all.filter(({ doc }) => isShown.has(doc.id) || own.has(doc.id));
 
-      await Promise.all(types.map(async (type) => {
-        if (type === 'competitions') {
-          out.competitions = searchCompetitions(shown, q, perGroup);
-        } else if (type === 'places') {
-          out.places = Object.fromEntries(Object.entries(PLACES).map(([bucket, field]) => [bucket, searchPlaces(shown, q, perGroup, field)]));
-        } else if (type === 'organisations') {
-          // Organisations are matched on the device (there are tens): this
-          // counts each one's listed competitions, which anyone may see.
-          const counts = new Map<string, number>();
-          all.forEach(({ doc }) => doc.listed && doc.organisations.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
-          out.organisations = { facet_counts: [{ field_name: 'organisations', counts: [...counts].map(([value, count]) => ({ value, count })) }] };
-        } else {
-          const hidden = [...own].filter((id) => !(type === 'dancers' ? isPublished : isShown).has(id));
-          out[type] = await searchPeople(type, q, perGroup, hidden);
-        }
-      }));
+      const lookFor = async (partial: boolean) => {
+        let found = 0;
+        await Promise.all(types.map(async (type) => {
+          if (type === 'competitions') {
+            out.competitions = searchCompetitions(shown, q, perGroup, partial);
+            found += out.competitions.found;
+          } else if (type === 'places') {
+            out.places = Object.fromEntries(Object.entries(PLACES).map(([bucket, field]) => {
+              const places = searchPlaces(shown, q, perGroup, field, partial);
+              found += places.found;
+              return [bucket, places];
+            }));
+          } else if (type !== 'organisations') {
+            const hidden = [...own].filter((id) => !(type === 'dancers' ? isPublished : isShown).has(id));
+            out[type] = await searchPeople(type, q, perGroup, hidden, partial);
+            found += out[type].found;
+          }
+        }));
+        return found;
+      };
+      // Words are left off only when nothing of any kind matches them all: a
+      // dancer called Victoria Ross isn't looking for venues in Victoria.
+      if (!await lookFor(false)) await lookFor(true);
+
+      if (types.includes('organisations')) {
+        // Organisations are matched on the device (there are tens): this
+        // counts each one's listed competitions, which anyone may see.
+        const counts = new Map<string, number>();
+        all.forEach(({ doc }) => doc.listed && doc.organisations.forEach((id) => counts.set(id, (counts.get(id) || 0) + 1)));
+        out.organisations = { facet_counts: [{ field_name: 'organisations', counts: [...counts].map(([value, count]) => ({ value, count })) }] };
+      }
       return out;
     } catch (error: any) {
       throw searchFailed(error);

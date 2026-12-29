@@ -163,6 +163,17 @@ describe('searchAll from memory', () => {
     expect(offline).toBe(1)
   })
 
+  it('leaves words off only when nothing of any kind matches them all', async () => {
+    const search = getOnMemorySearch(db)
+    // A dancer's whole name: not the games that share its first word.
+    set('dancers:index', { ...data['dancers:index'], 'fraser ross': { id: 'f', name: 'Fraser Ross', appearanceCount: 1 } })
+    const dancer = await search({ q: 'fraser ross' }, {})
+    expect(names(dancer.dancers)).toEqual(['Fraser Ross'])
+    expect(ids(dancer.competitions)).toEqual([])
+    // Nothing is called this, so what's nearest.
+    expect(ids((await search({ q: 'fraser 2027' }, {})).competitions)).toEqual(['soon', 'later', 'last', 'past'])
+  })
+
   it('looks only for the types asked for, each once', async () => {
     const out = await getOnMemorySearch(db)({ q: 'isla', types: Array(500).fill('judges') as Json }, {})
     expect(names(out.judges)).toEqual(['Isla Ross'])
@@ -181,7 +192,7 @@ describe('searchAll from memory', () => {
 
 describe('finding words', () => {
   const list = ['Isla MacDonald', 'Isla MacDonell', 'Niamh O’Brien', 'Eve Smith-Jones', 'Mary Ann Lee', 'Ann Lee', 'Geneviève Roy'].map((n) => searchable(n, [n]))
-  const find = (q: string) => searchWords(list, q, () => 0).map((m) => m.item)
+  const find = (q: string) => searchWords(list, q, () => 0, true).map((m) => m.item)
 
   it('forgives a typo, also in a word still being typed', () => {
     expect(find('isla mcdonald')).toEqual(['Isla MacDonald'])
