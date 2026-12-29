@@ -205,9 +205,12 @@ describe('finding words', () => {
     expect(find('genevieve')).toEqual(['Geneviève Roy'])
   })
 
-  it('puts the whole name first, and leaves a word out only as a last resort', () => {
+  it('puts the whole name first, and leaves words off the end only as a last resort', () => {
     expect(find('ann lee')).toEqual(['Ann Lee', 'Mary Ann Lee'])
     expect(find('niamh zzzz')).toEqual(['Niamh O’Brien'])
+    // Not everyone with that surname, nor a typo away from the first name.
+    expect(find('zzzz lee')).toEqual([])
+    expect(find('niahm zzzz')).toEqual([])
     expect(find('zzzz')).toEqual([])
   })
 

@@ -98,28 +98,29 @@ export function searchWords<T>(items: Iterable<Searchable<T>>, q: string, tie: (
   const found: Array<Match<T> & { rank: number }> = [];
   let bestRank = Infinity;
   for (const { item, words, full } of items) {
-    let cost = 0;
-    let missing = 0;
-    let typed = true;
-    asked.forEach((word, i) => {
-      let best = MISSING;
+    const best = asked.map((word, i) => {
+      let least = MISSING;
       for (const [w, field] of words) {
         let c = costs[i].get(w);
         if (c === undefined) {
           c = costOf(word, w, asked.length === 1);
           costs[i].set(w, c);
         }
-        if (c < MISSING && c + field < best) best = c + field;
+        if (c < MISSING && c + field < least) least = c + field;
       }
-      if (best === MISSING) missing += 1;
-      else if (best >= TYPO) typed = false;
-      cost += best;
+      return least;
     });
-    if (missing === asked.length) continue;
-    // All as typed, then all with typos, then the most words.
-    const rank = missing ? 1 + missing : Number(!typed);
+    // All as typed, then all with typos, then the most words from the start, as typed.
+    let used = best;
+    let rank = Number(best.some((c) => c >= TYPO));
+    if (best.includes(MISSING)) {
+      used = best.slice(0, best.findIndex((c) => c >= TYPO));
+      if (!used.length) continue;
+      rank = 1 + asked.length - used.length;
+    }
     if (rank > bestRank) continue;
     bestRank = rank;
+    let cost = used.reduce((sum, c) => sum + c, 0);
     // The whole name, then one that begins with it, then the words anywhere.
     if (full !== whole) cost += full.startsWith(whole) ? 0.02 : 0.05;
     found.push({ item, cost, rank });
