@@ -69,7 +69,8 @@ export function dayOf(d: unknown): number {
   return Number.isNaN(t.getTime()) ? 0 : Number(t.toISOString().slice(0, 10).replace(/-/g, ''));
 }
 
-function competitionExtender(comp: any, { competitionId }: { competitionId: string }) {
+/** A competition as search has it. */
+export function competitionDoc(comp: any, { competitionId }: { competitionId: string }) {
   return {
     id: competitionId,
     name: comp?.name,
@@ -92,7 +93,7 @@ function competitionExtender(comp: any, { competitionId }: { competitionId: stri
 
 export async function onCreate(snap: any, ctx: any) {
   const { competitionId } = ctx.params;
-  const doc = competitionExtender(snap.val(), { competitionId });
+  const doc = competitionDoc(snap.val(), { competitionId });
   await indexBestEffort('competition upsert', () => getTypesense().collections('competitions').documents().upsert(doc));
 }
 
@@ -100,7 +101,7 @@ export async function onUpdate({ before, after: snap }: any, ctx: any) {
   // The venue back-pointer changes nothing search uses.
   if (sameExcept(before.val(), snap.val(), ['venueId'])) return;
   const { competitionId } = ctx.params;
-  const doc = competitionExtender(snap.val(), { competitionId });
+  const doc = competitionDoc(snap.val(), { competitionId });
   await indexBestEffort('competition upsert', () => getTypesense().collections('competitions').documents().upsert(doc));
 }
 
@@ -118,7 +119,7 @@ export function getOnReindex(db: any) {
     await ensureAdmin(ctx, db);
     const competitions = (await db.child('competitions').get()).val() || {};
     const documents = Object.entries(competitions).map(
-      ([competitionId, comp]) => competitionExtender(comp, { competitionId }),
+      ([competitionId, comp]) => competitionDoc(comp, { competitionId }),
     );
     return rebuild(schema, documents);
   };

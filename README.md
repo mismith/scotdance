@@ -52,7 +52,7 @@ Links to the admin panels needed to manage this project:
 * Email hosting (alias): [GSuite](https://admin.google.com)
 * Email sending/templates: [Postmark](https://account.postmarkapp.com/servers/4370108/overview)
 * Live chat: [Crisp](https://app.crisp.chat/website/160e5d08-deea-4187-a21b-39762a904c26/inbox/)
-* Full-text search: [Typesense (via Render.com)](https://dashboard.render.com/)
+* Search: in the `searchAll` function's memory ([ADR 0025](docs/adr/0025-search-in-memory.md)); the v3 apps' on [Typesense (via Render.com)](https://dashboard.render.com/)
 * Native app: [Capacitor](https://capacitorjs.com/), with icons and splash screens from `npm run brand` (in `web/`)
 * Error reports: [Sentry](https://murbot.sentry.io/projects/scotdance/) ([what's sent](./docs/errors.md))
 * Release notes: [Changelog](./CHANGELOG.md)

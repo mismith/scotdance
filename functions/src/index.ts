@@ -22,7 +22,7 @@ import { getOnAlertEmail } from './alertEmails';
 import { runHealthChecks } from './healthChecks';
 import * as Namesakes from './namesakes';
 import * as OnNow from './onNow';
-import { getOnSearchAll } from './search';
+import { getOnMemorySearch } from './memorySearch';
 import { runBackfillCoords } from './backfillCoords';
 import { emulatorPlaceFinder, placeFinder } from './utility/geocode';
 import { getOnFindPlace } from './place';
@@ -428,8 +428,10 @@ export const backfillPiperBackPointers = adminHttps.onCall(
   Pipers.getOnBackfillBackPointers(appConfig.db),
 );
 
-export const searchAll = https({ secrets: [runtimeConfig], labels: { 'signed-out': 'allowed' } })
-  .onCall(getOnSearchAll(appConfig.db));
+// The v4 apps' search, held in memory (memorySearch.ts), so with room for it.
+// v3's searchDancers still asks Typesense.
+export const searchAll = https({ memory: '512MiB', labels: { 'signed-out': 'allowed' } })
+  .onCall(getOnMemorySearch(appConfig.db));
 
 // Push alerts (see notifications.ts).
 // Results: Manage saves every tap, so each save queues a task a minute on (5 s
