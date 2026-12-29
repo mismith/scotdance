@@ -132,14 +132,13 @@ test('a table under a title: choose the number column by hand', async ({ page })
 })
 
 test('a sheet for each day: importing one never offers to remove the other’s', async ({ page }) => {
-  // The preview arrives moving, and a click part-way can miss the button.
-  await page.emulateMedia({ reducedMotion: 'reduce' })
   const remove = page.getByRole('checkbox', { name: /^Remove/ })
   await page.goto(importPage())
   await page.locator('input[type=file]').setInputFiles(fixture('days.xlsx'))
   // Saturday, over the sheet that's only named like a program.
   await expect(page.getByRole('combobox', { name: 'Sheet' })).toHaveValue('1')
   await expect(page.getByText('3 dancers in 2 age groups')).toBeVisible()
+  // Straight away, while the preview is still arriving.
   await page.getByRole('button', { name: 'Import 3 dancers' }).click()
   await expect(page.getByRole('status').getByText('Imported: 3 added')).toBeVisible()
 

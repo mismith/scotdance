@@ -50,7 +50,9 @@ export function useReveal() {
       layer.inert = true
       layer.setAttribute('aria-hidden', 'true')
       Object.assign(layer.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`, overflow: 'hidden', pointerEvents: 'none', zIndex: '25' })
-      host.append(layer)
+      // First, not last: the host's own spacing (space-y) would give what was last
+      // a margin, and taking it away again moves the page under a tap.
+      host.prepend(layer)
       // (Under a transformed page, fixed is measured from that page.)
       const off = layer.getBoundingClientRect()
       layer.style.left = `${2 * box.left - off.left}px`
