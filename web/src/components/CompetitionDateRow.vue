@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
-import { Bell, ChevronRight } from '@lucide/vue'
+import { Bell, Check, ChevronRight } from '@lucide/vue'
 import { useFollowing } from '@/composables/useFollowing'
 import { useHiddenAs } from '@/composables/useHiddenAs'
 import CompetitionName from '@/components/CompetitionName.vue'
@@ -23,8 +23,10 @@ import type { Competition } from '@/types/competition'
 // says it (CompetitionName); on that organisation's own page (`within`),
 // without it in front. Lists put these in a frameless `rows-engraved` list with
 // `[--inset:4.5rem]`, so hairlines line up with the name. Linked
-// competitions sit together in a list on a blue rail through their date
-// tiles (`rail`), with no separator between them (ADR 0007 §8).
+// competitions sit together in a list, their date tiles joined by a blue
+// bar (`rail`), with no separator between them (ADR 0007 §8). Among its
+// linked ones on Overview, the one you're on (`current`) is ticked, and
+// isn't a link.
 const props = withDefaults(
   defineProps<{
     competition: Omit<Competition, 'date'> & { id?: string; date?: number | string }
@@ -47,6 +49,8 @@ const props = withDefaults(
     noteTone?: 'live' | 'venue' | 'muted'
     /** On its linked group's rail, and where. */
     rail?: RailPosition
+    /** The one you're on, among its linked ones: ticked, and not a link. */
+    current?: boolean
     /** Go there in place of this page (switching between linked competitions). */
     replace?: boolean
     /** On this organisation's page: its name without the organisation in front. */
@@ -67,6 +71,7 @@ const props = withDefaults(
     noteTone: 'muted',
     rail: null,
     replace: false,
+    current: false,
     within: null,
     below: 'weekday',
     flag: false,
@@ -86,7 +91,11 @@ const flagEmoji = computed(() => (props.flag ? placeFlag(props.competition) : nu
 <template>
   <li :class="[rail && 'relative', (rail === 'middle' || rail === 'last') && 'bg-none!']">
     <LinkRail :rail="rail" />
-    <RouterLink :to="to" :replace="replace" class="press-row focus-inset flex min-h-16 items-center gap-3 py-2.5 pr-3 pl-4">
+    <component
+      :is="current ? 'div' : RouterLink"
+      v-bind="current ? { 'aria-current': 'true' } : { to, replace }"
+      :class="['flex min-h-16 items-center gap-3 py-2.5 pr-3 pl-4', !current && 'press-row focus-inset']"
+    >
       <DateTile
         :date="competition.date"
         :below="below"
@@ -120,7 +129,11 @@ const flagEmoji = computed(() => (props.flag ? placeFlag(props.competition) : nu
           :names="dancers.map((x) => x.name)"
         />
       </span>
-      <ChevronRight class="text-muted-foreground size-5 shrink-0" />
-    </RouterLink>
+      <template v-if="current">
+        <Check class="text-primary size-5 shrink-0" stroke-width="2.6" aria-hidden="true" />
+        <span class="sr-only">This one</span>
+      </template>
+      <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" />
+    </component>
   </li>
 </template>

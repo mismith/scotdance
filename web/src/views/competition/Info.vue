@@ -52,7 +52,7 @@ import { injectInfoHeaderSetter } from '@/composables/useScrolledPast'
 import { useLinkedSwitcher } from '@/composables/useLinkedSwitcher'
 import { usePublishTime } from '@/composables/usePublishTime'
 import { useFollowedCompetitions } from '@/composables/useFollowedCompetitions'
-import { memberNote } from '@/lib/linked'
+import { memberNote, railOf } from '@/lib/linked'
 import { daysFromToday } from '@/lib/format'
 
 const setHeader = injectInfoHeaderSetter()
@@ -124,23 +124,27 @@ const kicker = computed(() => {
 })
 
 // Linked with others (ADR 0007 §6): a pill beside Alerts opens the
-// switcher, and a section shows the ones either side of this one.
+// switcher, and a section lists them joined as the lists join them, this
+// one ticked. A long week shows this one and the ones either side, then all
+// of them on asking.
 const switcher = useLinkedSwitcher()
 const { byCompetition: followedByCompetition } = useFollowedCompetitions()
-const NEARBY = 2
-const nearby = computed(() => {
+const LIST_ALL = 4
+const AROUND = 3
+const linkedRows = computed(() => {
   const members = switcher?.members.value ?? []
   const at = members.findIndex((c) => c.id === competitionId.value)
-  return members
-    .map((c, i) => ({ c, i }))
-    .filter(({ c }) => c.id !== competitionId.value)
-    .sort((a, b) => Math.abs(a.i - at) - Math.abs(b.i - at) || a.i - b.i)
-    .slice(0, NEARBY)
-    .sort((a, b) => a.i - b.i)
-    .map(({ c }) => {
-      const note = memberNote(c, { days: daysFromToday(c.date), venue: competition.value?.venue })
-      return { c, note }
-    })
+  const from = members.length <= LIST_ALL ? 0 : Math.max(0, Math.min(at - 1, members.length - AROUND))
+  const shown = members.length <= LIST_ALL ? members : members.slice(from, from + AROUND)
+  return shown.map((c, i) => {
+    const current = c.id === competitionId.value
+    return {
+      c,
+      current,
+      rail: railOf(i, shown.length),
+      note: memberNote(c, { days: daysFromToday(c.date), venue: competition.value?.venue, current }),
+    }
+  })
 })
 
 // Directions in the map app you use, and the map itself, full size.
@@ -447,21 +451,23 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
     </Transition>
 
 
-    <!-- The competitions it's linked with: the ones either side, and all of them -->
+    <!-- The competitions it's linked with, this one among them -->
     <section v-if="switcher?.linked.value" class="space-y-3">
-      <h2 class="text-section">{{ switcher.label.value }}</h2>
+      <h2 class="text-section">Linked competitions</h2>
       <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
         <CompetitionDateRow
-          v-for="r in nearby"
+          v-for="r in linkedRows"
           :key="r.c.id"
           :competition="r.c"
           :to="{ name: 'competition.info', params: { competitionId: r.c.id } }"
           replace
+          :current="r.current"
+          :rail="r.rail"
           :note="r.note?.text"
           :note-tone="r.note?.tone"
           :dancers="followedByCompetition[r.c.id] ?? []"
         />
-        <li v-if="switcher.members.value.length - 1 > nearby.length">
+        <li v-if="switcher.members.value.length > linkedRows.length">
           <button
             type="button"
             class="press-row focus-inset text-primary text-callout flex min-h-12 w-full items-center justify-center font-semibold"

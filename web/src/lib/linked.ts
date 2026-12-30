@@ -2,10 +2,10 @@ import { formatDateSpan, formatMonthDay, parseDate } from '@/lib/format'
 
 // Linked competitions (docs/adr/0007-linked-competitions.md): a weekend's
 // two, or a week's seven, that their organisers linked. Families can jump
-// between them, and lists keep them together. Words for families never say
-// "linked": they say how many competitions and when ("7 competitions, Jul
-// 5 – 11"). "Linked" is only for organisers, in Manage, where the parts
-// the others use from the main one are "shared".
+// between them, and lists keep them together. For families the switcher
+// says how many and when ("7 competitions, Jul 5 – 11"), and Overview lists
+// them under "Linked competitions". In Manage, the parts the others use from
+// the main one are "shared".
 
 /**
  * What a linked competition can share from the main one (its primary), in

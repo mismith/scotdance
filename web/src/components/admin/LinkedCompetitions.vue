@@ -1,21 +1,22 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ChevronDown, ChevronRight, Ellipsis, Link2, Plus, RefreshCw, Star, Unlink } from '@lucide/vue'
+import { ChevronRight, Ellipsis, Link2, Plus, RefreshCw, Star, Unlink } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
 import CompetitionName from '@/components/CompetitionName.vue'
 import DateTile from '@/components/DateTile.vue'
 import Dialog from '@/components/Dialog.vue'
 import SwitchField from '@/components/admin/SwitchField.vue'
 import LinkCompetitionSheet from '@/components/admin/LinkCompetitionSheet.vue'
+import LinkRail from '@/components/LinkRail.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { useLinkSync, useLinkedSet } from '@/composables/useCompetitionLinks'
 import { changeLink, previewLink, type PartPreview } from '@/lib/admin/links'
 import { confirm, toast } from '@/lib/admin/feedback'
 import { canEdit, friendlyError } from '@/lib/admin/write'
 import { replacesSentence } from '@/lib/admin/linkWords'
-import { formatDateSpan, formatWeekday, parseDate } from '@/lib/format'
-import { LINK_PARTS, LINK_PART_IDS, linkPartLabel, type LinkPart } from '@/lib/linked'
+import { formatWeekday, parseDate } from '@/lib/format'
+import { LINK_PARTS, LINK_PART_IDS, linkPartLabel, railOf, type LinkPart } from '@/lib/linked'
 import { useMorph } from '@/lib/morph'
 import { useMeStore } from '@/stores/me'
 import type { CompetitionListItem } from '@/composables/useCompetitions'
@@ -23,7 +24,8 @@ import type { CompetitionListItem } from '@/composables/useCompetitions'
 // Manage › Details › Linked competitions (ADR 0007 §7). Competitions that go
 // together (a weekend's two, a week's seven) are linked here. One is the main
 // one (the primary): the others share its details and staff, and functions
-// keep them in step. The section is one list, with a tag only where something
+// keep them in step. The section is the same on every one of them: one list,
+// joined as the lists join them (LinkRail), with a tag only where something
 // differs, and one "Shared" row that opens the switches. What's rarely done
 // (making another the main one, sharing again, taking one out) is in the ···
 // menu.
@@ -38,7 +40,6 @@ const isMain = computed(() => linked.value && primary.value === id.value)
 const others = computed(() => members.value.filter((c) => c.id !== id.value))
 const mainRecord = computed(() => members.value.find((c) => c.id === primary.value) ?? null)
 const mainName = computed(() => mainRecord.value?.name?.trim() || 'the main one')
-const span = computed(() => formatDateSpan(members.value.map((c) => c.date)))
 
 // One of the others, briefly: its weekday when they're all within a week
 // ("Sunday has its own"), else its name.
@@ -142,7 +143,6 @@ async function savePart(part: LinkPart, on: boolean) {
 const menu = useMorph()
 const sheet = useMorph()
 const picking = useMorph()
-const showAll = ref(false)
 
 const makeMain = () =>
   run(async () => {
@@ -215,66 +215,35 @@ const TAG = { main: 'bg-blue-paper text-primary', own: 'bg-next text-next-foregr
       <Button :disabled="!canEdit" @click="picking.show($event)"><Link2 /> Link a competition</Button>
     </template>
 
-    <!-- The main one: every competition, a tag where one differs -->
-    <div v-else-if="isMain" class="rows-engraved -mx-4 [--inset:1rem] [--inset-end:1rem]">
+    <!-- Every competition, joined, with a tag where one differs; then what's shared -->
+    <div v-else class="rows-engraved -mx-4 [--inset:1rem] [--inset-end:1rem]">
       <ul class="rows-engraved [--inset:4.5rem]">
-        <li v-for="c in members" :key="c.id">
+        <li v-for="(c, i) in members" :key="c.id" :class="['relative', i > 0 && 'bg-none!']">
+          <LinkRail :rail="railOf(i, members.length)" />
           <component
             :is="c.id === id ? 'div' : RouterLink"
-            v-bind="c.id === id ? {} : { to: to(c) }"
-            :class="['flex min-h-15 items-center gap-3 py-2 pr-3 pl-4', c.id !== id && 'press-row focus-inset']"
+            v-bind="c.id === id ? { 'aria-current': 'true' } : { to: to(c) }"
+            :class="['flex min-h-16 items-center gap-3 py-2.5 pr-3 pl-4', c.id !== id && 'press-row focus-inset']"
           >
             <DateTile :date="c.date" />
             <span class="min-w-0 flex-1 truncate text-base font-semibold"><CompetitionName :competition="c" /></span>
             <span v-if="tagOf(c)" :class="['shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold', TAG[tagOf(c)!.tone]]">{{ tagOf(c)!.text }}</span>
+            <ChevronRight v-if="c.id !== id" class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
           </component>
         </li>
       </ul>
-      <button type="button" :class="ROW" @click="sheet.show($event)">
-        <span class="flex-1 text-base font-semibold">Shared with the others</span>
+      <template v-if="!isMain">
+        <p v-if="primary && !mainRecord" class="flex min-h-14 items-center px-4 text-base font-semibold">Main competition <span class="text-muted-foreground ml-1.5 font-normal">(not listed yet)</span></p>
+        <p v-else-if="!primary" class="text-muted-foreground px-4 py-3 text-sm">None of them is the main one, so nothing’s shared. Make one the main one from its ··· menu.</p>
+      </template>
+      <button v-if="isMain || primary" type="button" :class="ROW" @click="sheet.show($event)">
+        <span class="flex-1 text-base font-semibold">{{ isMain ? 'Shared with the others' : 'Shared from the main one' }}</span>
         <span class="text-muted-foreground text-callout">{{ sharedSummary }}</span>
         <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
       </button>
-      <button type="button" :class="[ROW, 'text-primary text-callout font-semibold disabled:opacity-(--disabled-opacity)']" :disabled="!canEdit" @click="picking.show($event)">
+      <button v-if="isMain" type="button" :class="[ROW, 'text-primary text-callout font-semibold disabled:opacity-(--disabled-opacity)']" :disabled="!canEdit" @click="picking.show($event)">
         <Plus class="size-5" aria-hidden="true" /> Link a competition
       </button>
-    </div>
-
-    <!-- One of the others: its main one, what it shares, and the rest on asking -->
-    <div v-else class="rows-engraved -mx-4 [--inset:1rem] [--inset-end:1rem]">
-      <RouterLink v-if="mainRecord" :to="to(mainRecord)" class="press-row focus-inset flex min-h-15 items-center gap-3 py-2 pr-3 pl-4">
-        <DateTile :date="mainRecord.date" />
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-base font-semibold"><CompetitionName :competition="mainRecord" /></span>
-          <span class="text-primary block text-sm font-semibold">Main competition</span>
-        </span>
-        <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-      </RouterLink>
-      <p v-else-if="primary" class="flex min-h-15 items-center px-4 text-base font-semibold">Main competition <span class="text-muted-foreground ml-1.5 font-normal">(not listed yet)</span></p>
-      <p v-else class="text-muted-foreground px-4 py-3 text-sm">None of them is the main one, so nothing’s shared. Make one the main one from its ··· menu.</p>
-      <button v-if="primary" type="button" :class="ROW" @click="sheet.show($event)">
-        <span class="flex-1 text-base font-semibold">Shared from it</span>
-        <span class="text-muted-foreground text-callout">{{ sharedSummary }}</span>
-        <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-      </button>
-      <button type="button" :class="ROW" :aria-expanded="showAll" @click="showAll = !showAll">
-        <span class="flex-1 text-base font-semibold">All {{ members.length }} competitions</span>
-        <span class="text-muted-foreground text-callout">{{ span }}</span>
-        <ChevronDown :class="['text-muted-foreground size-5 shrink-0 transition-transform duration-(--dur-quick)', showAll && 'rotate-180']" aria-hidden="true" />
-      </button>
-      <ul v-if="showAll" class="rows-engraved [--inset:4.5rem]">
-        <li v-for="c in members" :key="c.id">
-          <component
-            :is="c.id === id ? 'div' : RouterLink"
-            v-bind="c.id === id ? {} : { to: to(c) }"
-            :class="['flex min-h-15 items-center gap-3 py-2 pr-3 pl-4', c.id !== id && 'press-row focus-inset']"
-          >
-            <DateTile :date="c.date" />
-            <span class="min-w-0 flex-1 truncate text-base font-semibold"><CompetitionName :competition="c" /></span>
-            <span v-if="tagOf(c)" :class="['shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold', TAG[tagOf(c)!.tone]]">{{ tagOf(c)!.text }}</span>
-          </component>
-        </li>
-      </ul>
     </div>
 
     <!-- What's shared -->

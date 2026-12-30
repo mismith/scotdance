@@ -181,9 +181,13 @@ test.describe('families and organisers', () => {
     await expect(page).toHaveURL(new RegExp(`/competitions/${ids[2]}/schedule`))
   })
 
-  test('Overview shows the ones either side', async ({ page }) => {
+  test('Overview lists them all, this one ticked', async ({ page }) => {
     await page.goto(`/competitions/${ids[1]}/info`)
-    const section = page.locator('section', { has: page.getByRole('heading', { name: /^3 competitions, / }) })
+    const section = page.locator('section', { has: page.getByRole('heading', { name: 'Linked competitions' }) })
+    // Every one of them is there, so the list matches what the button counts.
+    await expect(section.getByRole('listitem')).toHaveCount(3)
+    await expect(section.locator('[aria-current]')).toContainText(names[1])
+    await expect(section.locator('[aria-current]')).toContainText('This one')
     await expect(section.getByRole('link')).toHaveCount(2)
     await section.getByRole('link', { name: new RegExp(names[0]) }).click()
     await expect(page).toHaveURL(new RegExp(`/competitions/${ids[0]}/info`))
@@ -199,7 +203,12 @@ test.describe('families and organisers', () => {
     await expect(page.locator('dialog[open]').getByText(/has its own$/)).toBeVisible()
     await page.keyboard.press('Escape')
 
+    // One of the others has the same list: all three, the main one tagged and a tap away.
     await page.goto(`/competitions/${ids[1]}/manage/details`)
+    await expect(section.getByRole('listitem')).toHaveCount(3)
+    await expect(section.locator('[aria-current]')).toContainText(names[1])
+    await expect(section.getByRole('link', { name: new RegExp(names[0]) })).toContainText('Main')
+    await expect(section.getByRole('button', { name: /Shared from the main one/ })).toBeVisible()
     await expect(page.getByRole('link', { name: /Shared from .*Pre-Premier Open/ })).toBeVisible()
     await expect(page.getByRole('textbox', { name: 'Description' })).toHaveCount(0)
     await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toBeEnabled()

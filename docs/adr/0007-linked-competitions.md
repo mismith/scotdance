@@ -218,13 +218,22 @@ current tab again.
 - On Overview the app bar's title only appears once you scroll, so the
   header has the same switcher as a pill beside Alerts: **7 competitions
   ▾**.
-- Overview has a section with the same rows, headed **7 competitions, Jul
-  5–11**: the ones either side of this one, and **All 7**. It comes after
-  Your dancers here, before When and where. Its pill sits beside Follow
-  (Alerts, once ADR 0008 is built).
-- **Words for families never say "linked"** (Murray found "4 of 7 linked"
-  unclear, 2026-10-10). They say how many competitions and when. "Linked" is
-  only for organisers, in Manage, where they link them.
+- Overview has a section with the same rows, headed **Linked competitions**
+  (Murray, 2026-12-30). It lists every one of them, this one too, ticked and
+  not a link, joined as lists join them (§8). Up to four are all shown; a
+  longer set shows this one and the ones either side, then **All 7**. It
+  comes after Your dancers here, before When and where. Its pill sits beside
+  Follow (Alerts, once ADR 0008 is built).
+  - Before, it was headed **7 competitions, Jul 5–11** and listed only the
+    others, so a weekend read "2 competitions" over one row. Murray found
+    that confusing, and chose every one listed over a Saturday/Sunday toggle
+    (days alone don't say which is the Championship, or where your dancer
+    is) and over a heading without a count ("Same weekend").
+- **The switcher's words don't say "linked"** (Murray found "4 of 7 linked"
+  unclear, 2026-10-10): its pill and its heading say how many competitions
+  and when. Overview's section is the one place families read "Linked
+  competitions" (his call, 2026-12-30). Organisers read it in Manage, where
+  they link them.
 - Only competitions the viewer can see appear: listed, or ones they manage.
 - Nothing else changes. Each competition's Dancers, Schedule and Results are
   its own.
@@ -241,18 +250,22 @@ share parts from the main one. Not "synced", which sounds two-way and
 technical, nor "copy" or "take". "Shared" always comes with "from …" or "with
 the others", since the app's Share button means sending a link.
 
-- **On the main one:**
-  - Every competition in the link, in date order, with a tag only where it
-    differs: **Main** on this one, **Own venue** (or **Own venue and
-    staff**, **Shares some**) on one that keeps a part of its own.
-  - **Shared with the others · Everything** opens a sheet with a switch per
-    part (§3's order, a short line each). A switch is every other one's at
-    once; one that some keep their own says so ("Sunday has its own"). At its
-    foot: "Names, dates and registration numbers are always each one's own."
-  - **Link a competition**: your own competitions, near these dates first.
-- **On the others:** its main competition (tap to open it), **Shared from
-  it · All but Where** (the same sheet, its own switches), and **All 7
-  competitions** to see the rest.
+- **The same on every one of them** (Murray, 2026-12-30):
+  - Every competition in the link, in date order, joined as lists join them
+    (§8), with a tag only where it differs: **Main** on the main one, **Own
+    venue** (or **Own venue and staff**, **Shares some**) on one that keeps a
+    part of its own. The one you're on isn't a link; the rest open.
+  - **Shared with the others · Everything** on the main one, **Shared from
+    the main one · All but Where** on the others. Either opens a sheet with a
+    switch per part (§3's order, a short line each). On the main one a switch
+    is every other one's at once; one that some keep their own says so
+    ("Sunday has its own"). At its foot: "Names, dates and registration
+    numbers are always each one's own."
+  - **Link a competition**, on the main one: your own competitions, near
+    these dates first.
+  - Before, the others showed their main competition, then **All 7
+    competitions**, which opened to the list: for a weekend, "All 2" over the
+    main one already shown.
 - **The ··· menu** holds what's rare: Make this the main one, Share again
   now, Take out of the link.
 - **Linking never replaces anything** (Murray, 2026-10-12). The one joining
@@ -283,10 +296,17 @@ A list should show at a glance which competitions go together: a weekend
 pair should look like a pair (Murray, 2026-10-11). A mark on each tile only
 says that a competition has partners, not which ones, so lists group them.
 
-**A rail through their date tiles** (Murray chose it, 2026-10-11). A
-group's rows sit together, joined by a blue line that runs through their date
-tiles, with no hairline between them. Each competition keeps its own row,
-with its own tile, name, dancers and tap target.
+**A blue bar between their date tiles** (Murray, 2026-12-30). A group's
+rows sit together, their date tiles joined by a bar thick enough to see at a
+glance, with no hairline between them. Each competition keeps its own row,
+with its own tile, name, dancers and tap target. The same bar joins them
+wherever they're listed: the lists, Overview's Linked competitions (§6), and
+Manage (§7).
+
+- It began as a thin line through the tiles (Murray chose it, 2026-10-11),
+  which he later found "too easy to miss".
+- A link symbol between the tiles was as thin as the line. The same symbol
+  on a blue dot says what it is, but was "too much".
 
 **Where they go** is decided by one pure function, `orderLinked(items)`,
 with tests. It makes the order the same everywhere and easy to scan by date:
