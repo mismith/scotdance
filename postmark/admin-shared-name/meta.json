@@ -13,6 +13,11 @@
     },
     "name": "Isla Fraser",
     "competitions": "One competition",
+    "sender": {
+      "name": "Morag Fraser",
+      "email": "morag@example.com",
+      "replyTo": "morag@example.com"
+    },
     "admin": {
       "link": "https://scotdance.app/admin/shared-names/abc123"
     }

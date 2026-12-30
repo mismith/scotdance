@@ -1,6 +1,6 @@
 import type { Reference } from 'firebase-admin/database';
 import { getPostmark } from './utility/email';
-import { adminSite, appModel, sendOptions, sentFrom } from './utility/emailModel';
+import { accountOf, adminSite, appModel, sendOptions, sentFrom, type Accounts } from './utility/emailModel';
 
 // Profile view counts. Signed in, the app records which dancers' profiles an
 // account opened, once each per UTC day (web/src/lib/profileViews.ts):
@@ -59,25 +59,6 @@ export function accountsOver(views: Views, now: Date, over = FLAG_OVER): Over[] 
   return found;
 }
 
-const joinedOn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-
-interface Account {
-  name: string | null;
-  email: string | null;
-  joined: string | null;
-}
-
-async function accountOf(auth: { getUser(uid: string): Promise<{ displayName?: string; email?: string; metadata: { creationTime: string } }> }, uid: string): Promise<Account> {
-  try {
-    const user = await auth.getUser(uid);
-    const created = new Date(user.metadata.creationTime);
-    return { name: user.displayName || null, email: user.email ?? null, joined: Number.isNaN(created.getTime()) ? null : joinedOn.format(created) };
-  } catch {
-    // An account that has since been deleted: the flag stands, and the email says so.
-    return { name: null, email: null, joined: null };
-  }
-}
-
 interface Config {
   db: Reference;
   name?: string;
@@ -90,7 +71,7 @@ interface Config {
  * the system admin once for each. A failed email doesn't undo the flag:
  * System admin shows it either way.
  */
-export async function checkProfileViews(config: Config, auth: Parameters<typeof accountOf>[0], now = new Date()) {
+export async function checkProfileViews(config: Config, auth: Accounts, now = new Date()) {
   const { db } = config;
   const today = dayKey(now);
   const views = (await db.child('dancers:views').get()).val() as Views;

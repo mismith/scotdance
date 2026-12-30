@@ -6,7 +6,8 @@ import { dancerAggregator } from './utility/entityConfigs';
 import { outingsAt, sortFrom, whose, type Outing } from './utility/familiarFaces';
 import type { Split } from './utility/namesakes';
 import { getPostmark } from './utility/email';
-import { adminSite, appModel, sendOptions, sentFrom } from './utility/emailModel';
+import { accountOf, adminSite, appModel, sendOptions, sentFrom, type Accounts } from './utility/emailModel';
+import { oneAddress } from './utility/recipients';
 
 // Dancers who share a name (ADR 0021). Someone following Lauren says "Not my
 // Lauren" about a competition on her profile:
@@ -247,24 +248,28 @@ interface Config {
   email?: string
 }
 
-/** Someone said a profile has someone else on it: tell the system admin. */
-export function getOnMixupReported(config: Config) {
+/** Someone said a profile has someone else on it: tell the system admin, whose reply goes to them. */
+export function getOnMixupReported(config: Config, auth: Accounts) {
   const { db } = config;
-  return async (snap: { val(): Record<string, number> | null }, ctx: { params: { dancerId: string } }) => {
-    const { dancerId } = ctx.params;
+  return async (snap: { val(): Record<string, number> | null }, ctx: { params: { dancerId: string, uid: string } }) => {
+    const { dancerId, uid } = ctx.params;
     const count = Object.keys(snap.val() ?? {}).length;
     const name = text((await db.child(`dancers/${dancerId}/name`).get()).val());
     if (!count || !name) return;
+    const account = await accountOf(auth, uid);
+    const replyTo = oneAddress(account.email);
     const site = adminSite(sentFrom());
     try {
       await getPostmark().sendEmailWithTemplate({
         From: config.email,
+        ReplyTo: replyTo ?? undefined,
         To: config.email,
         ...sendOptions('admin-shared-name'),
         TemplateModel: {
           app: appModel(config, site),
           name,
           competitions: count === 1 ? 'One competition' : `${count} competitions`,
+          sender: { name: account.name || account.email, email: account.name ? account.email : null, replyTo },
           admin: { link: `${site.url}/admin/shared-names/${dancerId}` },
         },
       });

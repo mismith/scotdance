@@ -1,9 +1,11 @@
-<div class="preheader">Someone said: not my {{ name }}.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<div class="preheader">{{#sender.name}}{{.}}{{/sender.name}}{{^sender.name}}Someone{{/sender.name}} said: not my {{ name }}.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
 <h1>Two dancers may be sharing {{ name }}’s profile</h1>
 <p>Marked as someone else’s with the same name: {{ competitions }}.</p>
+<p>Sent by {{#sender.name}}<strong>{{.}}</strong>{{/sender.name}}{{^sender.name}}<strong>an account that has since been deleted</strong>{{/sender.name}}{{#sender.email}} <span class="muted">({{.}})</span>{{/sender.email}}</p>
 <p>Nothing changes until it’s sorted out in System admin › Review › Shared names.</p>
 <table role="presentation" class="button-wrap button-table" cellpadding="0" cellspacing="0" border="0">
   <tr>
     <td class="button-cell" align="center"><a class="button" href="{{ admin.link }}">Sort it out</a></td>
   </tr>
 </table>
+{{#sender.replyTo}}<p class="small" style="margin: 16px 0 0;">To email them, reply to this one.</p>{{/sender.replyTo}}

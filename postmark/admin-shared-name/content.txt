@@ -2,5 +2,9 @@ Two dancers may be sharing {{ name }}’s profile
 
 Marked as someone else’s with the same name: {{ competitions }}.
 
+Sent by {{#sender.name}}{{.}}{{/sender.name}}{{^sender.name}}an account that has since been deleted{{/sender.name}}{{#sender.email}} <{{.}}>{{/sender.email}}
+
 Nothing changes until it’s sorted out in System admin › Review › Shared names:
-{{ admin.link }}
+{{ admin.link }}{{#sender.replyTo}}
+
+To email them, reply to this one.{{/sender.replyTo}}

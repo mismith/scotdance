@@ -64,6 +64,24 @@ export async function firstName(db: any, uid?: string | null): Promise<string | 
   return typeof displayName === 'string' ? displayName.trim().split(/\s+/)[0] || null : null;
 }
 
+const joinedOn = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** What accountOf reads: firebase-admin's getAuth(), or a stand-in for it. */
+export interface Accounts {
+  getUser(uid: string): Promise<{ displayName?: string; email?: string; metadata: { creationTime: string } }>;
+}
+
+/** Whose account it is, for an email to the system admin. All null once it's been deleted. */
+export async function accountOf(auth: Accounts, uid: string): Promise<{ name: string | null; email: string | null; joined: string | null }> {
+  try {
+    const user = await auth.getUser(uid);
+    const created = new Date(user.metadata.creationTime);
+    return { name: user.displayName || null, email: user.email ?? null, joined: Number.isNaN(created.getTime()) ? null : joinedOn.format(created) };
+  } catch {
+    return { name: null, email: null, joined: null };
+  }
+}
+
 /** An organisation's letters when it has no logo, as the app draws them (types/organisation.ts). */
 export function organisationMark(o: { name?: string; shortName?: string | null } = {}): string {
   const short = o.shortName?.trim();

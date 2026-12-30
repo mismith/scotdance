@@ -343,7 +343,7 @@ export const backfillDancerBackPointers = adminHttps.onCall(
 // admin › Shared names, which sorts out who's who.
 export const dancerMixupReported = configDatabase
   .ref(`/${env}/dancers:mixups/{dancerId}/{uid}`)
-  .onCreate(Namesakes.getOnMixupReported(appConfig));
+  .onCreate(Namesakes.getOnMixupReported(appConfig, getAuth(app)));
 export const reviewNamesakes = adminHttps.onCall(Namesakes.getOnReviewNamesakes(appConfig.db));
 export const sortNamesakes = adminHttps.onCall(Namesakes.getOnSortNamesakes(appConfig.db));
 // System admin › Dancer cleanup: empty and leftover entries in past competitions.
