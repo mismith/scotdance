@@ -36,6 +36,8 @@ function sync() {
 }
 
 let started = false
+// To type in once the chat has opened: opening it empties the box.
+let draft: string | undefined
 let email: string | null | undefined
 
 // Any call to the SDK downloads the chat, so all of it waits for start():
@@ -58,7 +60,12 @@ function start() {
   // count. Each handler just re-reads from Crisp's source of truth.
   Crisp.message.onMessageReceived(() => { sync(); dismissed.value = false })
   Crisp.message.onMessageSent(() => sync())
-  Crisp.chat.onChatOpened(() => { sync(); dismissed.value = false })
+  Crisp.chat.onChatOpened(() => {
+    sync()
+    dismissed.value = false
+    if (draft) Crisp.message.setMessageText(draft)
+    draft = undefined
+  })
   // When the user minimises Crisp's panel, re-hide so its default bubble
   // doesn't linger over our floating chrome.
   Crisp.chat.onChatClosed(() => { Crisp.chat.hide(); sync() })
@@ -70,7 +77,9 @@ function start() {
 }
 void pageLoaded.then(start)
 
-function open() {
+/** Opens the chat, with `text` typed in for them to finish and send. */
+function open(text?: string) {
+  draft = text
   start()
   // chat.show() un-suppresses the widget (we hid it above to suppress
   // Crisp's default launcher). chat.open() then maximises the panel.

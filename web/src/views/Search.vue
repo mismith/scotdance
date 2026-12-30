@@ -18,6 +18,7 @@ import { useCompetitionChoices } from '@/components/search/useCompetitionChoices
 import { useScrolledPast } from '@/composables/useScrolledPast'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { useCompetitions } from '@/composables/useCompetitions'
+import { useCrisp } from '@/composables/useCrisp'
 import { useFollowing } from '@/composables/useFollowing'
 import { useRecentSearches } from '@/composables/useRecentSearches'
 import { useLocationFilter } from '@/composables/useLocationFilter'
@@ -113,6 +114,11 @@ const organisationHits = computed(() => {
     .filter((o) => listedCount(o.id) > 0 && [o.name, o.shortName, o.location].some((v) => (v ?? '').toLowerCase().includes(t)))
     .slice(0, 5)
 })
+
+// One dancer spelled two ways is two dancers here, as they're matched by name.
+// (The other way round, two who share a name, is on their page: NotMyDancer.)
+const crisp = useCrisp()
+const reportSpelling = () => crisp.open(`A dancer’s name is spelled wrong. I searched for “${q.value.trim()}”.\nSpelled wrong: \nShould be: `)
 
 const hasQuery = computed(() => q.value.trim().length > 0)
 const loadingName = computed(() => searching.value || (hasQuery.value && q.value.trim() !== qDebounced.value.trim()))
@@ -460,6 +466,10 @@ const searchInput = ref<HTMLInputElement | null>(null)
           >
             Show all {{ results.dancers.total }} dancers
           </Button>
+          <p v-if="crisp.available" class="text-muted-foreground text-sm">
+            Name spelled wrong, or one dancer listed twice?
+            <button type="button" class="text-primary font-semibold underline-offset-2 hover:underline" @click="reportSpelling">Report it</button>
+          </p>
         </section>
 
         <section v-if="results.competitions.hits.length" :class="['space-y-2', settle]">

@@ -63,6 +63,29 @@ test('finds a venue and opens its page', { tag: '@seed' }, async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Telus Convention Centre' })).toBeVisible()
 })
 
+test('a misspelled dancer can be reported, with the message started', { tag: '@seed' }, async ({ page }) => {
+  // A stand-in for the chat (nothing goes to the real one): it opens, and keeps the message typed in.
+  await page.route(/crisp\.chat/, (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `{
+        const opened = []
+        const run = ([verb, what, args]) => {
+          if (verb === 'on' && what === 'chat:opened') opened.push(args)
+          if (verb === 'do' && what === 'chat:open') opened.flat().forEach((fn) => fn())
+          if (verb === 'set' && what === 'message:text') window.typedIn = args[0]
+        }
+        const queue = window.$crisp
+        window.$crisp = { push: run, is: () => false, get: () => null }
+        queue.forEach(run)
+      }`,
+    }),
+  )
+  await search(page, dancer)
+  await results(page, 'Dancers').getByRole('button', { name: 'Report it' }).click()
+  await expect.poll(() => page.evaluate(() => (window as unknown as { typedIn?: string }).typedIn)).toContain(`I searched for “${dancer}”`)
+})
+
 test('finds a town and shows its competitions', { tag: '@seed' }, async ({ page }) => {
   await search(page, 'calgary')
   // The town (venues named after it, like Calgary Life Church, show too).
