@@ -1,9 +1,12 @@
-Sign in with Face ID or Touch ID, using your saved password.
+One search box for everything: dancers, numbers, competitions, and places.
+
+A dancer’s name spelled wrong? Report it right from Search.
 
 For organisers:
-- Try the demo, a made-up competition you can change however you like
-- Choose when your competition publishes itself
-- Get an email if something's missing
+- Import more kinds of entry lists
+- See who gets notified before you publish
+- Venues you type in go on the map
+- Type schedule times like 845am
 
 Plus fixes and improvements for everyone.
 

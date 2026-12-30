@@ -1,3 +1,13 @@
-A smaller, lighter app, plus fixes and improvements.
+One search box for everything: dancers, numbers, competitions, and places.
+
+A dancer’s name spelled wrong? Report it right from Search.
+
+For organisers:
+- Import more kinds of entry lists
+- See who gets notified before you publish
+- Venues you type in go on the map
+- Type schedule times like 845am
+
+Plus fixes and improvements for everyone.
 
 Questions or ideas? Help & feedback is in the More menu.
