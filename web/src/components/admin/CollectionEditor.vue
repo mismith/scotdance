@@ -804,12 +804,12 @@ const hasStart = computed(() => !!props.spec.importFirst || !!props.spec.presets
           role="checkbox"
           :aria-checked="presetPicks.has(i)"
           :disabled="presetTaken(i)"
-          class="press-row focus-inset flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left disabled:opacity-(--disabled-opacity)"
+          class="press-row focus-inset flex min-h-13 w-full items-center gap-3 px-4 py-2 text-left off-row"
           @click="presetPicks.has(i) ? presetPicks.delete(i) : presetPicks.add(i)"
         >
           <Checkbox :checked="presetPicks.has(i) || presetTaken(i)" />
           <span class="min-w-0 flex-1 text-base font-medium">{{ p.label }}</span>
-          <span v-if="presetTaken(i)" class="text-muted-foreground text-sm">Added</span>
+          <span v-if="presetTaken(i)" class="off-reason text-muted-foreground text-sm">Added</span>
         </button>
       </li>
     </ul>

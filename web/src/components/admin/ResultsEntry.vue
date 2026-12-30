@@ -9,6 +9,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import Medal from '@/components/Medal.vue'
 import HelpTip from '@/components/admin/HelpTip.vue'
 import NumberTile from '@/components/admin/NumberTile.vue'
+import OffReason from '@/components/admin/OffReason.vue'
 import PlacedList from '@/components/admin/PlacedList.vue'
 import ResultStatus from '@/components/admin/ResultStatus.vue'
 import SheetField from '@/components/admin/SheetField.vue'
@@ -248,6 +249,12 @@ function tapPlaceholder(e: Event) {
 // a championship announces them. Switching it on
 // first asks how many places; it reads on once that's saved.
 const PLACES = [3, 4, 5, 6, 7, 8]
+// Why the higher numbers are greyed out, when they are.
+const placesNote = computed(() => {
+  const n = candidates.value.length
+  if (n >= PLACES.at(-1)!) return ''
+  return n === 1 ? ' There’s 1 dancer.' : ` There are ${n || 'no'} dancers.`
+})
 const championship = computed(() => !!placings.value.reverseFrom)
 // Changing it renumbers anyone already placed, so then it checks first.
 async function renumberOk(n: number | null) {
@@ -555,14 +562,15 @@ watch(() => props.danceId, showCurrent)
                   type="button"
                   :disabled="rowDisabled(d.id)"
                   :aria-pressed="tab === 'placings' ? placedIndex.has(d.id) : pointed.has(d.id)"
-                  :class="['press-row focus-inset flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left', rowBlocked(d.id) && 'opacity-(--disabled-opacity)']"
+                  :class="['press-row focus-inset flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left', rowBlocked(d.id) && 'off-row']"
                   @click="tapDancer(d.id, $event)"
                 >
                   <NumberTile :num="d.num" data-tile />
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-base font-semibold">{{ d.label }}</span>
+                    <OffReason v-if="rowBlocked(d.id)">{{ tab === 'placings' ? 'Has a championship point' : 'Already placed' }}</OffReason>
                     <!-- A trophy event mixes age groups: say which. -->
-                    <span v-if="isTrophyEvent ? d.group : entryLine(d)" class="text-muted-foreground block truncate text-sm">{{ isTrophyEvent ? d.group?.label : entryLine(d) }}</span>
+                    <span v-else-if="isTrophyEvent ? d.group : entryLine(d)" class="text-muted-foreground block truncate text-sm">{{ isTrophyEvent ? d.group?.label : entryLine(d) }}</span>
                   </span>
                   <template v-if="placeOf(d.id)">
                     <CircleCheck v-if="isCallbacks" class="text-primary size-6 shrink-0" aria-label="Called back" />
@@ -648,7 +656,7 @@ watch(() => props.danceId, showCurrent)
             leave-to-class="opacity-0"
           >
             <div v-if="pickingReverse" class="pt-1 pb-2">
-              <p :id="`${uid}-places`" class="text-muted-foreground pb-2 text-sm">How many places?</p>
+              <p :id="`${uid}-places`" class="text-muted-foreground pb-2 text-sm">How many places?{{ placesNote }}</p>
               <div role="group" :aria-labelledby="`${uid}-places`" class="grid max-w-80 grid-cols-6 gap-1.5">
                 <button
                   v-for="n in PLACES"

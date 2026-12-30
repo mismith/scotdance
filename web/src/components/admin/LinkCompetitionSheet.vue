@@ -7,6 +7,7 @@ import Switch from '@/components/ui/Switch.vue'
 import CompetitionName from '@/components/CompetitionName.vue'
 import DateTile from '@/components/DateTile.vue'
 import Dialog from '@/components/Dialog.vue'
+import OffReason from '@/components/admin/OffReason.vue'
 import SearchField from '@/components/admin/SearchField.vue'
 import { useManagedCompetition } from '@/composables/admin/useManagedCompetition'
 import { useCompetitionLinks } from '@/composables/useCompetitionLinks'
@@ -180,15 +181,16 @@ watch(
         <li v-for="x in choices" :key="x.c.id">
           <AsyncButton
             type="button"
-            class="press-row focus-inset flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left disabled:opacity-(--disabled-opacity)"
+            class="press-row focus-inset flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left off-row"
             :disabled="!!x.blocked"
             @click="pick(x.c)"
           >
             <DateTile :date="x.c.date" :managed="me.organises(x.c.id)" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-base font-semibold"><CompetitionName :competition="x.c" /></span>
-              <span class="text-muted-foreground block truncate text-sm">
-                {{ x.blocked || [x.c.venue || x.c.location, x.note].filter(Boolean).join(' · ') }}
+              <OffReason v-if="x.blocked">{{ x.blocked }}</OffReason>
+              <span v-else class="text-muted-foreground block truncate text-sm">
+                {{ [x.c.venue || x.c.location, x.note].filter(Boolean).join(' · ') }}
               </span>
             </span>
             <Link2 class="text-primary size-5 shrink-0" aria-hidden="true" />

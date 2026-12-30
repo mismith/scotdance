@@ -107,6 +107,35 @@ describe('An age group whose dances aren’t chosen yet', () => {
   })
 })
 
+describe('What’s greyed out says why', () => {
+  it('a dancer with a championship point, on Placings', async () => {
+    const t = setup({ ...sample(), points: { gB8: { dFling: { combined: ['d2'] } } } })
+    await flushPromises()
+    expect(t.candidate('102').attributes('disabled')).toBeDefined()
+    expect(t.candidate('102').text()).toContain('Has a championship point')
+    expect(t.candidate('101').text()).not.toContain('Has a championship point')
+  })
+
+  it('a dancer already placed, on Points', async () => {
+    const t = setup(sample({ gB8: { callbacks: false, dFling: ['d1'] } }))
+    await flushPromises()
+    expect(t.candidate('101').text()).not.toContain('Already placed')
+    await t.button('Points').trigger('click')
+    expect(t.candidate('101').attributes('disabled')).toBeDefined()
+    expect(t.candidate('101').text()).toContain('Already placed')
+    expect(t.candidate('102').text()).not.toContain('Already placed')
+  })
+
+  it('more places than dancers', async () => {
+    const t = setup(sample())
+    await flushPromises()
+    await t.w.find('[role="switch"]').trigger('click')
+    expect(t.w.text()).toContain('How many places? There are 6 dancers.')
+    expect(t.button('6').attributes('disabled')).toBeUndefined()
+    expect(t.button('7').attributes('disabled')).toBeDefined()
+  })
+})
+
 describe('a second tap on the same dancer', () => {
   it('within half a second is ignored, so a lost haptic doesn’t place and then take out', async () => {
     const t = setup(sample())

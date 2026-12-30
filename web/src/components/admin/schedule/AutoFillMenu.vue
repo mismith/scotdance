@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { WandSparkles } from '@lucide/vue'
 import Dialog from '@/components/Dialog.vue'
+import OffReason from '@/components/admin/OffReason.vue'
 import { useMorph } from '@/lib/morph'
 import { ordered, useBuilder } from './builder'
 import { useAutoFill } from './autofill'
@@ -61,7 +62,7 @@ async function run(label: string, fn: () => Promise<number | null>) {
 
 // The one menu anatomy: inset rounded rows, medium labels.
 const row =
-  'press-row focus-inset flex min-h-11 w-full flex-col justify-center rounded-xl px-3 py-1.5 text-left text-base font-medium disabled:opacity-(--disabled-opacity)'
+  'press-row focus-inset flex min-h-11 w-full flex-col justify-center rounded-xl px-3 py-1.5 text-left text-base font-medium off-row'
 </script>
 
 <template>
@@ -108,8 +109,8 @@ const row =
             :class="row"
             @click="run('Assigned age groups', () => auto.fillGroups(blockId, eventId))"
           >
-            Assign age groups
-            <span v-if="groupsHint" class="text-muted-foreground text-sm font-normal">{{ groupsHint }}</span>
+            <span>Assign age groups</span>
+            <OffReason v-if="groupsHint">{{ groupsHint }}</OffReason>
           </button>
           <button
             type="button"
@@ -119,8 +120,8 @@ const row =
             :class="row"
             @click="run('Assigned judges', () => auto.cycleJudges(blockId, eventId))"
           >
-            Assign judges
-            <span v-if="judgesHint" class="text-muted-foreground text-sm font-normal">{{ judgesHint }}</span>
+            <span>Assign judges</span>
+            <OffReason v-if="judgesHint">{{ judgesHint }}</OffReason>
           </button>
         </div>
       </div>

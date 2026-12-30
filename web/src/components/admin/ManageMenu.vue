@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Check, CircleAlert, CloudOff, History, LoaderCircle, Redo2, Undo2 } from '@lucide/vue'
 import Dialog from '@/components/Dialog.vue'
+import OffReason from '@/components/admin/OffReason.vue'
 import { useSaveStatus } from '@/composables/admin/useSaveStatus'
 import { useMorph } from '@/lib/morph'
 
@@ -38,7 +39,7 @@ function pick(what: 'undo' | 'redo') {
 
 // The one menu anatomy: inset rounded rows, medium labels, muted icons.
 const row =
-  'press-row focus-inset flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-base font-medium disabled:opacity-(--disabled-opacity) [&>svg]:text-muted-foreground [&>svg]:size-5 [&>svg]:shrink-0'
+  'press-row focus-inset flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-base font-medium off-row [&>svg]:text-muted-foreground [&>svg]:size-5 [&>svg]:shrink-0'
 </script>
 
 <template>
@@ -103,7 +104,8 @@ const row =
           <Undo2 />
           <span class="min-w-0 flex-1">
             <span class="block">Undo</span>
-            <span class="text-muted-foreground block truncate text-sm font-normal">{{ props.undoLabel ?? 'Nothing to undo' }}</span>
+            <span v-if="props.undoLabel" class="text-muted-foreground block truncate text-sm font-normal">{{ props.undoLabel }}</span>
+            <OffReason v-else>Nothing to undo</OffReason>
           </span>
           <kbd class="text-muted-foreground font-sans text-sm max-md:hidden">{{ props.undoKey }}</kbd>
         </button>
@@ -117,7 +119,8 @@ const row =
           <Redo2 />
           <span class="min-w-0 flex-1">
             <span class="block">Redo</span>
-            <span class="text-muted-foreground block truncate text-sm font-normal">{{ props.redoLabel ?? 'Nothing to redo' }}</span>
+            <span v-if="props.redoLabel" class="text-muted-foreground block truncate text-sm font-normal">{{ props.redoLabel }}</span>
+            <OffReason v-else>Nothing to redo</OffReason>
           </span>
           <kbd class="text-muted-foreground font-sans text-sm max-md:hidden">{{ props.redoKey }}</kbd>
         </button>

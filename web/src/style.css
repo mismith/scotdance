@@ -756,6 +756,18 @@ html:not([data-native])::before {
    Rows: a tint layered over whatever background they have, rounded even on
    the frameless page (square inside a card, which has its own corners).
    A dancer's sash runs to the left edge, so the tint stays square there. */
+/* A row that fades while it can't be used, all but the line saying why
+   (`off-reason`): softer than live text, still readable (4.5:1). */
+@utility off-row {
+  &:disabled:not(:has(.off-reason)),
+  &:disabled > :not(.off-reason, :has(.off-reason)),
+  &:disabled > :has(.off-reason) > :not(.off-reason) {
+    opacity: var(--disabled-opacity);
+  }
+}
+@utility off-reason {
+  opacity: 0.8;
+}
 @utility press-row {
   box-shadow: inset 0 0 0 100vmax var(--row-tint, transparent);
   transition: box-shadow var(--dur-base) var(--ease-standard);
