@@ -289,10 +289,10 @@ const showWhatsNew = computed(
                         ]"
                         aria-hidden="true"
                       />
-                      <span class="truncate">{{ todayKicker(g) }}</span>
+                      <span class="min-w-0">{{ todayKicker(g) }}</span>
                     </span>
                   </template>
-                  <span v-else class="text-muted-foreground text-callout block truncate">{{ groupKicker(g) }}</span>
+                  <span v-else class="text-muted-foreground text-callout block">{{ groupKicker(g) }}</span>
                 </template>
               </CompetitionHeading>
             </h2>

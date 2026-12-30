@@ -374,7 +374,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
                   <span class="font-extrabold">{{ typed(d.number) }}</span><span class="font-medium text-[color-mix(in_oklab,var(--color-paper-ink)_62%,var(--color-paper))]">{{ untyped(d.number) }}</span>
                 </NumberCard>
                 <span class="min-w-0">
-                  <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
+                  <span class="block text-base font-semibold break-words">{{ d.fullName }}</span>
                   <span class="text-muted-foreground block truncate text-sm">{{ groups.filter(Boolean).join(' · ') }}</span>
                 </span>
               </RouterLink>
@@ -448,7 +448,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
                   <Avatar :name="g.name" :color="following.colorFor(g.id ?? ids[keyOf('dancers', g.name)])" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="block text-base font-semibold break-words">{{ g.name }}</span>
                   <span class="text-muted-foreground block truncate text-sm">
                     {{ [g.location, `${g.competitions} competition${g.competitions === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
                   </span>
@@ -504,7 +504,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
                   <Avatar :name="g.name" :image="g.image" tinted />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="block text-base font-semibold break-words">{{ g.name }}</span>
                   <span class="text-muted-foreground block truncate text-sm">
                     {{ [t === 'judges' ? 'Judge' : 'Piper', g.location].filter(Boolean).join(' · ') }}
                   </span>
@@ -532,7 +532,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
                   <MapPin class="text-muted-foreground size-5" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="block text-base font-semibold break-words">{{ g.name }}</span>
                   <span class="text-muted-foreground block truncate text-sm">
                     {{ [g.parentLabel, `${g.count} competition${g.count === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
                   </span>

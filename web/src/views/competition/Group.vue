@@ -290,7 +290,7 @@ watch(() => [visit.value, groupId.value, route.hash, sections.value.length], foc
                 />
                 <!-- Showing everyone: those not called back say so, in words, not
                      only by being quieter. -->
-                <span :class="['min-w-0 flex-1 truncate text-base', row.out ? 'text-muted-foreground font-medium' : 'font-semibold']">
+                <span :class="['min-w-0 flex-1 text-base break-words', row.out ? 'text-muted-foreground font-medium' : 'font-semibold']">
                   {{ row.dancer.fullName }}
                 </span>
                 <span v-if="row.out" class="text-muted-foreground shrink-0 text-sm">Not called back</span>
@@ -367,7 +367,7 @@ watch(() => [visit.value, groupId.value, route.hash, sections.value.length], foc
                     :color="colorOf(row.dancer)"
                   />
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ row.dancer.fullName }}</span>
+                    <span class="block text-base font-semibold break-words">{{ row.dancer.fullName }}</span>
                     <span v-if="row.dancer.team && entryLine(row.dancer)" class="text-muted-foreground block truncate text-sm">{{ entryLine(row.dancer) }}</span>
                     <span v-else-if="dancerPlace(row.dancer.location, group)" class="text-muted-foreground block truncate text-sm">{{ row.dancer.location }}</span>
                   </span>
@@ -412,7 +412,7 @@ watch(() => [visit.value, groupId.value, route.hash, sections.value.length], foc
               :to="{ name: 'competition.trophyEvent', params: { competitionId, trophyEventId: a.id } }"
               class="press-row focus-inset flex min-h-12 items-center gap-3 py-2 pr-3 pl-4"
             >
-              <span class="min-w-0 flex-1 truncate text-base font-semibold">{{ a.fullName }}</span>
+              <span class="min-w-0 flex-1 text-base break-words font-semibold">{{ a.fullName }}</span>
               <ResultsMark :posted="a.posted" :total="1" />
               <ChevronRight class="text-muted-foreground size-5 shrink-0" />
             </RouterLink>

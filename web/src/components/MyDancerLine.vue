@@ -7,7 +7,7 @@ defineProps<{ color: string | null; name: string; details?: Array<string | null 
 </script>
 
 <template>
-  <span class="flex min-w-0 items-center gap-2 text-sm leading-snug">
+  <span class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-snug">
     <DancerStars :colors="[color]" />
     <span class="shrink-0 font-semibold">{{ name }}</span>
     <span v-if="details?.some(Boolean)" class="text-muted-foreground truncate">{{ details.filter(Boolean).join(' · ') }}</span>

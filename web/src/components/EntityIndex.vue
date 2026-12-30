@@ -214,7 +214,7 @@ const ROW = 'press-row focus-inset flex min-h-16 min-w-0 flex-1 items-center gap
                       </slot>
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate text-base font-semibold">{{ row.agg.name || '?' }}</span>
+                      <span class="block text-base font-semibold break-words">{{ row.agg.name || '?' }}</span>
                       <span v-if="subtitleOf(row.agg)" class="text-muted-foreground block truncate text-sm">{{ subtitleOf(row.agg) }}</span>
                     </span>
                   </a>
@@ -257,7 +257,7 @@ const ROW = 'press-row focus-inset flex min-h-16 min-w-0 flex-1 items-center gap
                       </slot>
                     </span>
                     <span class="min-w-0 flex-1">
-                      <span class="block truncate text-base font-semibold">{{ x.row.agg.name || '?' }}</span>
+                      <span class="block text-base font-semibold break-words">{{ x.row.agg.name || '?' }}</span>
                       <span v-if="subtitleOf(x.row.agg)" class="text-muted-foreground block truncate text-sm">{{ subtitleOf(x.row.agg) }}</span>
                     </span>
                   </a>

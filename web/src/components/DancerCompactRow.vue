@@ -115,7 +115,7 @@ const to = computed(() =>
         <Avatar v-else :name="card.name" :color="color" />
       </span>
       <span class="min-w-0 flex-1">
-        <span class="block truncate text-base font-semibold">{{ card.name }}</span>
+        <span class="block text-base font-semibold break-words">{{ card.name }}</span>
         <span
           class="text-muted-foreground block truncate text-sm"
         >

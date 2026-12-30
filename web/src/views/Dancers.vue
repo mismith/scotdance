@@ -130,7 +130,7 @@ async function openLate(name: string) {
                 <Avatar :name="g.name" :color="following.colorFor(g.id)" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                <span class="block text-base font-semibold break-words">{{ g.name }}</span>
                 <span class="text-muted-foreground block truncate text-sm">
                   {{ [g.location, `${g.competitions} competition${g.competitions === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
                 </span>
@@ -164,7 +164,7 @@ async function openLate(name: string) {
                   <Avatar :name="d.name" :color="following.colorFor(d.id)" />
                 </span>
                 <span class="min-w-0 flex-1">
-                  <span class="block truncate text-base font-semibold">{{ d.name }}</span>
+                  <span class="block text-base font-semibold break-words">{{ d.name }}</span>
                   <span v-if="!following.alertsOn(d.id)" class="text-muted-foreground flex items-center gap-1 text-sm">
                     <BellOff class="size-3.5 shrink-0" aria-hidden="true" /> Notifications off
                   </span>
@@ -196,7 +196,7 @@ async function openLate(name: string) {
                 <span class="flex w-11 shrink-0 justify-center">
                   <Avatar :name="r.name" />
                 </span>
-                <span class="min-w-0 flex-1 truncate text-base font-semibold">{{ r.name }}</span>
+                <span class="min-w-0 flex-1 text-base break-words font-semibold">{{ r.name }}</span>
               </RouterLink>
               <FollowButton :dancer="{ dancerId: r.id, fullName: r.name }" />
             </li>

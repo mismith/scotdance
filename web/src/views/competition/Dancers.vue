@@ -156,17 +156,15 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
       </button>
     </label>
 
-    <div class="flex items-center gap-2">
-      <label v-if="anyFollowedHere" class="flex h-11 min-w-0 flex-1 items-center gap-2">
-        <span id="only-my-dancers" class="text-callout min-w-0 flex-1 truncate font-medium">Only my dancers</span>
+    <!-- At big text the sort pill drops to its own line rather than squeezing the words out. -->
+    <div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+      <label v-if="anyFollowedHere" class="flex min-h-11 min-w-0 flex-auto items-center gap-2">
+        <span id="only-my-dancers" class="text-callout min-w-0 flex-1 font-medium">Only my dancers</span>
         <Switch v-model="onlyMine" aria-labelledby="only-my-dancers" />
       </label>
       <button
         type="button"
-        :class="[
-          'glass press-glass text-callout flex h-11 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-3.5 font-semibold',
-          !anyFollowedHere && 'ml-auto',
-        ]"
+        class="glass press-glass text-callout flex h-11 shrink-0 items-center gap-1.5 rounded-full pr-3 pl-3.5 font-semibold"
         :aria-label="`Sort by ${sortLabel}`"
         aria-haspopup="dialog"
         :aria-expanded="sortMenu.open"
@@ -243,19 +241,20 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
               :aria-controls="`dancers-${s.key}`"
               @click="toggleClosed(s.key)"
             >
-              <span class="flex min-w-0 items-center gap-1">
-                <span class="truncate">{{ s.label }}</span>
-                <ChevronDown
+              <!-- A long name wraps rather than cuts: the age band at its end
+                   is what tells the groups apart. The chevron stays with the last word. -->
+              <span class="min-w-0 py-1">
+                {{ s.label }}<span class="whitespace-nowrap">&nbsp;<ChevronDown
                   :class="[
-                    'ease-snappy size-4 shrink-0 transition-transform duration-(--dur-base) motion-reduce:transition-none',
+                    'ease-snappy inline size-4 align-[-0.05em] transition-transform duration-(--dur-base) motion-reduce:transition-none',
                     isClosed(s.key) && '-rotate-90',
                   ]"
-                />
+                /></span>
               </span>
               <span class="text-muted-foreground text-callout shrink-0 font-medium tabular-nums">{{ s.rows.length }}</span>
             </button>
             <span v-else class="flex items-baseline justify-between gap-2 py-2">
-              <span class="truncate">{{ s.label }}</span>
+              <span class="min-w-0">{{ s.label }}</span>
               <span class="text-muted-foreground text-callout shrink-0 font-medium tabular-nums">{{ s.rows.length }}</span>
             </span>
           </h2>
@@ -293,8 +292,8 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
                       :color="following.isFollowing(d) ? following.colorFor(following.followedIn(d)) : null"
                     />
                     <span class="min-w-0">
-                      <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
-                      <span class="text-muted-foreground block truncate text-sm">
+                      <span class="block text-base font-semibold break-words">{{ d.fullName }}</span>
+                      <span class="text-muted-foreground block text-sm break-words">
                         {{
                           d.team
                             ? (sortBy === 'group' ? entryLine(d) : [d.group?.fullName, entryLine(d, { location: false })].filter(Boolean).join(' · '))

@@ -420,8 +420,8 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
             >
               <NumberCard :number="d.number" size="xs" />
               <span class="min-w-0">
-                <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
-                <span class="text-muted-foreground block truncate text-sm">{{ d.group?.fullName }}</span>
+                <span class="block text-base font-semibold break-words">{{ d.fullName }}</span>
+                <span class="text-muted-foreground block text-sm break-words">{{ d.group?.fullName }}</span>
               </span>
             </RouterLink>
             <FollowButton :dancer="d" />
@@ -611,7 +611,7 @@ const MENU_ROW = 'press-row focus-inset flex min-h-11 w-full items-center gap-3 
           <RouterLink :to="{ name: 'organisation.info', params: { organisationId: org.id } }" class="press-row focus-inset flex min-h-14 items-center gap-3 px-4 py-2">
             <OrganisationMark :organisation="org" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-base font-semibold">{{ org.name }}</span>
+              <span class="block text-base font-semibold break-words">{{ org.name }}</span>
               <span v-if="org.shortName || org.location" class="text-muted-foreground block truncate text-sm">{{ [org.shortName, org.location].filter(Boolean).join(' · ') }}</span>
             </span>
             <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />

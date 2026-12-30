@@ -33,7 +33,7 @@ const tint = computed(() => {
   >
     <!-- Five stars at most, and no "+5": the words already say how many. -->
     <DancerStars :colors="colors.slice(0, 5)" :max="5" />
-    <span class="text-callout truncate font-semibold">{{ label }}</span>
+    <span class="text-callout min-w-0 font-semibold">{{ label }}</span>
     <ChevronRight v-if="to" class="text-muted-foreground size-4 shrink-0" stroke-width="2.5" />
   </component>
 </template>

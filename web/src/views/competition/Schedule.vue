@@ -175,7 +175,7 @@ async function openAtToday() {
           :data-section="[dayList.length > 1 ? d.label : null, b.block.name || 'Session', b.time].filter(Boolean).join(' · ')"
           :class="['flex flex-wrap items-baseline justify-between gap-x-2 pb-2', dayList.length > 1 ? 'text-heading pt-1' : 'text-section']"
         >
-          <span class="truncate">{{ b.block.name || 'Session' }}</span>
+          <span class="min-w-0 break-words">{{ b.block.name || 'Session' }}</span>
           <!-- Usually a time ("9:30 am"), but organisers write sentences here
                too: a long one wraps onto its own line, never widens the page. -->
           <span v-if="b.time" class="text-muted-foreground text-callout min-w-0 font-medium tabular-nums">{{ b.time }}</span>

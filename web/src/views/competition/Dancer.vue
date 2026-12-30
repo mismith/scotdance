@@ -154,8 +154,8 @@ const fresh = computed(() => {
             <span v-if="c" class="sash absolute inset-y-0 left-0 w-1.5" aria-hidden="true" />
             <RouterLink v-if="to" :to="to" class="press-row focus-inset flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-r-xl py-2 pl-4">
               <span class="min-w-0 flex-1">
-                <span class="block truncate text-base font-semibold">{{ m.name }}</span>
-                <span v-if="own" class="text-muted-foreground block truncate text-sm">Also dancing {{ own.group?.fullName ?? 'here' }}</span>
+                <span class="block text-base font-semibold break-words">{{ m.name }}</span>
+                <span v-if="own" class="text-muted-foreground block text-sm break-words">Also dancing {{ own.group?.fullName ?? 'here' }}</span>
               </span>
               <ChevronRight class="text-muted-foreground size-5 shrink-0" />
             </RouterLink>

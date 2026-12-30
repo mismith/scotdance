@@ -321,12 +321,13 @@ function swallowDragClick(e: MouseEvent) {
 <template>
   <div class="space-y-5 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-8 md:space-y-0">
     <div class="mx-auto w-full max-w-sm space-y-3 md:sticky md:top-[calc(var(--chrome-top)+1rem)]">
-      <div class="flex items-center gap-1">
-        <h2 class="text-section flex-1">{{ monthLabel }}</h2>
+      <!-- At the biggest text the buttons take a line of their own, and the arrows stop growing so all three fit it. -->
+      <div class="flex flex-wrap items-center justify-end gap-1">
+        <h2 class="text-section flex-auto">{{ monthLabel }}</h2>
         <button
           type="button"
           aria-label="Previous month"
-          class="press button-fill flex size-11 items-center justify-center rounded-full"
+          class="press button-fill flex size-[min(2.75rem,60px)] items-center justify-center rounded-full"
           @click="shiftMonth(-1)"
         >
           <ChevronLeft class="size-5" />
@@ -337,7 +338,7 @@ function swallowDragClick(e: MouseEvent) {
         <button
           type="button"
           aria-label="Next month"
-          class="press button-fill flex size-11 items-center justify-center rounded-full"
+          class="press button-fill flex size-[min(2.75rem,60px)] items-center justify-center rounded-full"
           @click="shiftMonth(1)"
         >
           <ChevronRight class="size-5" />

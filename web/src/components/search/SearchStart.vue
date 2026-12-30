@@ -141,7 +141,7 @@ const lists = ['dancers', 'judges', 'pipers', 'venues', 'organisations'].map(sec
             <component :is="v.kind.icon" v-else class="text-muted-foreground size-5" aria-hidden="true" />
           </span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate text-base font-semibold">
+            <span class="block text-base font-semibold break-words">
               <CompetitionName v-if="v.kind.ns === 'competitions'" :competition="{ name: v.name, organisations: organisationsOf(v) }" />
               <template v-else>{{ v.name }}</template>
             </span>

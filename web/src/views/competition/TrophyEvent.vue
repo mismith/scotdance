@@ -174,8 +174,8 @@ function openSponsor(e: MouseEvent) {
                 >
                   <NumberCard :number="d.number" size="xs" :color="colorOf(d)" />
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
-                    <span v-if="d.group" class="text-muted-foreground block truncate text-sm">{{ groupLabel(d.group) }}</span>
+                    <span class="block text-base font-semibold break-words">{{ d.fullName }}</span>
+                    <span v-if="d.group" class="text-muted-foreground block text-sm break-words">{{ groupLabel(d.group) }}</span>
                   </span>
                 </RouterLink>
               </li>
@@ -202,8 +202,8 @@ function openSponsor(e: MouseEvent) {
                 <template v-if="row.dancer">
                   <NumberCard :number="row.dancer.number" size="xs" :color="colorOf(row.dancer)" />
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ row.dancer.fullName }}</span>
-                    <span v-if="row.dancer.group" class="text-muted-foreground block truncate text-sm">{{ groupLabel(row.dancer.group) }}</span>
+                    <span class="block text-base font-semibold break-words">{{ row.dancer.fullName }}</span>
+                    <span v-if="row.dancer.group" class="text-muted-foreground block text-sm break-words">{{ groupLabel(row.dancer.group) }}</span>
                   </span>
                 </template>
                 <span v-else class="text-muted-foreground text-base">Unknown dancer</span>

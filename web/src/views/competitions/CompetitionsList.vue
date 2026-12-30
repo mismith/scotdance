@@ -163,8 +163,8 @@ const currentSection = useScrollSection(mainEl)
           class="paper pointer-events-none absolute -inset-x-[100vw] -top-[calc(var(--chrome-top)+0.5rem)] -bottom-10 -z-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-2rem),transparent)]"
           aria-hidden="true"
         />
-        <header ref="titleEl" class="flex items-center gap-3 pt-1.5">
-          <h1 class="text-hero min-w-0 flex-1">Competitions</h1>
+        <header ref="titleEl" class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1.5">
+          <h1 class="text-hero flex-auto">Competitions</h1>
           <Segmented :model-value="view" :options="VIEWS" label="Show competitions as" compact class="shrink-0" @update:model-value="setView" />
         </header>
         <div class="flex flex-wrap items-center gap-2">

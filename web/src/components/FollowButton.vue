@@ -93,13 +93,13 @@ async function onBell(e: Event) {
   </AsyncButton>
   <!-- The full width of a phone (the two share it once the bell is there); on
        wider pages a button's width, not a bar. -->
-  <div v-else-if="dancer.dancerId" v-bind="$attrs" class="flex w-full items-center justify-center gap-2 sm:w-auto">
+  <div v-else-if="dancer.dancerId" v-bind="$attrs" class="flex w-full max-w-full flex-wrap items-center justify-center gap-2 sm:w-auto">
     <AsyncButton
       type="button"
       :aria-pressed="on"
       :aria-label="`Favourite ${name}`"
       :class="[
-        'inline-flex h-12 min-w-0 flex-1 shrink-0 items-center justify-center gap-1.5 rounded-full px-5 text-base font-semibold transition-colors sm:min-w-44 sm:flex-none',
+        'inline-flex h-12 flex-auto items-center justify-center gap-1.5 rounded-full px-5 text-base font-semibold transition-colors sm:min-w-44 sm:flex-none',
         on ? 'bg-blue-paper text-primary press' : 'bg-primary-fill text-primary-foreground press-fill',
       ]"
       @click="onClick"
