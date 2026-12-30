@@ -7,8 +7,8 @@ import { isoDay, removeCompetition } from './support/seed'
 // The dev server is shared and busy during a full run: give page loads time.
 const expect = baseExpect.configure({ timeout: 20_000 })
 
-// Search before anything's typed: a way into number search (at today's
-// competition when one's on), what you opened lately (clearable), and every
+// Search before anything's typed: a way to look up a number at
+// today's competition when one's on, what you opened lately (clearable), and every
 // list to browse. Uses the emulator's legacy data (read only), plus one
 // listing dated years ago (each project its own day, shown as today via ?now=).
 
@@ -106,20 +106,23 @@ test.describe('the number card', () => {
     await retry(() => removeCompetition(id))
   })
 
-  test('with a competition on today, opens number search there', async ({ page }) => {
+  test('with a competition on today, looks up a number there', async ({ page }) => {
     await page.goto(`/search?now=${day}`)
     const card = page.getByRole('button', { name: new RegExp(`${name}.*Today.*Find a dancer by the number on their card`) })
     await card.click()
-    await expect(page).toHaveURL(new RegExp(`[?&]by=number.*[?&]in=${id}(&|$)`))
+    const box = page.getByRole('searchbox', { name: 'Search', exact: true })
+    await expect(box).toBeFocused()
+    await expect(box).toHaveAttribute('inputmode', 'numeric')
+    await box.fill('12')
     await expect(page.getByRole('button', { name: /^Looking in/ })).toContainText(name)
-    await expect(page.getByRole('textbox', { name: 'Number on their card' })).toBeFocused()
+    await expect(page).toHaveURL(new RegExp(`[?&]in=${id}(&|$)`))
+    // Left, it takes letters again.
+    await box.blur()
+    await expect(box).toHaveAttribute('inputmode', 'search')
   })
 
-  test('with nothing on, number search is the By number switch (no card repeating it)', async ({ page }) => {
+  test('with nothing on, there’s no card', async ({ page }) => {
     await page.goto('/search?now=2031-02-01')
     await expect(page.getByRole('button', { name: /Find a dancer by the number on their card/ })).toHaveCount(0)
-    await page.getByRole('group', { name: 'Search by' }).getByRole('button', { name: 'By number' }).click()
-    await expect(page).toHaveURL(/[?&]by=number/)
-    await expect(page.getByText('No competitions on right now')).toBeVisible()
   })
 })

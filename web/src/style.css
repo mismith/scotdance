@@ -594,9 +594,9 @@ html:not([data-native])::before {
     @apply size-[1.375rem];
   }
 }
-/* The iOS search field: filled, no outline. */
+/* The iOS search field: a filled capsule, no outline. */
 @utility search-fill {
-  @apply flex h-11 items-center gap-2 rounded-xl bg-[rgb(118_118_128/0.12)] pr-1 pl-3 focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-(--ring);
+  @apply flex h-11 items-center gap-2 rounded-full bg-[rgb(118_118_128/0.12)] pr-1 pl-3.5 focus-within:outline-2 focus-within:outline-offset-0 focus-within:outline-(--ring);
 }
 
 /* Frosted glass, without the grain: for what has to sit over what scrolls

@@ -262,7 +262,7 @@ Glass, in both themes. A card is a lit pane: an opaque fill, a 1.5px gradient ri
 
 ## Shapes
 
-Every rounded shape uses continuous corners (`corner-shape: superellipse(1.5)`), as iOS draws them, except full capsules and circles. Cards and grouped lists are 1rem (rounded-2xl); tiles and fields 0.75rem (rounded-xl); sheets 1.75rem at the top; menus 1.375rem; buttons, chips and the tab bar are capsules. The competitor number card is the one object with its own silhouette: white paper with a coloured band and two safety pins.
+Every rounded shape uses continuous corners (`corner-shape: superellipse(1.5)`), as iOS draws them, except full capsules and circles. Cards and grouped lists are 1rem (rounded-2xl); tiles and fields 0.75rem (rounded-xl); sheets 1.75rem at the top; menus 1.375rem; buttons, chips, search fields and the tab bar are capsules. The competitor number card is the one object with its own silhouette: white paper with a coloured band and two safety pins.
 
 ## Components
 
@@ -287,7 +287,7 @@ Every rounded shape uses continuous corners (`corner-shape: superellipse(1.5)`),
 - **Style:** paper well, 1px Field Edge inset outline, 0.75rem corners, 44px tall.
 - **Focus:** 1.5px Saltire Blue edge plus a soft 4px halo.
 - **Error:** 1.5px destructive edge; the message is a full sentence below.
-- **Search:** every public search field is the iOS filled field (`search-fill`): a grey fill, no outline, a bolder magnifier, 17px text.
+- **Search:** every search field is a capsule, so it never looks like a form's field. A public list's is the iOS filled field (`search-fill`): a grey fill, no outline, a bolder magnifier, 17px text. The Search page's own field is what the page is for, so it's louder than any other: right under the title, 64px tall on paper with a 2px Saltire Blue edge at rest and a blue magnifier; focus adds the halo. It takes everything: digits are looked up as a number in one competition, above whatever has them in its name.
 
 ### Profile Hero
 A person's or place's page (dancer, judge, piper, venue) opens centred, as a competition dancer's page does under their number card: a 96px avatar (initials on the dancer's colour or tartan when followed, with a palette badge: tap it to choose their look) or the venue's map pin tile, the name at Hero size, one line of who or where, then Favourite at a button's width (a dancer's, once a favourite, with their Alerts bell beside it), or, beside Directions (a venue) or a website (an organisation), one row of equal action tiles. A judge's or piper's initials sit on a soft colour of their own, as among a competition's staff; a dancer's never do (colour on a dancer means yours). Outside a competition there is no number card; inside a dancer's history each competition row shows the number they wore there as a small card, then their ribbons.

@@ -73,7 +73,6 @@ test('says so when nothing matches', async ({ page }) => {
   await search(page, 'zzzzqqqxx')
   await expect(page.getByText('Nothing matches “zzzzqqqxx”.')).toBeVisible()
   await expect(page.getByText('Check the spelling, or try just a first or last name.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Search by number' })).toHaveCount(0)
 })
 
 test('odd characters are searched as text, never break the page', async ({ page }) => {
@@ -106,7 +105,7 @@ test('remembers recent searches until cleared', { tag: '@seed' }, async ({ page 
   await expect(results(page, 'Recent')).toHaveCount(0)
 })
 
-test.describe('by number', () => {
+test.describe('a number', () => {
   test.describe.configure({ mode: 'serial' })
   let comp: SeededCompetition
   const id = uid('search')
@@ -120,49 +119,23 @@ test.describe('by number', () => {
   test('finds a dancer by the number on their card', async ({ page }) => {
     const dancer = comp.dancers[0]
     // Choosing the competition is search-number.spec's job: a link picks it here.
-    await page.goto(`/search?by=number&in=${comp.id}`)
-    await page.getByRole('textbox', { name: 'Number on their card' }).fill(dancer.number)
+    await page.goto(`/search?q=${dancer.number}&in=${comp.id}`)
     const row = page.getByRole('link', { name: new RegExp(`${dancer.firstName} ${dancer.lastName}`) })
     await expect(row).toBeVisible()
     await row.click()
     await expect(page).toHaveURL(new RegExp(`/competitions/${comp.id}/dancers/${dancer.id}$`))
   })
 
-  test('digits that match no name offer to search by number', async ({ page }) => {
-    const dancer = comp.dancers[0]
-    await page.goto(`/search?in=${comp.id}`)
-    await searchBox(page).fill('98765')
-    await page.getByRole('button', { name: 'Search by number' }).click()
-    const input = page.getByRole('textbox', { name: 'Number on their card' })
-    await expect(input).toHaveValue('98765')
-    await input.fill(dancer.number)
-    // Their own number: a big card, ahead of anyone whose number starts with it.
-    await expect(page.getByRole('link', { name: new RegExp(`${dancer.firstName} ${dancer.lastName}`) })).toBeVisible()
-  })
-
-  test('only digits go in, and an unknown number says so', async ({ page }) => {
-    await page.goto(`/search?by=number&in=${comp.id}`)
-    const input = page.getByRole('textbox', { name: 'Number on their card' })
-    await input.pressSequentially('9x9a9')
-    await expect(input).toHaveValue('999')
-    await expect(page.getByText(`No dancer with number 999 at ${comp.name}.`)).toBeVisible()
+  test('an unknown number says so, and a name isn’t taken for one', async ({ page }) => {
+    await page.goto(`/search?q=98765&in=${comp.id}`)
+    await expect(page.getByText(`No dancer with number 98765 at ${comp.name}.`)).toBeVisible()
+    await searchBox(page).fill('9x')
+    await expect(page.getByRole('button', { name: /^Looking in/ })).toHaveCount(0)
+    await expect(page).not.toHaveURL(/in=/)
   })
 })
 
-test('with no competition on around now, number search says so and offers name search', async ({ page }) => {
-  await page.goto('/search?by=number&now=2031-02-01')
+test('with no competition on around now, a number says so', async ({ page }) => {
+  await page.goto('/search?q=98765&now=2031-02-01')
   await expect(page.getByText('No competitions on right now')).toBeVisible()
-  await page.getByRole('button', { name: 'Search by name' }).click()
-  await expect(searchBox(page)).toBeFocused()
-})
-
-test('the address keeps the search mode, so a reload stays put', async ({ page }) => {
-  await page.goto('/search')
-  const by = page.getByRole('group', { name: 'Search by' })
-  await by.getByRole('button', { name: 'By number' }).click()
-  await expect(page).toHaveURL(/[?&]by=number/)
-  await page.reload()
-  await expect(by.getByRole('button', { name: 'By number' })).toHaveAttribute('aria-pressed', 'true')
-  await by.getByRole('button', { name: 'By name' }).click()
-  await expect(page).not.toHaveURL(/by=|in=/)
 })

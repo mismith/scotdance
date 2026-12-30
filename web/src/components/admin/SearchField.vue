@@ -12,7 +12,7 @@ defineExpose({ select: () => input.value?.select() })
 </script>
 
 <template>
-  <label class="field flex h-11 items-center gap-2 rounded-xl px-3">
+  <label class="field flex h-11 items-center gap-2 rounded-full px-3.5">
     <Search class="text-muted-foreground size-4 shrink-0" />
     <span class="sr-only">{{ label }}</span>
     <input ref="input" v-model="model" type="search" :placeholder="placeholder ?? label" class="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-base outline-none" />

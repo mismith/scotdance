@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { refDebounced, useOnline } from '@vueuse/core'
 import { ChevronRight, CloudOff, Hash, Info, LoaderCircle, MapPin, Search, SearchX, X } from '@lucide/vue'
 import AppBar from '@/components/nav/AppBar.vue'
 import Button from '@/components/ui/Button.vue'
-import Segmented from '@/components/ui/Segmented.vue'
-import { swapInPlace } from '@/lib/navMotion'
 import Avatar from '@/components/Avatar.vue'
 import CompetitionDateRow from '@/components/CompetitionDateRow.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -58,21 +56,15 @@ const locationFilter = useLocationFilter()
 const titleEl = ref<HTMLElement | null>(null)
 const scrolledPast = useScrolledPast(titleEl)
 
-type Mode = 'name' | 'number'
-const MODES = [
-  { value: 'name', label: 'By name' },
-  { value: 'number', label: 'By number' },
-] as const
-const mode = ref<Mode>(route.query.by === 'number' ? 'number' : 'name')
-// Tapping a mode moves the search toward it, under a still header.
-const setMode = (m: Mode) => swapInPlace(MODES.map((o) => o.value), mode.value, m, () => (mode.value = m))
-
 // ─── By name (every competition) ────────────────────────────────────────────
 const q = ref(String(route.query.q ?? ''))
+// Digits (or #134) are a number on someone's card, looked up in one
+// competition. They're searched as a name too: "2026" is in plenty.
+const num = computed(() => /^#?(\d{1,5})$/.exec(q.value.trim())?.[1] ?? '')
+const isNumber = computed(() => !!num.value)
 const qDebounced = refDebounced(q, 250)
 const qForRecent = refDebounced(q, 2000)
-watch(q, (v) => router.replace({ query: { ...route.query, q: v || undefined } }))
-watch(qForRecent, (v) => v.trim().length > 2 && recentSearches.record(v))
+watch(qForRecent, (v) => v.trim().length > 2 && !isNumber.value && recentSearches.record(v))
 
 const empty: SearchAllResults = {
   competitions: { hits: [], total: 0 },
@@ -188,9 +180,9 @@ function openArea(g: SearchPlaceGroup) {
 // Numbers change at every competition, so number search always looks inside
 // one: the likeliest, on today or else the nearest (yours first on a tie).
 const { competitions, loading: competitionsLoading } = useCompetitions(ref(false))
-// Read whenever it can show: number search, or the competition on today
-// before anything's typed.
-const choices = useCompetitionChoices(competitions, computed(() => mode.value === 'number' || !hasQuery.value))
+// Read whenever it can show: a number typed, or the competition on today
+// before anything is.
+const choices = useCompetitionChoices(competitions, computed(() => isNumber.value || !hasQuery.value))
 const competitionId = ref<string>(String(route.query.in ?? ''))
 // A link's competition, or one picked here, stays put. Otherwise the choice
 // follows the likeliest as more becomes known (a schedule saying a
@@ -211,36 +203,37 @@ function choose(id: string) {
   chosen.value = true
 }
 const todayChoice = computed(() => choices.value.find((c) => c.today) ?? null)
+// Today's competition, tapped: the field, with the number pad up. Set on the
+// element and focused in the same tap, or iOS won't open the keyboard. The
+// pad has no letters, so it's only until the field is left.
 function searchByNumber(id?: string) {
   if (id) choose(id)
-  mode.value = 'number'
+  const el = searchInput.value
+  if (!el) return
+  el.inputMode = 'numeric'
+  el.focus()
+  el.addEventListener('blur', () => (el.inputMode = 'search'), { once: true })
 }
-// Digits typed into name search: offer to look them up as a number.
-const digits = computed(() => (/^\d{1,5}$/.test(q.value.trim()) ? q.value.trim() : null))
-function numberFromName() {
-  num.value = digits.value ?? ''
-  mode.value = 'number'
-}
-// The address keeps the mode and, for number search, the competition. One
+// The address keeps the search and, for a number, the competition. One
 // watcher, so two replaces from the same old query can't undo each other.
 // Immediate: coming from Home, the competitions are already loaded, so the
-// competition is picked before this watcher exists.
+// competition is picked before this watcher exists. (`by` is from old links.)
 watch(
-  [mode, competitionId],
-  ([m, id]) =>
+  [q, competitionId],
+  ([v, id]) =>
     router.replace({
-      query: { ...route.query, by: m === 'number' ? 'number' : undefined, in: (m === 'number' && id) || undefined },
+      query: { ...route.query, q: v || undefined, by: undefined, in: (isNumber.value && id) || undefined },
     }),
   { immediate: true },
 )
 
-// A big competition's dancer list is a heavy read: only once number search is used.
+// A big competition's dancer list is a heavy read: only once a number is typed.
 const entries = shallowRef<EnrichedDancer[]>([])
 const loadingEntries = ref(false)
 watch(
-  [competitionId, mode],
-  async ([id, m]) => {
-    if (m !== 'number') return
+  [competitionId, isNumber],
+  async ([id, typedNumber]) => {
+    if (!typedNumber) return
     entries.value = []
     if (!id) return
     loadingEntries.value = true
@@ -256,7 +249,6 @@ watch(
   { immediate: true },
 )
 
-const num = ref('')
 watch(num, (n) => n && (chosen.value = true))
 // One row per person: someone entered in two age groups has one number.
 const numberMatches = computed(() => {
@@ -283,13 +275,20 @@ const competitionName = computed(
   () => choices.value.find((c) => c.id === competitionId.value)?.competition.name ?? '',
 )
 
-const nameInput = ref<HTMLInputElement | null>(null)
-const numberInput = ref<HTMLInputElement | null>(null)
-watch(mode, async (m) => {
-  await nextTick()
-  if (m === 'name') nameInput.value?.focus()
-  else numberInput.value?.focus()
-})
+// No one has the number, or no one has theirs yet.
+const noNumber = computed(() =>
+  entries.value.length
+    ? {
+        title: `No dancer with number ${num.value} at ${competitionName.value}.`,
+        description: 'Check the number on their card, or look in another competition.',
+      }
+    : {
+        title: `The dancer list for ${competitionName.value} hasn’t been posted yet.`,
+        description: 'Numbers appear here once the organisers post their entries.',
+      },
+)
+
+const searchInput = ref<HTMLInputElement | null>(null)
 </script>
 
 <template>
@@ -297,301 +296,263 @@ watch(mode, async (m) => {
     <AppBar title="Search" :show-title="scrolledPast" :back="false" />
 
     <main class="mx-auto w-full max-w-3xl space-y-4 px-4 pt-[calc(var(--chrome-top)+0.25rem)]">
-      <div data-page-head class="space-y-4">
-        <header ref="titleEl" class="pt-1.5">
-          <h1 class="text-hero">Search</h1>
-        </header>
-        <Segmented :model-value="mode" :options="MODES" label="Search by" @update:model-value="setMode" />
-      </div>
+      <header ref="titleEl" class="pt-1.5">
+        <h1 class="text-hero">Search</h1>
+      </header>
 
-      <!-- By name -->
-      <template v-if="mode === 'name'">
-        <label class="search-fill">
-          <Search class="text-muted-foreground size-[1.125rem] shrink-0" stroke-width="2.4" aria-hidden="true" />
-          <input
-            ref="nameInput"
-            v-model="q"
-            type="search"
-            enterkeyhint="search"
-            autocomplete="off"
-            placeholder="Search dancers, competitions, and places"
-            aria-label="Search"
-            class="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none"
-            @keydown.enter="nameInput?.blur()"
-          />
-          <button
-            v-if="q"
-            type="button"
-            class="text-muted-foreground press flex size-11 shrink-0 items-center justify-center rounded-full"
-            aria-label="Clear search"
-            @click="q = ''"
-          >
-            <X class="size-5" />
-          </button>
-        </label>
-
-        <SearchStart v-if="!hasQuery" :today="todayChoice" @search="q = $event" @number="searchByNumber" />
-
-        <EmptyState
-          v-else-if="failed"
-          size="inline"
-          :icon="CloudOff"
-          title="Search isn’t working right now"
-          :description="online ? 'Try again in a minute, or browse in the meantime.' : 'You’re offline. Check your connection, then try again.'"
-        >
-          <Button variant="primary" @click="run(q)">Try again</Button>
-          <Button v-if="online" :to="{ name: 'competitions' }">Browse competitions</Button>
-        </EmptyState>
-        <div v-else-if="loadingName && nothing" class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]" aria-busy="true">
-          <span class="sr-only">Searching…</span>
-          <div v-for="i in 4" :key="i" class="flex min-h-16 items-center gap-3 py-2 pr-4 pl-4">
-            <Skeleton class="size-10 shrink-0 rounded-full!" />
-            <div class="flex-1 space-y-2">
-              <Skeleton class="h-4 w-1/2" />
-              <Skeleton class="h-3.5 w-1/3" />
-            </div>
-          </div>
-        </div>
-        <EmptyState
-          v-else-if="nothing"
-          size="inline"
-          :icon="digits ? Hash : SearchX"
-          :title="`Nothing matches “${q.trim()}”.`"
-          :description="
-            digits
-              ? 'Numbers change at every competition. Look it up in one competition instead.'
-              : 'Check the spelling, or try just a first or last name.'
-          "
-        >
-          <Button v-if="digits" variant="primary" @click="numberFromName">Search by number</Button>
-        </EmptyState>
-
-        <template v-else>
-          <section v-if="results.dancers.groups.length" :class="['space-y-2', settle]">
-            <h2 class="text-section">Dancers</h2>
-            <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <li v-for="g in results.dancers.groups" :key="g.id ?? g.name">
-                <component
-                  :is="linkTo('dancers', g.name, g.id) ? RouterLink : 'button'"
-                  :to="linkTo('dancers', g.name, g.id) ?? undefined"
-                  :type="linkTo('dancers', g.name, g.id) ? undefined : 'button'"
-                  :data-tapping="opening === keyOf('dancers', g.name) || undefined"
-                  class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-                  @click="!linkTo('dancers', g.name, g.id) && openLate('dancers', g.name)"
-                >
-                  <span class="flex w-11 shrink-0 justify-center">
-                    <Avatar :name="g.name" :color="following.colorFor(g.id ?? ids[keyOf('dancers', g.name)])" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ g.name }}</span>
-                    <span class="text-muted-foreground block truncate text-sm">
-                      {{ [g.location, `${g.competitions} competition${g.competitions === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
-                    </span>
-                  </span>
-                  <LoaderCircle v-if="opening === keyOf('dancers', g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
-                  <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-                </component>
-              </li>
-            </ul>
-            <Button
-              v-if="results.dancers.total > results.dancers.groups.length"
-              variant="plain"
-              block
-              @click="run(q, 50, ['dancers'])"
-            >
-              Show all {{ results.dancers.total }} dancers
-            </Button>
-          </section>
-
-          <section v-if="results.competitions.hits.length" :class="['space-y-2', settle]">
-            <h2 class="text-section">Competitions</h2>
-            <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <CompetitionDateRow
-                v-for="{ c, rail, note } in competitionRows"
-                :key="c.id"
-                :competition="c"
-                :below="isBeforeToday(c.date) ? 'year' : 'weekday'"
-                :to="{ name: 'competition.info', params: { competitionId: c.id } }"
-                :alerts="favorites.isFavorite('competitions', c.id)"
-                :rail="rail"
-                :note="note"
-              />
-            </ul>
-          </section>
-
-          <section v-for="t in (['judges', 'pipers'] as const)" v-show="results[t].groups.length" :key="t" :class="['space-y-2', settle]">
-            <h2 class="text-section">{{ t === 'judges' ? 'Judges' : 'Pipers' }}</h2>
-            <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <li v-for="g in results[t].groups" :key="g.name">
-                <component
-                  :is="linkTo(t, g.name, g.id) ? RouterLink : 'button'"
-                  :to="linkTo(t, g.name, g.id) ?? undefined"
-                  :type="linkTo(t, g.name, g.id) ? undefined : 'button'"
-                  :data-tapping="opening === keyOf(t, g.name) || undefined"
-                  class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-                  @click="!linkTo(t, g.name, g.id) && openLate(t, g.name)"
-                >
-                  <span class="flex w-11 shrink-0 justify-center">
-                    <Avatar :name="g.name" :image="g.image" tinted />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ g.name }}</span>
-                    <span class="text-muted-foreground block truncate text-sm">
-                      {{ [t === 'judges' ? 'Judge' : 'Piper', g.location].filter(Boolean).join(' · ') }}
-                    </span>
-                  </span>
-                  <LoaderCircle v-if="opening === keyOf(t, g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
-                  <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-                </component>
-              </li>
-            </ul>
-          </section>
-
-          <section v-if="results.places.groups.length" :class="['space-y-2', settle]">
-            <h2 class="text-section">Places</h2>
-            <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <li v-for="g in results.places.groups" :key="`${g.kind}:${g.name}`">
-                <component
-                  :is="g.kind === 'venue' && linkTo('venues', g.name) ? RouterLink : 'button'"
-                  :to="(g.kind === 'venue' && linkTo('venues', g.name)) || undefined"
-                  :type="g.kind === 'venue' && linkTo('venues', g.name) ? undefined : 'button'"
-                  :data-tapping="opening === keyOf('venues', g.name) || undefined"
-                  class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
-                  @click="g.kind !== 'venue' ? openArea(g) : !linkTo('venues', g.name) && openLate('venues', g.name, g.locality, g.location)"
-                >
-                  <span class="flex w-11 shrink-0 justify-center">
-                    <MapPin class="text-muted-foreground size-5" aria-hidden="true" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-base font-semibold">{{ g.name }}</span>
-                    <span class="text-muted-foreground block truncate text-sm">
-                      {{ [g.parentLabel, `${g.count} competition${g.count === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
-                    </span>
-                  </span>
-                  <LoaderCircle v-if="opening === keyOf('venues', g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
-                  <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-                </component>
-              </li>
-            </ul>
-          </section>
-
-          <section v-if="organisationHits.length" :class="['space-y-2', settle]">
-            <h2 class="text-section">Organisations</h2>
-            <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
-              <li v-for="o in organisationHits" :key="o.id">
-                <RouterLink :to="{ name: 'organisation.info', params: { organisationId: o.id } }" class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left">
-                  <span class="flex w-11 shrink-0 justify-center">
-                    <OrganisationMark :organisation="o" />
-                  </span>
-                  <span class="min-w-0 flex-1">
-                    <span class="line-clamp-2 block text-base font-semibold">{{ o.name }}</span>
-                    <span class="text-muted-foreground block truncate text-sm">
-                      {{ [o.shortName, o.location, `${listedCount(o.id)} competition${listedCount(o.id) === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
-                    </span>
-                  </span>
-                  <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
-                </RouterLink>
-              </li>
-            </ul>
-          </section>
-        </template>
-      </template>
-
-      <!-- By number: the number first, then where to look. The phone's own
-           number pad, via inputmode. -->
-      <div v-else-if="!choices.length && competitionsLoading" class="space-y-3" aria-busy="true">
-        <Skeleton class="h-16 w-full rounded-2xl!" />
-        <Skeleton class="h-11 w-64 rounded-full!" />
-      </div>
-      <EmptyState
-        v-else-if="!choices.length"
-        :icon="Hash"
-        title="No competitions on right now"
-        description="Numbers change at every competition, so this only looks in competitions within a month of today. Search by name to find anyone."
+      <!-- What the page is for: an edge and size no other field has. -->
+      <label
+        class="ring-primary focus-within:outline-primary/30 flex h-16 items-center gap-3 rounded-full bg-(--card) pr-2.5 pl-5 ring-2 ring-inset focus-within:outline-4"
       >
-        <Button variant="primary" size="lg" @click="mode = 'name'">Search by name</Button>
-      </EmptyState>
-      <template v-else>
-        <label class="block space-y-1.5">
-          <span class="text-muted-foreground text-sm font-medium">Number on their card</span>
-          <input
-            ref="numberInput"
-            v-model="num"
-            type="text"
-            inputmode="numeric"
-            pattern="[0-9]*"
-            autocomplete="off"
-            enterkeyhint="search"
-            maxlength="5"
-            placeholder="e.g. 134"
-            class="field placeholder:text-muted-foreground h-16 w-full rounded-2xl text-center text-[2rem] font-extrabold tracking-wider tabular-nums outline-none placeholder:text-xl placeholder:font-medium placeholder:tracking-normal"
-            @input="num = num.replace(/\D/g, '')"
-          />
-        </label>
-
-        <CompetitionPicker :model-value="competitionId" :choices="choices" @update:model-value="choose" />
-
-        <!-- The match first, its card bigger, then numbers that start the same. -->
-        <div
-          v-if="exact"
-          :class="['-mx-4 flex items-center pr-1', settle]"
+        <Search class="text-primary size-6 shrink-0" stroke-width="2.4" aria-hidden="true" />
+        <input
+          ref="searchInput"
+          v-model="q"
+          type="search"
+          inputmode="search"
+          enterkeyhint="search"
+          autocomplete="off"
+          placeholder="Name, number, or place"
+          aria-label="Search"
+          class="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-[1.0625rem] outline-none"
+          @keydown.enter="searchInput?.blur()"
+        />
+        <button
+          v-if="q"
+          type="button"
+          class="text-muted-foreground press flex size-11 shrink-0 items-center justify-center rounded-full"
+          aria-label="Clear search"
+          @click="q = ''"
         >
-          <RouterLink
-            :to="{ name: 'competition.dancer', params: { competitionId, dancerId: exact.dancer.id } }"
-            class="press-row focus-inset flex min-w-0 flex-1 items-center gap-4 py-4 pl-4"
-          >
-            <NumberCard
-              :number="exact.dancer.number"
-              size="md"
-              :color="colorOf(exact.dancer)"
-            />
-            <span class="min-w-0">
-              <span class="text-title line-clamp-2">{{ exact.dancer.fullName }}</span>
-              <span class="text-muted-foreground block truncate text-sm">{{ exact.groups.filter(Boolean).join(' · ') }}</span>
-            </span>
-          </RouterLink>
-          <FollowButton :dancer="exact.dancer" />
-        </div>
+          <X class="size-5" />
+        </button>
+      </label>
 
-        <ul v-if="others.length" :class="['rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]', settle]">
-          <li v-for="{ dancer: d, groups } in others" :key="d.id" class="flex items-center pr-1">
+      <!-- A number: where to look, then who has it. -->
+      <template v-if="isNumber">
+        <Skeleton v-if="!choices.length && competitionsLoading" class="h-11 w-64 rounded-full!" aria-busy="true" />
+        <template v-else-if="choices.length">
+          <CompetitionPicker :model-value="competitionId" :choices="choices" @update:model-value="choose" />
+
+          <!-- The match first, its card bigger, then numbers that start the same. -->
+          <div
+            v-if="exact"
+            :class="['-mx-4 flex items-center pr-1', settle]"
+          >
             <RouterLink
-              :to="{ name: 'competition.dancer', params: { competitionId, dancerId: d.id } }"
-              class="press-row focus-inset flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4"
-              :aria-label="`${d.number} ${d.fullName}`"
+              :to="{ name: 'competition.dancer', params: { competitionId, dancerId: exact.dancer.id } }"
+              class="press-row focus-inset flex min-w-0 flex-1 items-center gap-4 py-4 pl-4"
             >
-              <!-- Their card, with the digits typed so far in bold. -->
-              <NumberCard :number="d.number" :color="colorOf(d)" size="xs" aria-hidden="true">
-                <span class="font-extrabold">{{ typed(d.number) }}</span><span class="font-medium text-[color-mix(in_oklab,var(--color-paper-ink)_62%,var(--color-paper))]">{{ untyped(d.number) }}</span>
-              </NumberCard>
+              <NumberCard
+                :number="exact.dancer.number"
+                size="md"
+                :color="colorOf(exact.dancer)"
+              />
               <span class="min-w-0">
-                <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
-                <span class="text-muted-foreground block truncate text-sm">{{ groups.filter(Boolean).join(' · ') }}</span>
+                <span class="text-title line-clamp-2">{{ exact.dancer.fullName }}</span>
+                <span class="text-muted-foreground block truncate text-sm">{{ exact.groups.filter(Boolean).join(' · ') }}</span>
               </span>
             </RouterLink>
-            <FollowButton :dancer="d" />
-          </li>
-        </ul>
-        <p v-if="!numberMatches.length && num && loadingEntries" class="text-muted-foreground text-center text-base">Looking…</p>
-        <EmptyState
-          v-else-if="!numberMatches.length && num && entries.length"
-          size="inline"
-          :icon="SearchX"
-          :title="`No dancer with number ${num} at ${competitionName}.`"
-          description="Check the number on their card, or look in another competition."
-        />
-        <EmptyState
-          v-else-if="!numberMatches.length && num"
-          size="inline"
-          :icon="Hash"
-          :title="`The dancer list for ${competitionName} hasn’t been posted yet.`"
-          description="Numbers appear here once the organisers post their entries."
-        />
+            <FollowButton :dancer="exact.dancer" />
+          </div>
 
-        <p class="text-muted-foreground flex items-center gap-2 px-1 text-sm">
-          <Info class="size-4 shrink-0" aria-hidden="true" />
-          Numbers change at every competition, so this looks in one competition at a time.
-        </p>
+          <ul v-if="others.length" :class="['rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]', settle]">
+            <li v-for="{ dancer: d, groups } in others" :key="d.id" class="flex items-center pr-1">
+              <RouterLink
+                :to="{ name: 'competition.dancer', params: { competitionId, dancerId: d.id } }"
+                class="press-row focus-inset flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2 pl-4"
+                :aria-label="`${d.number} ${d.fullName}`"
+              >
+                <!-- Their card, with the digits typed so far in bold. -->
+                <NumberCard :number="d.number" :color="colorOf(d)" size="xs" aria-hidden="true">
+                  <span class="font-extrabold">{{ typed(d.number) }}</span><span class="font-medium text-[color-mix(in_oklab,var(--color-paper-ink)_62%,var(--color-paper))]">{{ untyped(d.number) }}</span>
+                </NumberCard>
+                <span class="min-w-0">
+                  <span class="block truncate text-base font-semibold">{{ d.fullName }}</span>
+                  <span class="text-muted-foreground block truncate text-sm">{{ groups.filter(Boolean).join(' · ') }}</span>
+                </span>
+              </RouterLink>
+              <FollowButton :dancer="d" />
+            </li>
+          </ul>
+          <template v-if="!numberMatches.length">
+            <p v-if="loadingEntries" class="text-muted-foreground text-center text-base">Looking…</p>
+            <!-- Just a line when something below has it in its name. -->
+            <p v-else-if="!nothing" class="text-muted-foreground px-1 text-sm">{{ noNumber.title }}</p>
+            <EmptyState v-else size="inline" :icon="entries.length ? SearchX : Hash" :title="noNumber.title" :description="noNumber.description" />
+          </template>
+
+          <p class="text-muted-foreground flex items-center gap-2 px-1 text-sm">
+            <Info class="size-4 shrink-0" aria-hidden="true" />
+            Numbers change at every competition, so this looks in one competition at a time.
+          </p>
+        </template>
+        <EmptyState
+          v-else-if="nothing"
+          :icon="Hash"
+          title="No competitions on right now"
+          description="Numbers change at every competition, so this only looks in competitions within a month of today. Search by name to find anyone."
+        />
+      </template>
+
+      <SearchStart v-if="!hasQuery" :today="todayChoice" @search="q = $event" @number="searchByNumber" />
+
+      <EmptyState
+        v-else-if="failed && !isNumber"
+        size="inline"
+        :icon="CloudOff"
+        title="Search isn’t working right now"
+        :description="online ? 'Try again in a minute, or browse in the meantime.' : 'You’re offline. Check your connection, then try again.'"
+      >
+        <Button variant="primary" @click="run(q)">Try again</Button>
+        <Button v-if="online" :to="{ name: 'competitions' }">Browse competitions</Button>
+      </EmptyState>
+      <div v-else-if="loadingName && nothing && !isNumber" class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]" aria-busy="true">
+        <span class="sr-only">Searching…</span>
+        <div v-for="i in 4" :key="i" class="flex min-h-16 items-center gap-3 py-2 pr-4 pl-4">
+          <Skeleton class="size-10 shrink-0 rounded-full!" />
+          <div class="flex-1 space-y-2">
+            <Skeleton class="h-4 w-1/2" />
+            <Skeleton class="h-3.5 w-1/3" />
+          </div>
+        </div>
+      </div>
+      <EmptyState
+        v-else-if="nothing && !isNumber"
+        size="inline"
+        :icon="SearchX"
+        :title="`Nothing matches “${q.trim()}”.`"
+        description="Check the spelling, or try just a first or last name."
+      />
+
+      <template v-else-if="!nothing">
+        <section v-if="results.dancers.groups.length" :class="['space-y-2', settle]">
+          <h2 class="text-section">Dancers</h2>
+          <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
+            <li v-for="g in results.dancers.groups" :key="g.id ?? g.name">
+              <component
+                :is="linkTo('dancers', g.name, g.id) ? RouterLink : 'button'"
+                :to="linkTo('dancers', g.name, g.id) ?? undefined"
+                :type="linkTo('dancers', g.name, g.id) ? undefined : 'button'"
+                :data-tapping="opening === keyOf('dancers', g.name) || undefined"
+                class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
+                @click="!linkTo('dancers', g.name, g.id) && openLate('dancers', g.name)"
+              >
+                <span class="flex w-11 shrink-0 justify-center">
+                  <Avatar :name="g.name" :color="following.colorFor(g.id ?? ids[keyOf('dancers', g.name)])" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="text-muted-foreground block truncate text-sm">
+                    {{ [g.location, `${g.competitions} competition${g.competitions === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <LoaderCircle v-if="opening === keyOf('dancers', g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
+                <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+              </component>
+            </li>
+          </ul>
+          <Button
+            v-if="results.dancers.total > results.dancers.groups.length"
+            variant="plain"
+            block
+            @click="run(q, 50, ['dancers'])"
+          >
+            Show all {{ results.dancers.total }} dancers
+          </Button>
+        </section>
+
+        <section v-if="results.competitions.hits.length" :class="['space-y-2', settle]">
+          <h2 class="text-section">Competitions</h2>
+          <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
+            <CompetitionDateRow
+              v-for="{ c, rail, note } in competitionRows"
+              :key="c.id"
+              :competition="c"
+              :below="isBeforeToday(c.date) ? 'year' : 'weekday'"
+              :to="{ name: 'competition.info', params: { competitionId: c.id } }"
+              :alerts="favorites.isFavorite('competitions', c.id)"
+              :rail="rail"
+              :note="note"
+            />
+          </ul>
+        </section>
+
+        <section v-for="t in (['judges', 'pipers'] as const)" v-show="results[t].groups.length" :key="t" :class="['space-y-2', settle]">
+          <h2 class="text-section">{{ t === 'judges' ? 'Judges' : 'Pipers' }}</h2>
+          <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
+            <li v-for="g in results[t].groups" :key="g.name">
+              <component
+                :is="linkTo(t, g.name, g.id) ? RouterLink : 'button'"
+                :to="linkTo(t, g.name, g.id) ?? undefined"
+                :type="linkTo(t, g.name, g.id) ? undefined : 'button'"
+                :data-tapping="opening === keyOf(t, g.name) || undefined"
+                class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
+                @click="!linkTo(t, g.name, g.id) && openLate(t, g.name)"
+              >
+                <span class="flex w-11 shrink-0 justify-center">
+                  <Avatar :name="g.name" :image="g.image" tinted />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="text-muted-foreground block truncate text-sm">
+                    {{ [t === 'judges' ? 'Judge' : 'Piper', g.location].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <LoaderCircle v-if="opening === keyOf(t, g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
+                <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+              </component>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="results.places.groups.length" :class="['space-y-2', settle]">
+          <h2 class="text-section">Places</h2>
+          <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
+            <li v-for="g in results.places.groups" :key="`${g.kind}:${g.name}`">
+              <component
+                :is="g.kind === 'venue' && linkTo('venues', g.name) ? RouterLink : 'button'"
+                :to="(g.kind === 'venue' && linkTo('venues', g.name)) || undefined"
+                :type="g.kind === 'venue' && linkTo('venues', g.name) ? undefined : 'button'"
+                :data-tapping="opening === keyOf('venues', g.name) || undefined"
+                class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left"
+                @click="g.kind !== 'venue' ? openArea(g) : !linkTo('venues', g.name) && openLate('venues', g.name, g.locality, g.location)"
+              >
+                <span class="flex w-11 shrink-0 justify-center">
+                  <MapPin class="text-muted-foreground size-5" aria-hidden="true" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-base font-semibold">{{ g.name }}</span>
+                  <span class="text-muted-foreground block truncate text-sm">
+                    {{ [g.parentLabel, `${g.count} competition${g.count === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <LoaderCircle v-if="opening === keyOf('venues', g.name)" class="text-muted-foreground size-5 shrink-0 animate-spin" aria-hidden="true" />
+                <ChevronRight v-else class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+              </component>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="organisationHits.length" :class="['space-y-2', settle]">
+          <h2 class="text-section">Organisations</h2>
+          <ul class="rows-engraved -mx-4 [--inset:4.5rem] [--inset-end:1rem]">
+            <li v-for="o in organisationHits" :key="o.id">
+              <RouterLink :to="{ name: 'organisation.info', params: { organisationId: o.id } }" class="press-row focus-inset flex min-h-16 w-full items-center gap-3 py-2 pr-3 pl-4 text-left">
+                <span class="flex w-11 shrink-0 justify-center">
+                  <OrganisationMark :organisation="o" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="line-clamp-2 block text-base font-semibold">{{ o.name }}</span>
+                  <span class="text-muted-foreground block truncate text-sm">
+                    {{ [o.shortName, o.location, `${listedCount(o.id)} competition${listedCount(o.id) === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}
+                  </span>
+                </span>
+                <ChevronRight class="text-muted-foreground size-5 shrink-0" aria-hidden="true" />
+              </RouterLink>
+            </li>
+          </ul>
+        </section>
       </template>
     </main>
   </div>

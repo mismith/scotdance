@@ -777,7 +777,7 @@ watch(() => props.danceId, showCurrent)
       <p class="text-muted-foreground text-sm">Replaces the “?” in the same place.</p>
     </template>
     <div class="space-y-2 p-4">
-      <label class="field flex h-11 items-center gap-2 rounded-xl px-3">
+      <label class="field flex h-11 items-center gap-2 rounded-full px-3.5">
         <Search class="text-muted-foreground size-4 shrink-0" />
         <span class="sr-only">Find a dancer</span>
         <input v-model="fixQuery" type="search" placeholder="Find by number or name" class="min-w-0 flex-1 bg-transparent text-base outline-none" />

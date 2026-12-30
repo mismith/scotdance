@@ -6,8 +6,8 @@ import { isoDay, removeCompetition, seedCompetition, type SeededCompetition } fr
 // The dev server is shared and busy during a full run: give page loads time.
 const expect = baseExpect.configure({ timeout: 20_000 })
 
-// Search by number looks in one competition: the likeliest, shown as a chip
-// under the number, which opens a sheet of the rest that filters as you
+// Digits typed into Search are a number on someone's card, looked up in one
+// competition: the likeliest, shown as a chip under the field, which opens a sheet of the rest that filters as you
 // type. Everything here is dated around a day years ago (each project its
 // own), and the app is told that's today (?now=), so no other test's
 // competitions get in the way.
@@ -57,11 +57,12 @@ test.afterAll(async () => {
   }
 })
 
-const open = (page: Page, query = '', days = 0) => page.goto(`/search?by=number&now=${isoDay(anchor + days)}${query}`)
-// The competition it looks in is a chip under the number; it opens a picker.
+// With a number no one has typed, unless the test says otherwise.
+const open = (page: Page, query = '', days = 0) => page.goto(`/search?q=99999&now=${isoDay(anchor + days)}${query}`)
+// The competition it looks in is a chip under the field; it opens a picker.
 const chip = (page: Page) => page.getByRole('button', { name: /^Looking in/ })
 const sheet = (page: Page) => page.locator('dialog[open]')
-const numberBox = (page: Page) => page.getByRole('textbox', { name: 'Number on their card' })
+const numberBox = (page: Page) => page.getByRole('searchbox', { name: 'Search', exact: true })
 const inAddress = (id: string) => new RegExp(`[?&]in=${id}(&|$)`)
 async function pick(page: Page, name: string) {
   await chip(page).click()

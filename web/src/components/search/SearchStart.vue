@@ -85,7 +85,7 @@ const lists = ['dancers', 'judges', 'pipers', 'venues', 'organisations'].map(sec
     </div>
   </section>
 
-  <!-- Only with a competition on today: otherwise it repeats "By number" above. -->
+  <!-- Only with a competition on today, when numbers are what people look up. -->
   <button
     v-if="today"
     type="button"
