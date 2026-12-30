@@ -1,4 +1,4 @@
-import { countryFlag, countryName } from '@/lib/flagEmoji'
+import { countryFlag, countryName, isoFor } from '@/lib/flagEmoji'
 import { ISO_COUNTRIES, UK_NATIONS } from '@shared/countries'
 
 // Where a competition is, as Submit asks it: a country, with the UK's four
@@ -40,6 +40,12 @@ export function countryChoice(code: string): CountryChoice {
     name: countryName(code),
     flag: countryFlag(code) ?? '',
   }
+}
+
+/** The flag for where a competition is: its nation's own in the UK, when that's known. */
+export function placeFlag(place: { country?: string | null; region?: string | null }): string | null {
+  const nation = isoFor(place.country) === 'GB' && Object.values(NATIONS).find((n) => n.name === place.region)
+  return nation ? nation.flag : countryFlag(place.country)
 }
 
 /** The ones listed up front, where Highland dancing competes: A to Z. */

@@ -42,6 +42,11 @@ export function countryFlag(country: string | null | undefined): string | null {
   return iso ? isoToEmoji(iso) : null
 }
 
+/** Whether a list spans more than one country, so its rows need flags. */
+export function mixesCountries(places: Array<{ country?: string | null }>): boolean {
+  return new Set(places.map((p) => isoFor(p.country)).filter(Boolean)).size > 1
+}
+
 /** A country as people say it ("CA" → "Canada"); names come back as given. */
 export function countryName(country: string): string {
   const c = country.trim()

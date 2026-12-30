@@ -5,6 +5,7 @@ import { CalendarOff, ChevronLeft, ChevronRight } from '@lucide/vue'
 import type { CompetitionListItem } from '@/composables/useCompetitions'
 import CompetitionDateRow from '@/components/CompetitionDateRow.vue'
 import { useCompetitionLinks } from '@/composables/useCompetitionLinks'
+import { useLocationFilter } from '@/composables/useLocationFilter'
 import { orderLinked, railRows } from '@/lib/linked'
 import Skeleton from '@/components/Skeleton.vue'
 import Button from '@/components/ui/Button.vue'
@@ -135,6 +136,10 @@ const railed = (list: CompetitionListItem[]) =>
 
 const sectionLabel = computed(() => (selected.value ? formatWeekdayShortDate(selected.value) : monthLabel.value))
 const selectedIsToday = computed(() => !!selected.value && selected.value.getTime() === today.getTime())
+
+const { flagsFor } = useLocationFilter()
+// Decided on every month, so flags don't come and go as you page through.
+const flagged = computed(() => flagsFor(props.competitions))
 
 // The nearest day with competitions after (or, within about two months,
 // before) the chosen one, so nobody has to scrub the calendar to find it.
@@ -432,6 +437,7 @@ function swallowDragClick(e: MouseEvent) {
               :alerts="favorites.isFavorite('competitions', competition.id)"
               :rail="rail"
               :note="note"
+              :flag="flagged(competition)"
             />
           </ul>
         </section>

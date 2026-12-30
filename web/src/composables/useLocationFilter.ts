@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import type { CompetitionListItem } from '@/composables/useCompetitions'
+import { isoFor, mixesCountries } from '@/lib/flagEmoji'
 import { guessUserCountry } from '@/lib/locale'
 
 export type LocationMode = 'nearby' | 'region' | 'worldwide'
@@ -33,6 +34,11 @@ function oldRegion(): string[] {
 }
 const regions = useLocalStorage<string[]>('competitions:location.regions', oldRegion())
 const locality = useLocalStorage<string | null>('competitions:location.locality', null)
+
+// The country Near me last found them in (ISO code, kept on the device). The
+// filter's own country isn't that: it starts as a guess, then says where
+// they're looking.
+const foundIn = useLocalStorage<string | null>('competitions:location.found', null)
 
 // Non-persistent: coords are tied to a fresh user gesture (iOS PWA rule).
 const coords = ref<{ lat: number; lng: number } | null>(null)
@@ -142,6 +148,30 @@ export function useLocationFilter() {
 
   const isActive = computed(() => mode.value !== 'worldwide')
 
+  // Once Near me finds them, their country is the nearest competition's, if
+  // their time zone agrees: from Detroit, the nearest is in Canada.
+  function rememberCountry(comps: CompetitionListItem[]): void {
+    const at = coords.value
+    if (!at || !initialCountry) return
+    let nearest: string | null = null
+    let best = Infinity
+    for (const c of comps) {
+      const iso = isoFor(c.country)
+      if (!iso || !Number.isFinite(c.lat) || !Number.isFinite(c.lng)) continue
+      const km = haversineKm(at.lat, at.lng, c.lat as number, c.lng as number)
+      if (km < best) [best, nearest] = [km, iso]
+    }
+    if (nearest === initialCountry) foundIn.value = nearest
+  }
+
+  // Which rows of a list fly a flag: none when it's all one country, only the
+  // ones abroad when we know where they are, and every one when we don't.
+  function flagsFor(comps: Array<{ country?: string | null }>): (c: { country?: string | null }) => boolean {
+    if (!mixesCountries(comps)) return () => false
+    const home = foundIn.value === initialCountry ? foundIn.value : null
+    return (c) => isoFor(c.country) !== home
+  }
+
   // Countries present in the loaded comps, sorted by competition count desc.
   // Drives the Region quick-pick row — we only surface countries that will
   // actually return results.
@@ -222,6 +252,8 @@ export function useLocationFilter() {
     filterFor,
     availableCountries,
     availableRegions,
+    rememberCountry,
+    flagsFor,
     isActive,
     MIN_RADIUS_KM,
     MAX_RADIUS_KM,

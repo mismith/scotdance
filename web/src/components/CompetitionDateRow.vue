@@ -10,8 +10,10 @@ import DateTile from '@/components/DateTile.vue'
 import LinkRail from '@/components/LinkRail.vue'
 import VisibilityChip from '@/components/VisibilityChip.vue'
 import { useMeStore } from '@/stores/me'
+import { countryName } from '@/lib/flagEmoji'
 import { isSameDay } from '@/lib/format'
 import type { RailPosition } from '@/lib/linked'
+import { placeFlag } from '@/lib/submitCountries'
 import type { Competition } from '@/types/competition'
 
 // A competition as a row: a calendar date block (what people scan for, pink
@@ -51,6 +53,8 @@ const props = withDefaults(
     within?: string | null
     /** Under the day: the weekday, or the year where years mix (Search). */
     below?: 'weekday' | 'year'
+    /** Its country's flag after the town (useLocationFilter's flagsFor says when). */
+    flag?: boolean
   }>(),
   {
     alerts: false,
@@ -65,6 +69,7 @@ const props = withDefaults(
     replace: false,
     within: null,
     below: 'weekday',
+    flag: false,
   },
 )
 
@@ -75,7 +80,7 @@ const hiddenAs = useHiddenAs()
 const id = computed(() => props.competitionId ?? props.competition.id)
 const managed = computed(() => props.markManaged && !props.preview && !!id.value && me.organises(id.value))
 const hidden = computed(() => (props.preview ? null : hiddenAs(id.value, props.competition)))
-
+const flagEmoji = computed(() => (props.flag ? placeFlag(props.competition) : null))
 </script>
 
 <template>
@@ -92,8 +97,9 @@ const hidden = computed(() => (props.preview ? null : hiddenAs(id.value, props.c
         <span class="line-clamp-2 text-base leading-snug font-semibold">
           <CompetitionName :competition="competition" :within="within" />
         </span>
-        <span v-if="competition.location" class="text-muted-foreground block truncate text-sm">
-          {{ competition.location }}
+        <span v-if="competition.location || flagEmoji" class="text-muted-foreground flex items-center gap-1.5 text-sm">
+          <span v-if="competition.location" class="truncate">{{ competition.location }}</span>
+          <span v-if="flagEmoji" class="shrink-0" role="img" :aria-label="countryName(competition.country ?? '')">{{ flagEmoji }}</span>
         </span>
         <span v-if="managed" class="sr-only">You can manage this.</span>
         <span v-if="note || hidden || (alerts && !dancers.length)" class="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">

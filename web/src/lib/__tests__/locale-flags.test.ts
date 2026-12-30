@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { countryFlag, countryName, isoFor } from '@/lib/flagEmoji'
+import { countryFlag, countryName, isoFor, mixesCountries } from '@/lib/flagEmoji'
 import { guessUserCountry } from '@/lib/locale'
+import { placeFlag } from '@/lib/submitCountries'
 
 describe('isoFor', () => {
   it.each([
@@ -36,6 +37,24 @@ describe('countryFlag', () => {
   it('has no flag for what it can’t place', () => {
     expect(countryFlag('Atlantis')).toBeNull()
     expect(countryFlag('')).toBeNull()
+  })
+})
+
+describe('placeFlag', () => {
+  it('flies the nation’s own flag in the UK, and the UK’s when it isn’t known', () => {
+    expect(placeFlag({ country: 'GB', region: 'Scotland' })).toBe('🏴󠁧󠁢󠁳󠁣󠁴󠁿')
+    expect(placeFlag({ country: 'GB', region: 'England' })).toBe('🏴󠁧󠁢󠁥󠁮󠁧󠁿')
+    expect(placeFlag({ country: 'GB' })).toBe('🇬🇧')
+    expect(placeFlag({ country: 'CA', region: 'AB' })).toBe('🇨🇦')
+    expect(placeFlag({})).toBeNull()
+  })
+})
+
+describe('mixesCountries', () => {
+  it('needs two known countries', () => {
+    expect(mixesCountries([{ country: 'CA' }, { country: 'US' }])).toBe(true)
+    expect(mixesCountries([{ country: 'CA' }, { country: 'Canada' }, {}])).toBe(false)
+    expect(mixesCountries([])).toBe(false)
   })
 })
 

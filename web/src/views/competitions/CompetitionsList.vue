@@ -55,7 +55,7 @@ const scrolledPast = useScrolledPast(titleEl)
 
 const includeArchived = computed(() => range.value === 'past' || view.value === 'calendar')
 const { competitions, loading, error, reload } = useCompetitions(includeArchived)
-const { filterFor, setWorldwide, mode: locationMode } = useLocationFilter()
+const { filterFor, setWorldwide, mode: locationMode, coords, rememberCountry, flagsFor } = useLocationFilter()
 const favorites = useFavoritesStore()
 const { byCompetition } = useFollowedCompetitions()
 
@@ -100,6 +100,8 @@ const dayNote = (c: CompetitionListItem) => {
 const byRange = (list: CompetitionListItem[]) =>
   list.filter((c) => isUpcoming(c) === (range.value === 'upcoming')).sort((a, b) => (range.value === 'upcoming' ? ms(a) - ms(b) : ms(b) - ms(a)))
 const inRange = computed(() => byRange(located.value))
+const flagged = computed(() => flagsFor(inRange.value))
+watch([coords, competitions], () => rememberCountry(competitions.value), { immediate: true })
 // The map shows them everywhere (where you look on it is the "where"),
 // framed on the location picked for the list.
 const inRangeEverywhere = computed(() => byRange(competitions.value))
@@ -238,6 +240,7 @@ const currentSection = useScrollSection(mainEl)
               :today="s.key === 'today' && isOn(c)"
               :note="note"
               :rail="rail"
+              :flag="flagged(c)"
             />
           </ul>
         </section>
