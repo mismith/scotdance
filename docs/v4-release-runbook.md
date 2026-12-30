@@ -121,6 +121,15 @@ later; the links don't change. From the main checkout, on `main`:
 
 The keys for both are in the login keychain ([store-screenshots.md › Keys](store-screenshots.md#keys)).
 
+### New store releases
+
+Beta testing is over (Murray, 2026-12-29): a release goes straight on to both stores, with no wait on testers. Follow
+[New beta builds](#new-beta-builds), as the stores take their build from there, then:
+
+1. Google Play: `fastlane release check:true` in `android`, then `fastlane release`.
+2. App Store: `fastlane prepare` in `ios/App` once Apple has processed the build, then submit the version for review.
+3. Both go public once approved. Then set `versions/ios` and `versions/android` in System admin › Tools.
+
 ### Every store release: mark it on Trello
 
 Once a version is sent to either store's production track, add a card for it to the
