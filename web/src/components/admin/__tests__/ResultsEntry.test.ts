@@ -240,14 +240,15 @@ describe('Lowest place first', () => {
   const championshipSwitch = (t: ReturnType<typeof setup>) =>
     t.w.findAll('[role="switch"]').find((x) => x.element.closest('label')?.textContent?.includes('Lowest place first'))!
 
-  it('is the switch it was: on asks how many places, and saves at once with nobody placed yet', async () => {
+  it('is the switch it was: on asks how many places, and saves at once and quietly with nobody placed yet', async () => {
     const t = setup(sample())
     await championshipSwitch(t).trigger('click')
     await t.button('6').trigger('click')
     await flushPromises()
     expect(confirmRequest.value).toBeNull()
     expect(t.stored()).toEqual(['reverse:6'])
-    expect(t.lastToast()?.message).toBe('Entering from 6th')
+    // The switch is its own undo here, so no toast covers the dancers about to be tapped.
+    expect(t.lastToast()).toBeUndefined()
   })
 
   it('asks before renumbering anyone placed, and leaves them be if not', async () => {

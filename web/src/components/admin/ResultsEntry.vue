@@ -275,13 +275,18 @@ async function toggleChampionship() {
   }
   pickingReverse.value = false
   if (!(await renumberOk(null))) return
-  void saveUndoable(planReverse(m.state.value, props.groupId, props.danceId, null).plan)
+  saveReverse(null)
 }
 async function pickReverse(n: number) {
   selectionHaptic()
   pickingReverse.value = false
   if (n === placings.value.reverseFrom || !(await renumberOk(n))) return
-  void saveUndoable(planReverse(m.state.value, props.groupId, props.danceId, n).plan)
+  saveReverse(n)
+}
+// With nobody placed yet the switch is its own undo, so nothing pops up over the dancers; a renumbering gets an Undo.
+function saveReverse(n: number | null) {
+  const plan = planReverse(m.state.value, props.groupId, props.danceId, n).plan
+  void (parsePlacings(rawNow()).entries.length ? saveUndoable(plan) : savePlan(plan))
 }
 
 // --- No results / no callbacks
