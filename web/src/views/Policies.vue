@@ -73,8 +73,9 @@ watch(() => route.hash, toSection)
           </li>
           <li>When you last opened the demo competition, if you have. The changes you make in it stay on your device.</li>
           <li>
-            All of it is kept until you delete your account, any time, on your
-            <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>.
+            All of it is kept until you delete your account, any time: on your
+            <RouterLink :to="{ name: 'profile' }" class="hover:text-foreground underline underline-offset-4">account page</RouterLink>,
+            tap Manage your account, then Delete account.
           </li>
         </ul>
 
