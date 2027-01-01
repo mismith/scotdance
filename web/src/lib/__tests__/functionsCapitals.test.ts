@@ -30,6 +30,10 @@ describe('tidyCapitals', () => {
     ['CALGARY, AB', 'Calgary, AB'],
     ['A LEFT', 'A Left'],
     ['PREMIER III', 'Premier III'],
+    ['ALL 1st PLACE WINNER IN PREMIER', 'All 1st Place Winner in Premier'],
+    ['GARY, IN', 'Gary, IN'],
+    ['MacDONALD', 'MacDonald'],
+    ['McLEOD', 'McLeod'],
     ['PDB/HC FLING', 'PDB/HC Fling'],
   ])('%s is %s', (s, to) => {
     expect(tidyCapitals(s)).toBe(to)

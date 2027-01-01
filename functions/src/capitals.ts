@@ -20,6 +20,8 @@ import type { Reference } from 'firebase-admin/database';
 export type Known = Map<string, string>;
 
 const WORD = /[\p{L}\p{M}']+/gu;
+/** The start of "MacDONALD" or "McLEOD": still in capitals, and says where its second one goes. */
+const MAC = /(?<!\p{L})Ma?c(?=\p{Lu}{2})/gu;
 
 /**
  * All in capitals: no small letters, and a word of 4 or more capitals ("59th"
@@ -28,7 +30,7 @@ const WORD = /[\p{L}\p{M}']+/gu;
  */
 export function isShouting(s: unknown, same?: Known): s is string {
   if (typeof s !== 'string') return false;
-  const letters = s.replace(/\d+(st|nd|rd|th)\b/gi, '');
+  const letters = s.replace(/\d+(st|nd|rd|th)\b/gi, '').replace(MAC, 'MAC');
   if (/\p{Ll}/u.test(letters) || !/\p{Lu}{2}/u.test(letters)) return false;
   if (/\p{Lu}{4,}/u.test(letters)) return true;
   // At least one a name-like word: "ON" is only ever "on" (Niagara-on-the-Lake), so it's Ontario.
@@ -38,10 +40,12 @@ export function isShouting(s: unknown, same?: Known): s is string {
 
 /** No small letters ("MIA"): a name in capitals, in a list whose names are (isShouting). */
 export function allCapitals(s: unknown): s is string {
-  return typeof s === 'string' && !/\p{Ll}/u.test(s) && /\p{Lu}{2}/u.test(s);
+  return typeof s === 'string' && !/\p{Ll}/u.test(s.replace(MAC, 'MAC')) && /\p{Lu}{2}/u.test(s);
 }
 
 const SMALL = new Set(['and', 'of', 'the', 'de', 'du', 'des', 'la', 'le', 'van', 'von', 'der', 'den', 'da', 'di']);
+// Two letters that are also a place (IN is Indiana), so only between words: "WINNER IN PREMIER", not "GARY, IN".
+const JOINING = /^(in|to|at|by)$/i;
 const ROMAN = /^(i{2,3}|iv|vi{1,3}|ix|x{2,3})$/i;
 
 /**
@@ -50,7 +54,7 @@ const ROMAN = /^(i{2,3}|iv|vi{1,3}|ix|x{2,3})$/i;
  */
 export function learn(values: Iterable<unknown>, into: Map<string, Map<string, number>> = new Map()) {
   for (const v of values) {
-    if (typeof v !== 'string' || !/\p{Ll}/u.test(v)) continue;
+    if (typeof v !== 'string' || !/\p{Ll}/u.test(v.replace(MAC, 'MAC'))) continue;
     for (const [w] of v.matchAll(WORD)) {
       if (!/\p{L}/u.test(w)) continue;
       const forms = into.get(w.toLowerCase()) ?? new Map<string, number>();
@@ -86,11 +90,14 @@ export function tidyCapitals(s: string, ...dictionaries: Known[]): string {
 /** Each word as it's spelled in `dictionaries` (the same kind of thing first), else by the rules. */
 export function spelled(s: string, ...dictionaries: Known[]): string {
   let first = true;
-  return s.replace(/[\p{L}\p{M}'\d]+/gu, (w) => {
+  return s.replace(/[\p{L}\p{M}'\d]+/gu, (w, at: number) => {
     const isFirst = first;
     first = false;
     if (/^\d+(st|nd|rd|th)$/i.test(w)) return w.toLowerCase();
     if (!/\p{L}/u.test(w)) return w;
+    const mac = /^(Ma?c)(\p{Lu})(\p{Lu}+)$/u.exec(w);
+    if (mac) return mac[1] + mac[2] + mac[3].toLowerCase();
+    if (JOINING.test(w) && /[\p{L}\d] $/u.test(s.slice(0, at)) && /^ [\p{L}\d]/u.test(s.slice(at + w.length))) return w.toLowerCase();
     // Short ones (ON, AB, A Left) only as typed in the same kind of thing,
     // and with a capital: Ed and Jo, but not "on" or "s" for ON and S.
     for (const d of w.length <= 2 ? dictionaries.slice(0, 1) : dictionaries) {
