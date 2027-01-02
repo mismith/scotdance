@@ -6,6 +6,7 @@ import Avatar from '@/components/Avatar.vue'
 import Medal from '@/components/Medal.vue'
 import NumberCard from '@/components/NumberCard.vue'
 import DanceStatusChip from '@/components/DanceStatusChip.vue'
+import { ensemble, teamMembers } from '@/lib/entries'
 import { getOrdinalSuffix } from '@/lib/results'
 import { platformLabel } from '@/lib/schedule'
 import type { DancerDay, DanceStatus } from '@/lib/dancerDay'
@@ -57,9 +58,11 @@ const label = (d: DancerDay) =>
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 const sub = computed(() => {
   if (!multi.value) return label(day.value)
-  const teams = shown.value.filter((d) => d.dancer.team).length
-  const own = shown.value.length - teams
-  return [own && plural(own, 'age group', 'age groups'), teams && plural(teams, 'team', 'teams')].filter(Boolean).join(' and ')
+  const teams = shown.value.filter((d) => d.dancer.team)
+  const own = shown.value.length - teams.length
+  // Never "team" (Murray): one is named by its size ("1 duet"), several are "2 choreographies".
+  const theirs = teams.length === 1 ? `1 ${ensemble(teamMembers(teams[0]!.dancer).length)}` : teams.length && `${teams.length} choreographies`
+  return [own && plural(own, 'age group', 'age groups'), theirs].filter(Boolean).join(' and ')
 })
 
 // Their own entries, and their teams' (ADR 0012). A team's number isn't one
