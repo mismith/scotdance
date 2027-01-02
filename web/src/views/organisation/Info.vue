@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ExternalLink, Settings2 } from '@lucide/vue'
 import Button from '@/components/ui/Button.vue'
+import Dialog from '@/components/Dialog.vue'
 import FavoriteButton from '@/components/FavoriteButton.vue'
 import OrganisationMark from '@/components/OrganisationMark.vue'
 import ProfileCompetitions from '@/components/ProfileCompetitions.vue'
@@ -36,13 +37,30 @@ const subline = computed(() => {
   const count = n ? (n === 1 ? '1 competition' : `${n} competitions`) + (since.value && n > 1 ? ` since ${since.value}` : '') : null
   return [org.value?.shortName, org.value?.location, count].filter(Boolean).join(' · ')
 })
+
+// Tap the logo to see it bigger (unless it didn't load: then it's just letters).
+const logoOpen = ref(false)
+const logoFailed = ref(false)
+watch(
+  () => org.value?.image,
+  () => (logoFailed.value = false),
+)
 </script>
 
 <template>
   <article v-if="org" :class="profileColumns">
     <div :class="profileHeader">
       <header :ref="setHeader" class="flex items-center gap-4 lg:flex-col lg:items-start lg:gap-3">
-        <OrganisationMark :organisation="org" size="lg" />
+        <button
+          v-if="org.image && !logoFailed"
+          type="button"
+          class="press shrink-0 cursor-zoom-in rounded-2xl"
+          :aria-label="`See ${org.name}’s logo bigger`"
+          @click="logoOpen = true"
+        >
+          <OrganisationMark :organisation="org" size="lg" @error="logoFailed = true" />
+        </button>
+        <OrganisationMark v-else :organisation="org" size="lg" />
         <div class="min-w-0">
           <h1 :class="heroTitle(org.name)">{{ org.name }}</h1>
           <p v-if="subline" class="text-muted-foreground text-sm text-pretty">{{ subline }}</p>
@@ -87,5 +105,19 @@ const subline = computed(() => {
     <div class="space-y-5">
       <ProfileCompetitions :items="items" :loading="loading" empty-text="No competitions listed yet." :within="id" />
     </div>
+
+    <Dialog v-if="org.image" :open="logoOpen" variant="sheet" size="md" @close="logoOpen = false">
+      <template #header>
+        <h2 class="text-title">{{ org.name }}</h2>
+      </template>
+      <!-- On white, as logos are drawn. At its own size, or a little over for a tiny one. -->
+      <div class="flex justify-center bg-white p-6 pb-[calc(1.5rem+var(--safe-bottom))]">
+        <img
+          :src="org.image"
+          :alt="`${org.name}’s logo`"
+          class="max-h-[calc(100svh-16rem)] max-w-full min-w-[min(15rem,100%)] object-contain"
+        />
+      </div>
+    </Dialog>
   </article>
 </template>

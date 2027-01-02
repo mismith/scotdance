@@ -110,9 +110,15 @@ test('the organisation’s page lists its competitions, a competition names its 
   const seeded = await seedCompetition({ startOffset: 14, dancersPerGroup: 1, resultsForGroups: 0 })
   try {
     await dbSet(`competitions/${seeded.id}/organisations/${mine}`, true)
+    await dbSet(`organisations/${mine}/image`, '/img/app-store.svg')
     await page.goto(`/organisations/${mine}`)
     await expect(page.getByRole('heading', { level: 1, name: `My Series ${mine}` })).toBeVisible()
     await expect(page.getByRole('link', { name: new RegExp(seeded.name) })).toBeVisible()
+    // Its logo opens bigger.
+    await page.getByRole('button', { name: 'logo bigger' }).click()
+    await expect(page.getByRole('dialog').getByRole('img', { name: `My Series ${mine}’s logo` })).toBeVisible()
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('link', { name: new RegExp(seeded.name) }).click()
     await expect(page).toHaveURL(new RegExp(`/competitions/${seeded.id}/info$`))
     await page.getByRole('link', { name: new RegExp(`My Series ${mine}`) }).click()
